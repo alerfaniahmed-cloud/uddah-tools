@@ -18916,7 +18916,7 @@ const CV_TPLS = [
     const info = { angle:0, scale:1, inverted:false };
     if(o.deskew !== false){ const s = ocrSkewAngle(flat); if(Math.abs(s.angle) >= 0.3 && s.gain > 1.04) info.angle = s.angle; }
     const L = Math.max(sw0, sh0);
-    let sc = 1; if(o.upscale !== false && L < 1900) sc = Math.min(3, 2300 / L); else if(L > 4200) sc = 4200 / L;
+    let sc = 1; if(o.fixedScale) sc = o.fixedScale; else if(o.native) sc = L > 4200 ? 4200 / L : 1; else if(o.upscale !== false && L < 1900) sc = Math.min(3, 2300 / L); else if(L > 4200) sc = 4200 / L;
     while((sw0 * sc) * (sh0 * sc) > 28e6) sc *= 0.9;
     info.scale = sc;
     const a = -info.angle * Math.PI / 180, cs = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a));
@@ -19112,16 +19112,32 @@ const CV_TPLS = [
       for(let i = 0; i < N; i++){
         const s = src[i]; curMsg = { p:i + 1 };
         setStatus('ocr-status', tf('ocrxPrep', { p:i + 1, n:N }), 'info'); await new Promise(r=> setTimeout(r, 20));
-        let prep = ocrPrepare(s.canvas, base), res;
-        try{ res = ocrParse((await worker.recognize(prep.proc, {}, { blocks:true })).data); }
-        catch(e){ throw new Error(String((e && e.message) || e)); }
-        if($('ocr-retry').checked && !base.binarize && (res.conf < 72 || !res.lines.length)){
+        /* Try the page as it is first (clean scans and screenshots read best untouched), and only fall back
+           to enlarging / cleaning harder when the engine's own confidence says the first read was weak. */
+        const attempt = async opts=>{
+          const pr = ocrPrepare(s.canvas, opts);
+          try{ return { prep:pr, res:ocrParse((await worker.recognize(pr.proc, {}, { blocks:true })).data) }; }
+          catch(e){ pr.geo.width = pr.geo.height = pr.proc.width = pr.proc.height = 0; throw new Error(String((e && e.message) || e)); }
+        };
+        const drop = c=>{ c.prep.geo.width = c.prep.geo.height = c.prep.proc.width = c.prep.proc.height = 0; };
+        const good = c=> c.res.lines.length > 0 && c.res.conf >= 88;
+        const beats = (a, b)=> a.res.lines.length > 0 && (!b.res.lines.length || a.res.conf > b.res.conf + 1.5);
+        let best = await attempt(Object.assign({}, base, { native:true }));
+        if(!good(best) && base.upscale){
           setStatus('ocr-status', tf('ocrxRetrying', { p:i + 1 }), 'info'); await new Promise(r=> setTimeout(r, 20));
-          const p2 = ocrPrepare(s.canvas, Object.assign({}, base, { binarize:true, denoise:true }));
-          try{ const r2 = ocrParse((await worker.recognize(p2.proc, {}, { blocks:true })).data); if(r2.lines.length && (r2.conf > res.conf + 2 || !res.lines.length)){ res = r2; prep.geo.width = 0; prep = p2; } else p2.geo.width = p2.geo.height = 0; }
-          catch(e){ /* keep the first result */ }
-          p2.proc.width = p2.proc.height = 0;
+          const pr = ocrPrepare(s.canvas, base);
+          if(Math.abs(pr.info.scale - best.prep.info.scale) < 0.05 && pr.info.angle === best.prep.info.angle){ pr.geo.width = pr.geo.height = pr.proc.width = pr.proc.height = 0; }
+          else {
+            try{ const c2 = { prep:pr, res:ocrParse((await worker.recognize(pr.proc, {}, { blocks:true })).data) }; if(beats(c2, best)){ drop(best); best = c2; } else drop(c2); }
+            catch(e){ pr.geo.width = pr.geo.height = pr.proc.width = pr.proc.height = 0; }
+          }
         }
+        if($('ocr-retry').checked && !base.binarize && !good(best)){
+          setStatus('ocr-status', tf('ocrxRetrying', { p:i + 1 }), 'info'); await new Promise(r=> setTimeout(r, 20));
+          try{ const c3 = await attempt(Object.assign({}, base, { binarize:true, denoise:true, fixedScale:best.prep.info.scale })); if(beats(c3, best)){ drop(best); best = c3; } else drop(c3); }
+          catch(e){ /* keep the best so far */ }
+        }
+        const prep = best.prep, res = best.res;
         const blob = await ocrJpeg(prep.geo, 2600);
         pagesOut.push({ name:s.name, w:prep.geo.width, h:prep.geo.height, blob, url:URL.createObjectURL(blob), lines:res.lines, conf:res.conf, k:s.ptPerPx / prep.info.scale });
         prep.geo.width = prep.geo.height = 0; prep.proc.width = prep.proc.height = 0; s.canvas.width = s.canvas.height = 0;
