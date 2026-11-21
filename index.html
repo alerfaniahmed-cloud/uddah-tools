@@ -688,6 +688,40 @@
   .img-btnrow .btn{width:auto;flex:1 1 auto;}
   .img-export{margin-top:14px;padding-top:12px;border-top:1px dashed var(--border);}
   .img-chk{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:.88rem;}
+  /* OCR tool */
+  .ocr-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .ocr-adv{margin:8px 0 12px;border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--bg-elev-2);}
+  .ocr-adv summary{cursor:pointer;font-weight:700;color:var(--brass-light);padding:4px 0;}
+  .ocr-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px;}
+  .ocr-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0;}
+  .ocr-bar .btn{width:auto;margin:0 0 0 auto;padding:8px 14px;font-size:.84rem;min-height:40px;}
+  .ocr-lowc{font-size:.84rem;color:#B5651D;font-weight:700;}
+  .ocr-lowc.ok{color:#4F7A3F;}
+  .ocr-grid{display:block;}
+  .ocr-viewcol{position:sticky;top:0;z-index:5;background:var(--bg-elev);padding:6px 0 8px;margin-bottom:8px;border-bottom:1px solid var(--border);}
+  .ocr-tools{display:flex;gap:6px;margin-bottom:4px;}
+  .ocr-tools .btn{width:auto;flex:1 1 auto;margin:0;padding:6px 10px;font-size:.82rem;min-height:36px;}
+  .ocr-view{position:relative;max-height:34vh;overflow:auto;border:1px solid var(--border);border-radius:10px;background:var(--bg-elev-2);}
+  .ocr-stage{position:relative;line-height:0;margin:0 auto;min-width:100%;}
+  .ocr-stage img{width:100%;display:block;}
+  .ob{position:absolute;box-sizing:border-box;border-radius:3px;cursor:pointer;}
+  .ob.low{background:rgba(245,166,35,.30);outline:1.5px solid #E08A00;}
+  .ob.all{outline:1px solid rgba(80,140,220,.55);}
+  .ob.act{outline:2px solid #2F7BF6;background:rgba(47,123,246,.16);}
+  .ocr-fr{display:flex;gap:6px;margin-bottom:6px;}
+  .ocr-fr input{flex:1 1 0;min-width:0;}
+  .ocr-fr .btn{width:auto;margin:0;padding:6px 12px;font-size:.82rem;min-height:40px;white-space:nowrap;}
+  .ocr-frmsg{font-size:.8rem;color:var(--bone-dim);min-height:1.1em;margin-bottom:4px;}
+  .ocr-lines{border:1px solid var(--border);border-radius:10px;background:var(--bg-elev-2);padding:4px;}
+  .ocr-line{display:flex;gap:6px;align-items:flex-start;padding:3px 6px;border-radius:8px;}
+  .ocr-line:focus-within{background:rgba(47,123,246,.10);}
+  .ocr-ln{flex:0 0 22px;font-size:.7rem;color:var(--bone-dim);padding-top:9px;text-align:center;}
+  .ocr-txt{flex:1;min-width:0;padding:6px 8px;border:1px solid transparent;border-radius:6px;font-size:1rem;line-height:1.7;outline:none;overflow-wrap:anywhere;min-height:1.7em;}
+  .ocr-txt:focus{border-color:var(--brass);background:var(--bg);}
+  .ocr-txt .ow.low{background:rgba(245,166,35,.38);border-radius:3px;}
+  .ocr-x{flex:0 0 28px;height:28px;margin-top:6px;border:0;border-radius:6px;background:transparent;color:var(--bone-dim);font-size:1.1rem;cursor:pointer;}
+  .ocr-x:hover{background:rgba(176,90,50,.15);color:#B05A32;}
+  @media (max-width:560px){ .ocr-two{grid-template-columns:1fr;} .ocr-fr{flex-wrap:wrap;} }
   /* page organizer */
   .pt-bar{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;}
   .pt-bar .btn{width:auto;flex:1 1 auto;margin:0;padding:8px 12px;font-size:.85rem;min-height:40px;}
@@ -4508,7 +4542,7 @@ function hijriToGregorian(hy, hm, hd){
   return null; // out of supported calendar range
 }
 
-var UDDAH_ICONS = {"merge": "<path d=\"M8 3h8l4 4v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\"/><path d=\"M4 8v11a2 2 0 0 0 2 2h9\"/><path d=\"M12 10v6M9 13h6\"/>", "mergepairs": "<rect x=\"3\" y=\"4\" width=\"7\" height=\"16\" rx=\"1.5\"/><rect x=\"14\" y=\"4\" width=\"7\" height=\"16\" rx=\"1.5\"/><path d=\"M10.5 12h3M12.5 10.5 14 12l-1.5 1.5\"/>", "extract": "<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z\"/><path d=\"M14 3v5h5\"/><path d=\"M9 14h6M12.5 11.5 15 14l-2.5 2.5\"/>", "img2pdf": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><circle cx=\"9\" cy=\"9\" r=\"1.8\"/><path d=\"m21 15-4.5-4.5L5 21\"/>", "pdf2img": "<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z\"/><path d=\"M14 3v5h5\"/><circle cx=\"10\" cy=\"13\" r=\"1.3\"/><path d=\"m16 18-3-3-4 3\"/>", "compress": "<path d=\"M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7\"/>", "resize": "<path d=\"M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7\"/>", "resizecm": "<path d=\"M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7\"/>", "pagesize": "<path d=\"M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v8M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3\"/><rect x=\"8\" y=\"8\" width=\"8\" height=\"8\" rx=\"1\"/>", "sign": "<path d=\"M13 6.5 17.5 11 9 19.5H4.5V15z\"/><path d=\"M15.2 4.3a1.6 1.6 0 0 1 2.3 0l2.2 2.2a1.6 1.6 0 0 1 0 2.3L18.5 10\"/><path d=\"M12 22h9\"/>", "stamp": "<path d=\"M5 22h14\"/><path d=\"M19.3 13.7A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.7-.3-1.3-.7-1.8\"/><path d=\"M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-6 0c0 2 1 2 1 3.5V13\"/>", "img2stamp": "<path d=\"M5 22h14\"/><path d=\"M19.3 13.7A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.7-.3-1.3-.7-1.8\"/><path d=\"M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-6 0c0 2 1 2 1 3.5V13\"/>", "barcode": "<path d=\"M4 5v14M8 5v14M12 5v14M16 5v9M20 5v14M16 18v1\"/>", "qr": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><path d=\"M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3\"/>", "text": "<path d=\"M5 6V4h14v2M12 4v16M9 20h6\"/>", "erase": "<path d=\"m7 21-4.3-4.3a1 1 0 0 1 0-1.4l9.6-9.6a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L11 21z\"/><path d=\"M22 21H7\"/><path d=\"m5 11 9 9\"/>", "watermark": "<path d=\"M12 3s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.2 12 3 12 3z\"/><path d=\"M9.5 14a2.6 2.6 0 0 0 2 2.4\"/>", "split": "<path d=\"M16 3h5v5M8 3H3v5M12 22v-8.3a4 4 0 0 0-1.2-2.8L3 3M15 9l6-6\"/>", "delete": "<path d=\"M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6\"/>", "organize": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><path d=\"M14 17.5h7M17.5 14v7\"/>", "rotate": "<path d=\"M21 12a9 9 0 1 1-3-6.7L21 8\"/><path d=\"M21 3v5h-5\"/>", "pagenum": "<path d=\"M4 9h16M4 15h16M10 3 8 21M16 3l-2 18\"/>", "crop": "<path d=\"M6 2v14a2 2 0 0 0 2 2h14\"/><path d=\"M18 22V8a2 2 0 0 0-2-2H2\"/>", "bulkcrop": "<path d=\"M6 2v14a2 2 0 0 0 2 2h14\"/><path d=\"M18 22V8a2 2 0 0 0-2-2H2\"/><path d=\"M10 10h4v4h-4z\" opacity=\".0\"/>", "pdf2text": "<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z\"/><path d=\"M14 3v5h5\"/><path d=\"M9 13h6M9 17h6M9 9h2\"/>", "pdf2word": "<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z\"/><path d=\"M14 3v5h5\"/><path d=\"m8.3 12 1.6 6 2.1-5 2.1 5 1.6-6\"/>", "compare": "<path d=\"M9 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M12 2v20\"/>", "meta": "<path d=\"M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.2\"/>", "seal": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5.5\"/><path d=\"m12 9.2.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z\"/>", "pw": "<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"m11 12 9-9M16 7l3 3M14 9l2 2\"/>", "id": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><circle cx=\"9\" cy=\"11\" r=\"2\"/><path d=\"M5.5 16c.5-1.7 1.8-2.5 3.5-2.5s3 .8 3.5 2.5M15 10h3M15 14h3\"/>", "invoice": "<path d=\"M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z\"/><path d=\"M9 8h6M9 12h6\"/>", "voucher": "<path d=\"M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z\"/><path d=\"M12 7v8M14.5 9.2a2.5 1.7 0 0 0-5 0c0 2.3 5 1.1 5 3.4a2.5 1.7 0 0 1-5 0\"/>", "cert": "<circle cx=\"12\" cy=\"9\" r=\"6\"/><path d=\"m8.5 14-1.5 8 5-3 5 3-1.5-8\"/>", "cardedit": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"13\" rx=\"2\"/><path d=\"M7 9h4M7 13h4\"/><path d=\"m14 21 1-3.2 5.2-5.2 2.2 2.2-5.2 5.2z\"/>", "sheet": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 12h18M12 3v18\"/>", "svgconv": "<path d=\"M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.5-1.9-.3-1 .3-2.1 1.4-2.1H17a4 4 0 0 0 4-4c0-5-4-10-9-10z\"/><circle cx=\"7.5\" cy=\"11\" r=\"1\"/><circle cx=\"10.5\" cy=\"7\" r=\"1\"/><circle cx=\"15.5\" cy=\"7.5\" r=\"1\"/>", "cv": "<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z\"/><path d=\"M14 3v5h5\"/><circle cx=\"12\" cy=\"13\" r=\"2\"/><path d=\"M8.5 19c.4-1.6 1.7-2.4 3.5-2.4s3.1.8 3.5 2.4\"/>", "eos": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01\"/>", "calc": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01\"/>", "link": "<path d=\"M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1\"/><path d=\"M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1\"/>", "iban": "<path d=\"M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18\"/>", "tafqeet": "<path d=\"M4 7h16M4 12h16M4 17h9\"/><path d=\"m16 16 2 2 3-4\"/>", "vault": "<rect x=\"4\" y=\"10\" width=\"16\" height=\"11\" rx=\"2\"/><path d=\"M8 10V7a4 4 0 0 1 8 0v3M12 15v2\"/>", "upscale": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m21 21-4.3-4.3M11 8v6M8 11h6\"/>", "tojpg": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><circle cx=\"9\" cy=\"9\" r=\"1.8\"/><path d=\"m21 15-4.5-4.5L5 21\"/>", "fromjpg": "<path d=\"M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5\"/>", "exif": "<path d=\"M12 3 4 6v6c0 4.5 3.2 8 8 9 4.8-1 8-4.5 8-9V6z\"/><path d=\"m9 12 2 2 4-4\"/>", "editor": "<path d=\"M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12\"/><circle cx=\"16\" cy=\"6\" r=\"2\"/><circle cx=\"10\" cy=\"12\" r=\"2\"/><circle cx=\"18\" cy=\"18\" r=\"2\"/>", "meme": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8 14s1.5 2.5 4 2.5S16 14 16 14M9 9.5h.01M15 9.5h.01\"/>", "blur": "<path d=\"M3 3l18 18\"/><path d=\"M10.6 6.2A9.8 9.8 0 0 1 12 6c5 0 8.5 4 9.5 6a14 14 0 0 1-2.5 3.3M6.6 6.7C4.3 8.2 2.8 10.5 2.5 12c1 2 4.5 6 9.5 6 1.5 0 2.8-.4 4-1M9.9 9.9a3 3 0 0 0 4.2 4.2\"/>", "removebg": "<path d=\"m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z\"/><path d=\"M19 15v4M17 17h4M5 17v3M3.5 18.5h3\"/>", "passport": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><circle cx=\"12\" cy=\"10\" r=\"2.5\"/><path d=\"M8 17c.6-2 2.1-3 4-3s3.4 1 4 3\"/>", "chem": "<path d=\"M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9V3M7.5 15h9\"/>", "phys": "<circle cx=\"12\" cy=\"12\" r=\"1.5\"/><ellipse cx=\"12\" cy=\"12\" rx=\"10\" ry=\"4\"/><ellipse cx=\"12\" cy=\"12\" rx=\"10\" ry=\"4\" transform=\"rotate(60 12 12)\"/><ellipse cx=\"12\" cy=\"12\" rx=\"10\" ry=\"4\" transform=\"rotate(120 12 12)\"/>", "prog": "<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>"};
+var UDDAH_ICONS = {"ocr": "<path d=\"M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3\"/><path d=\"M8 9h8M8 12h8M8 15h5\"/>", "merge": "<path d=\"M8 3h8l4 4v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\"/><path d=\"M4 8v11a2 2 0 0 0 2 2h9\"/><path d=\"M12 10v6M9 13h6\"/>", "mergepairs": "<rect x=\"3\" y=\"4\" width=\"7\" height=\"16\" rx=\"1.5\"/><rect x=\"14\" y=\"4\" width=\"7\" height=\"16\" rx=\"1.5\"/><path d=\"M10.5 12h3M12.5 10.5 14 12l-1.5 1.5\"/>", "extract": "<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z\"/><path d=\"M14 3v5h5\"/><path d=\"M9 14h6M12.5 11.5 15 14l-2.5 2.5\"/>", "img2pdf": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><circle cx=\"9\" cy=\"9\" r=\"1.8\"/><path d=\"m21 15-4.5-4.5L5 21\"/>", "pdf2img": "<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z\"/><path d=\"M14 3v5h5\"/><circle cx=\"10\" cy=\"13\" r=\"1.3\"/><path d=\"m16 18-3-3-4 3\"/>", "compress": "<path d=\"M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7\"/>", "resize": "<path d=\"M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7\"/>", "resizecm": "<path d=\"M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7\"/>", "pagesize": "<path d=\"M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v8M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3\"/><rect x=\"8\" y=\"8\" width=\"8\" height=\"8\" rx=\"1\"/>", "sign": "<path d=\"M13 6.5 17.5 11 9 19.5H4.5V15z\"/><path d=\"M15.2 4.3a1.6 1.6 0 0 1 2.3 0l2.2 2.2a1.6 1.6 0 0 1 0 2.3L18.5 10\"/><path d=\"M12 22h9\"/>", "stamp": "<path d=\"M5 22h14\"/><path d=\"M19.3 13.7A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.7-.3-1.3-.7-1.8\"/><path d=\"M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-6 0c0 2 1 2 1 3.5V13\"/>", "img2stamp": "<path d=\"M5 22h14\"/><path d=\"M19.3 13.7A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.7-.3-1.3-.7-1.8\"/><path d=\"M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-6 0c0 2 1 2 1 3.5V13\"/>", "barcode": "<path d=\"M4 5v14M8 5v14M12 5v14M16 5v9M20 5v14M16 18v1\"/>", "qr": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><path d=\"M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3\"/>", "text": "<path d=\"M5 6V4h14v2M12 4v16M9 20h6\"/>", "erase": "<path d=\"m7 21-4.3-4.3a1 1 0 0 1 0-1.4l9.6-9.6a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L11 21z\"/><path d=\"M22 21H7\"/><path d=\"m5 11 9 9\"/>", "watermark": "<path d=\"M12 3s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.2 12 3 12 3z\"/><path d=\"M9.5 14a2.6 2.6 0 0 0 2 2.4\"/>", "split": "<path d=\"M16 3h5v5M8 3H3v5M12 22v-8.3a4 4 0 0 0-1.2-2.8L3 3M15 9l6-6\"/>", "delete": "<path d=\"M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6\"/>", "organize": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><path d=\"M14 17.5h7M17.5 14v7\"/>", "rotate": "<path d=\"M21 12a9 9 0 1 1-3-6.7L21 8\"/><path d=\"M21 3v5h-5\"/>", "pagenum": "<path d=\"M4 9h16M4 15h16M10 3 8 21M16 3l-2 18\"/>", "crop": "<path d=\"M6 2v14a2 2 0 0 0 2 2h14\"/><path d=\"M18 22V8a2 2 0 0 0-2-2H2\"/>", "bulkcrop": "<path d=\"M6 2v14a2 2 0 0 0 2 2h14\"/><path d=\"M18 22V8a2 2 0 0 0-2-2H2\"/><path d=\"M10 10h4v4h-4z\" opacity=\".0\"/>", "pdf2text": "<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z\"/><path d=\"M14 3v5h5\"/><path d=\"M9 13h6M9 17h6M9 9h2\"/>", "pdf2word": "<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z\"/><path d=\"M14 3v5h5\"/><path d=\"m8.3 12 1.6 6 2.1-5 2.1 5 1.6-6\"/>", "compare": "<path d=\"M9 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M12 2v20\"/>", "meta": "<path d=\"M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.2\"/>", "seal": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5.5\"/><path d=\"m12 9.2.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z\"/>", "pw": "<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"m11 12 9-9M16 7l3 3M14 9l2 2\"/>", "id": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><circle cx=\"9\" cy=\"11\" r=\"2\"/><path d=\"M5.5 16c.5-1.7 1.8-2.5 3.5-2.5s3 .8 3.5 2.5M15 10h3M15 14h3\"/>", "invoice": "<path d=\"M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z\"/><path d=\"M9 8h6M9 12h6\"/>", "voucher": "<path d=\"M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z\"/><path d=\"M12 7v8M14.5 9.2a2.5 1.7 0 0 0-5 0c0 2.3 5 1.1 5 3.4a2.5 1.7 0 0 1-5 0\"/>", "cert": "<circle cx=\"12\" cy=\"9\" r=\"6\"/><path d=\"m8.5 14-1.5 8 5-3 5 3-1.5-8\"/>", "cardedit": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"13\" rx=\"2\"/><path d=\"M7 9h4M7 13h4\"/><path d=\"m14 21 1-3.2 5.2-5.2 2.2 2.2-5.2 5.2z\"/>", "sheet": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 12h18M12 3v18\"/>", "svgconv": "<path d=\"M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.5-1.9-.3-1 .3-2.1 1.4-2.1H17a4 4 0 0 0 4-4c0-5-4-10-9-10z\"/><circle cx=\"7.5\" cy=\"11\" r=\"1\"/><circle cx=\"10.5\" cy=\"7\" r=\"1\"/><circle cx=\"15.5\" cy=\"7.5\" r=\"1\"/>", "cv": "<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z\"/><path d=\"M14 3v5h5\"/><circle cx=\"12\" cy=\"13\" r=\"2\"/><path d=\"M8.5 19c.4-1.6 1.7-2.4 3.5-2.4s3.1.8 3.5 2.4\"/>", "eos": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01\"/>", "calc": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01\"/>", "link": "<path d=\"M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1\"/><path d=\"M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1\"/>", "iban": "<path d=\"M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18\"/>", "tafqeet": "<path d=\"M4 7h16M4 12h16M4 17h9\"/><path d=\"m16 16 2 2 3-4\"/>", "vault": "<rect x=\"4\" y=\"10\" width=\"16\" height=\"11\" rx=\"2\"/><path d=\"M8 10V7a4 4 0 0 1 8 0v3M12 15v2\"/>", "upscale": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m21 21-4.3-4.3M11 8v6M8 11h6\"/>", "tojpg": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><circle cx=\"9\" cy=\"9\" r=\"1.8\"/><path d=\"m21 15-4.5-4.5L5 21\"/>", "fromjpg": "<path d=\"M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5\"/>", "exif": "<path d=\"M12 3 4 6v6c0 4.5 3.2 8 8 9 4.8-1 8-4.5 8-9V6z\"/><path d=\"m9 12 2 2 4-4\"/>", "editor": "<path d=\"M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12\"/><circle cx=\"16\" cy=\"6\" r=\"2\"/><circle cx=\"10\" cy=\"12\" r=\"2\"/><circle cx=\"18\" cy=\"18\" r=\"2\"/>", "meme": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8 14s1.5 2.5 4 2.5S16 14 16 14M9 9.5h.01M15 9.5h.01\"/>", "blur": "<path d=\"M3 3l18 18\"/><path d=\"M10.6 6.2A9.8 9.8 0 0 1 12 6c5 0 8.5 4 9.5 6a14 14 0 0 1-2.5 3.3M6.6 6.7C4.3 8.2 2.8 10.5 2.5 12c1 2 4.5 6 9.5 6 1.5 0 2.8-.4 4-1M9.9 9.9a3 3 0 0 0 4.2 4.2\"/>", "removebg": "<path d=\"m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z\"/><path d=\"M19 15v4M17 17h4M5 17v3M3.5 18.5h3\"/>", "passport": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><circle cx=\"12\" cy=\"10\" r=\"2.5\"/><path d=\"M8 17c.6-2 2.1-3 4-3s3.4 1 4 3\"/>", "chem": "<path d=\"M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9V3M7.5 15h9\"/>", "phys": "<circle cx=\"12\" cy=\"12\" r=\"1.5\"/><ellipse cx=\"12\" cy=\"12\" rx=\"10\" ry=\"4\"/><ellipse cx=\"12\" cy=\"12\" rx=\"10\" ry=\"4\" transform=\"rotate(60 12 12)\"/><ellipse cx=\"12\" cy=\"12\" rx=\"10\" ry=\"4\" transform=\"rotate(120 12 12)\"/>", "prog": "<path d=\"m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16\"/>"};
 function uddahIcon(id){ var p = UDDAH_ICONS[id]; return p ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>' : null; }
 function hijriMonthLength(y, m){
   let ny=y, nm=m+1;
@@ -18808,13 +18842,543 @@ const CV_TPLS = [
     window.__imgMeme = { me, build };
   });
 
+  /* ---------- OCR: image preparation (all on-device) ---------- */
+  const ocrMk = (w, h)=>{ const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+  function ocrGrayOf(c){
+    const w = c.width, h = c.height, d = c.getContext('2d', { willReadFrequently:true }).getImageData(0, 0, w, h).data, g = new Uint8Array(w * h);
+    for(let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = (d[i] * 77 + d[i + 1] * 151 + d[i + 2] * 28) >> 8;
+    return g;
+  }
+  function ocrCanvasFromGray(g, w, h){
+    const c = ocrMk(w, h), x = c.getContext('2d'), id = x.createImageData(w, h), d = id.data;
+    for(let i = 0, j = 0; j < g.length; i += 4, j++){ d[i] = d[i + 1] = d[i + 2] = g[j]; d[i + 3] = 255; }
+    x.putImageData(id, 0, 0); return c;
+  }
+  function ocrOtsu(g){
+    const hist = new Uint32Array(256); for(let i = 0; i < g.length; i++) hist[g[i]]++;
+    let sum = 0; for(let i = 0; i < 256; i++) sum += i * hist[i];
+    let wB = 0, sB = 0, best = 0, thr = 127; const tot = g.length;
+    for(let t = 0; t < 256; t++){
+      wB += hist[t]; if(!wB) continue; const wF = tot - wB; if(!wF) break;
+      sB += t * hist[t]; const mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) * (mB - mF);
+      if(v > best){ best = v; thr = t; }
+    }
+    return thr;
+  }
+  /* separable max/box filters on a small grayscale plane (used to estimate the page background) */
+  function ocrMaxFilter(g, w, h, r){
+    const t = new Uint8Array(g.length), o = new Uint8Array(g.length);
+    for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){ let m = 0; const a = Math.max(0, x - r), b = Math.min(w - 1, x + r); for(let i = a; i <= b; i++){ const v = g[y * w + i]; if(v > m) m = v; } t[y * w + x] = m; }
+    for(let x = 0; x < w; x++) for(let y = 0; y < h; y++){ let m = 0; const a = Math.max(0, y - r), b = Math.min(h - 1, y + r); for(let i = a; i <= b; i++){ const v = t[i * w + x]; if(v > m) m = v; } o[y * w + x] = m; }
+    return o;
+  }
+  function ocrBoxBlur(g, w, h, r, passes){
+    let a = Float32Array.from(g), b = new Float32Array(g.length);
+    for(let p = 0; p < passes; p++){
+      for(let y = 0; y < h; y++){ let s = 0, n = 0; const row = y * w; for(let i = 0; i <= r && i < w; i++){ s += a[row + i]; n++; }
+        for(let x = 0; x < w; x++){ b[row + x] = s / n; const ad = x + r + 1, rm = x - r; if(ad < w){ s += a[row + ad]; n++; } if(rm >= 0){ s -= a[row + rm]; n--; } } }
+      for(let x = 0; x < w; x++){ let s = 0, n = 0; for(let i = 0; i <= r && i < h; i++){ s += b[i * w + x]; n++; }
+        for(let y = 0; y < h; y++){ a[y * w + x] = s / n; const ad = y + r + 1, rm = y - r; if(ad < h){ s += b[ad * w + x]; n++; } if(rm >= 0){ s -= b[rm * w + x]; n--; } } }
+    }
+    return a;
+  }
+  /* estimate how far the text lines tilt (degrees, + = clockwise) from the dark-pixel projection profile */
+  function ocrSkewAngle(c){
+    const k = Math.min(3, 900 / Math.max(c.width, c.height)), sw = Math.max(8, Math.round(c.width * k)), sh = Math.max(8, Math.round(c.height * k));
+    const sc = ocrMk(sw, sh), sx = sc.getContext('2d', { willReadFrequently:true }); sx.fillStyle = '#fff'; sx.fillRect(0, 0, sw, sh); sx.imageSmoothingQuality = 'high'; sx.drawImage(c, 0, 0, sw, sh);
+    let g = ocrGrayOf(sc);
+    const bg = ocrBoxBlur(ocrMaxFilter(g, sw, sh, 4), sw, sh, 10, 2);
+    for(let i = 0; i < g.length; i++) g[i] = Math.min(255, g[i] * 245 / Math.max(40, bg[i]));
+    /* ink = clearly darker than the (flattened) paper, judged against the paper's own noise */
+    const sm = ocrBoxBlur(g, sw, sh, 1, 1), srt = Uint8Array.from(g).sort(), med = srt[srt.length >> 1], dev = new Uint8Array(g.length);
+    for(let i = 0; i < g.length; i++) dev[i] = Math.abs(g[i] - med);
+    dev.sort(); const sig = 1.4826 * dev[dev.length >> 1], thr = med - Math.max(32, 5 * sig), pts = [];
+    for(let y = 0; y < sh; y++) for(let x = 0; x < sw; x++) if(sm[y * sw + x] < thr) pts.push(x, y);
+    const n = pts.length / 2; if(n < 300 || n > sw * sh * 0.6) return { angle:0, gain:0 };
+    const step = Math.max(1, Math.floor(n / 90000)), diag = Math.ceil(Math.hypot(sw, sh)) + 4, off = diag / 2;
+    const score = deg=>{
+      const a = deg * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), hist = new Float32Array(diag + 2);
+      for(let i = 0; i < pts.length; i += 2 * step){ const p = pts[i + 1] * cs - pts[i] * sn + off; hist[p | 0]++; }
+      let s = 0; for(let i = 1; i < hist.length; i++){ const d = hist[i] - hist[i - 1]; s += d * d; }
+      return s;
+    };
+    const base = score(0); let best = 0, bs = base;
+    for(let d = -12; d <= 12.001; d += 0.5){ const s = score(d); if(s > bs){ bs = s; best = d; } }
+    let fine = best, fs = bs;
+    for(let d = best - 0.5; d <= best + 0.501; d += 0.1){ const s = score(d); if(s > fs){ fs = s; fine = d; } }
+    return { angle:fine, gain: base > 0 ? fs / base : 1 };
+  }
+  /* page -> { geo (colour, straightened, resampled once), proc (grey, evened-out, for the OCR engine), info } */
+  function ocrPrepare(src, o){
+    o = o || {};
+    const sw0 = src.width, sh0 = src.height;
+    const flat = ocrMk(sw0, sh0), fx = flat.getContext('2d'); fx.fillStyle = '#fff'; fx.fillRect(0, 0, sw0, sh0); fx.drawImage(src, 0, 0);
+    const info = { angle:0, scale:1, inverted:false };
+    if(o.deskew !== false){ const s = ocrSkewAngle(flat); if(Math.abs(s.angle) >= 0.3 && s.gain > 1.04) info.angle = s.angle; }
+    const L = Math.max(sw0, sh0);
+    let sc = 1; if(o.upscale !== false && L < 1900) sc = Math.min(3, 2300 / L); else if(L > 4200) sc = 4200 / L;
+    while((sw0 * sc) * (sh0 * sc) > 28e6) sc *= 0.9;
+    info.scale = sc;
+    const a = -info.angle * Math.PI / 180, cs = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a));
+    const gw = Math.round((sw0 * cs + sh0 * sn) * sc), gh = Math.round((sw0 * sn + sh0 * cs) * sc);
+    const geo = ocrMk(gw, gh), gx = geo.getContext('2d', { willReadFrequently:true }); gx.fillStyle = '#fff'; gx.fillRect(0, 0, gw, gh);
+    gx.imageSmoothingQuality = 'high'; gx.translate(gw / 2, gh / 2); gx.rotate(a); gx.scale(sc, sc); gx.drawImage(flat, -sw0 / 2, -sh0 / 2);
+    flat.width = flat.height = 0;
+    let g = ocrGrayOf(geo); const w = gw, h = gh;
+    /* light text on a dark background -> flip so the engine always sees dark-on-light */
+    { let m = 0, cnt = 0; for(let i = 0; i < g.length; i += 17){ m += g[i]; cnt++; } if(m / cnt < 105 && o.autoInvert !== false){ for(let i = 0; i < g.length; i++) g[i] = 255 - g[i]; info.inverted = true; } }
+    if(o.denoise){
+      const t = new Uint8Array(g.length), v = new Uint8Array(9);
+      for(let y = 1; y < h - 1; y++) for(let x = 1; x < w - 1; x++){
+        let n = 0; for(let dy = -1; dy <= 1; dy++) for(let dx = -1; dx <= 1; dx++) v[n++] = g[(y + dy) * w + x + dx];
+        for(let i = 1; i < 9; i++){ const k = v[i]; let j = i - 1; while(j >= 0 && v[j] > k){ v[j + 1] = v[j]; j--; } v[j + 1] = k; }
+        t[y * w + x] = v[4];
+      }
+      for(let x = 0; x < w; x++){ t[x] = g[x]; t[(h - 1) * w + x] = g[(h - 1) * w + x]; } for(let y = 0; y < h; y++){ t[y * w] = g[y * w]; t[y * w + w - 1] = g[y * w + w - 1]; }
+      g = t;
+    }
+    if(o.flatten !== false){
+      /* divide by an estimate of the paper (shadows, uneven light, yellowing) so the page becomes evenly white */
+      const f = Math.max(1, Math.floor(Math.max(w, h) / 700)), bw = Math.max(8, Math.round(w / f)), bh = Math.max(8, Math.round(h / f));
+      const sCan = ocrMk(bw, bh), sCx = sCan.getContext('2d', { willReadFrequently:true }); sCx.imageSmoothingQuality = 'high'; sCx.drawImage(ocrCanvasFromGray(g, w, h), 0, 0, bw, bh);
+      const sg = ocrGrayOf(sCan), bgS = ocrBoxBlur(ocrMaxFilter(sg, bw, bh, 3), bw, bh, 9, 2), bg8 = new Uint8Array(bgS.length);
+      for(let i = 0; i < bg8.length; i++) bg8[i] = Math.max(1, Math.min(255, Math.round(bgS[i])));
+      const bgBig = ocrMk(w, h), bx = bgBig.getContext('2d', { willReadFrequently:true }); bx.imageSmoothingQuality = 'high'; bx.drawImage(ocrCanvasFromGray(bg8, bw, bh), 0, 0, w, h);
+      const bgd = bx.getImageData(0, 0, w, h).data;
+      for(let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = Math.min(255, g[j] * 247 / Math.max(30, bgd[i]));
+      bgBig.width = bgBig.height = 0;
+    }
+    if(o.stretch !== false){
+      const hist = new Uint32Array(256); for(let i = 0; i < g.length; i++) hist[g[i]]++;
+      let acc = 0, lo = 0, hi = 255; const tot = g.length;
+      for(let i = 0; i < 256; i++){ acc += hist[i]; if(acc >= tot * 0.004){ lo = i; break; } }
+      acc = 0; for(let i = 255; i >= 0; i--){ acc += hist[i]; if(acc >= tot * 0.25){ hi = i; break; } }
+      if(hi - lo > 40){ const k = 255 / (hi - lo); for(let i = 0; i < g.length; i++) g[i] = Math.max(0, Math.min(255, (g[i] - lo) * k)); }
+    }
+    if(o.binarize){
+      const W1 = w + 1, I = new Uint32Array(W1 * (h + 1));
+      for(let y = 0; y < h; y++){ let rs = 0; for(let x = 0; x < w; x++){ rs += g[y * w + x]; I[(y + 1) * W1 + x + 1] = I[y * W1 + x + 1] + rs; } }
+      const r = Math.max(12, Math.round(Math.min(w, h) / 40)), out = new Uint8Array(g.length);
+      for(let y = 0; y < h; y++){ const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+        for(let x = 0; x < w; x++){ const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1), n = (x1 - x0) * (y1 - y0);
+          const s = I[y1 * W1 + x1] - I[y0 * W1 + x1] - I[y1 * W1 + x0] + I[y0 * W1 + x0];
+          out[y * w + x] = g[y * w + x] * n < s * 0.86 ? 0 : 255; } }
+      g = out;
+    }
+    return { geo, proc: ocrCanvasFromGray(g, w, h), info };
+  }
+
+  /* ================= OCR — text extraction (on-device; Tesseract engine) ================= */
+  const OT = {
+    imgxN_ocr:['استخراج النص (OCR)','Extract text (OCR)'],
+    imgxD_ocr:['حوّل الصور والملفات الممسوحة إلى نص عربي وإنجليزي قابل للتعديل، وراجع الكلمات المشكوك فيها على الصورة نفسها.','Turn photos and scans into editable Arabic and English text, and check doubtful words right on the image.'],
+    imgxCatText:['استخراج النص','Text extraction'],
+    ocrxFiles:['صور أو ملف PDF','Images or a PDF'],
+    ocrxPrivacy:['القراءة تتم داخل جهازك ولا تُرفع الملفات لأي سيرفر. أول استخدام يحمّل بيانات اللغة (نحو ٣ ميجا) ثم تُحفظ في المتصفح.','Reading happens on your device and files are never uploaded. The first run downloads language data (about 3 MB), then it is cached in the browser.'],
+    ocrxLang:['لغة النص','Text language'], ocrxLangAE:['عربي + إنجليزي (الأفضل)','Arabic + English (best)'], ocrxLangA:['عربي فقط','Arabic only'], ocrxLangE:['إنجليزي فقط','English only'],
+    ocrxLayout:['نوع المستند','Document type'], ocrxL3:['صفحة عادية (تلقائي)','Regular page (auto)'], ocrxL4:['عمود نص واحد','Single column'], ocrxL6:['فقرة أو كتلة نص واحدة','One block of text'], ocrxL11:['نص متفرق (بطاقة، نموذج، لقطة شاشة)','Sparse text (card, form, screenshot)'],
+    ocrxImprove:['تحسين الصورة قبل القراءة','Improve the image before reading'],
+    ocrxDeskew:['تعديل الميلان تلقائيًا','Straighten tilted pages'], ocrxFlat:['إزالة الظلال وتوحيد الإضاءة','Remove shadows and even out the light'], ocrxUp:['تكبير الصور الصغيرة','Enlarge small images'],
+    ocrxRetry:['إعادة المحاولة بإعدادات أخرى إذا كانت الثقة منخفضة','Retry with other settings when confidence is low'], ocrxDenoise:['إزالة التشويش (أبطأ)','Reduce noise (slower)'], ocrxBin:['أبيض وأسود نقي','Pure black and white'],
+    ocrxGo:['ابدأ القراءة','Start reading'], ocrxBusy:['جارٍ القراءة…','Reading…'],
+    ocrxLoading:['جارٍ تحميل بيانات اللغة…','Loading language data…'], ocrxPrep:['تجهيز الصفحة {p} من {n}…','Preparing page {p} of {n}…'], ocrxReadP:['قراءة الصفحة {p} من {n} ({pct}٪)','Reading page {p} of {n} ({pct}%)'], ocrxRetrying:['الثقة منخفضة في الصفحة {p}، أجرّب إعدادات أخرى…','Low confidence on page {p}, trying other settings…'],
+    ocrxDone:['تمت القراءة: {n} صفحة. راجع الكلمات المظلّلة قبل الاستخدام.','Done: {n} page(s). Check the highlighted words before using the text.'],
+    ocrxEmpty:['لم أجد نصًا في الملف. جرّب صورة أوضح أو غيّر «نوع المستند».','No text was found. Try a clearer image or change the document type.'],
+    ocrxNoNet:['تعذّر تحميل بيانات القراءة. يلزم اتصال بالإنترنت في أول استخدام.','Could not load the reading data. An internet connection is needed the first time.'],
+    ocrxFail:['تعذّرت القراءة: {e}','Reading failed: {e}'], ocrxBadFile:['تعذّر فتح الملف «{f}».','Could not open "{f}".'], ocrxTooMany:['الحد الأقصى {n} صفحة في المرة الواحدة، قرأت أول {n} فقط.','Up to {n} pages at a time. Only the first {n} were read.'],
+    ocrxNoFile:['اختر صورة أو ملف PDF أولًا.','Choose an image or a PDF first.'],
+    ocrxPageTab:['صفحة {n}','Page {n}'], ocrxStats:['الثقة {c}٪ · {w} كلمة','Confidence {c}% · {w} words'], ocrxLow:['{n} كلمة تحتاج مراجعة','{n} word(s) to review'], ocrxNoLow:['لا كلمات مشكوك فيها ✓','Nothing doubtful ✓'],
+    ocrxNext:['الكلمة المشكوك فيها التالية','Next doubtful word'], ocrxAllBoxes:['إظهار كل المربعات','Show all boxes'], ocrxZin:['تكبير','Zoom in'], ocrxZout:['تصغير','Zoom out'], ocrxZfit:['ملاءمة','Fit'],
+    ocrxFind:['بحث','Find'], ocrxRepl:['استبدال بـ','Replace with'], ocrxReplAll:['استبدل الكل','Replace all'], ocrxReplDone:['تم استبدال {n}.','Replaced {n}.'], ocrxReplNone:['لا نتائج.','No matches.'],
+    ocrxDigits:['الأرقام: بدون تغيير','Digits: no change'], ocrxDigW:['حوّل إلى أرقام إنجليزية 0-9','Convert to Western 0-9'], ocrxDigE:['حوّل إلى أرقام عربية ٠-٩','Convert to Arabic-Indic ٠-٩'],
+    ocrxDirA:['الاتجاه: تلقائي','Direction: auto'], ocrxDirR:['الاتجاه: من اليمين','Direction: right to left'], ocrxDirL:['الاتجاه: من اليسار','Direction: left to right'],
+    ocrxJoin:['ضمّ أسطر الفقرة الواحدة عند النسخ والتصدير','Join the lines of one paragraph when copying and exporting'],
+    ocrxCopy:['نسخ النص','Copy text'], ocrxCopied:['تم النسخ ✓','Copied ✓'], ocrxTxt:['تنزيل TXT','Download TXT'], ocrxDocx:['تنزيل Word','Download Word'], ocrxPdf:['PDF قابل للبحث','Searchable PDF'], ocrxBuilding:['جارٍ تجهيز الملف…','Building the file…'],
+    ocrxHint:['اضغط على أي كلمة لتراها على الصورة، أو اضغط المربع على الصورة للانتقال إلى كلمته. Enter يقسم السطر وBackspace في أوله يدمجه مع السابق.','Tap a word to see it on the image, or tap a box on the image to jump to its word. Enter splits a line; Backspace at the start joins it to the previous one.'],
+    ocrxPdfNote:['PDF صفحته صورة الأصل مع نص مخفي للبحث والنسخ. للنص العربي: جرّب النسخ منه في القارئ الذي تستخدمه، فبعض القارئات تعرض ترتيبه بشكل مختلف.','The PDF keeps the page image with a hidden text layer for search and copy. For Arabic, test copying in your own reader, as some readers order the text differently.'],
+    ocrxReview:['القراءة الضوئية قد تخطئ في كلمة أو رقم، فراجع النتيجة قبل أي استخدام رسمي.','OCR can misread a word or a number, so review the result before any official use.'],
+    ocrxDelLine:['حذف السطر','Delete line'], ocrxNew:['ملفات جديدة','New files']
+  };
+  Object.keys(OT).forEach(k=>{ I18N.ar[k] = OT[k][0]; I18N.en[k] = OT[k][1]; });
+  const tf = (k, o)=>{ let s = t(k); Object.keys(o || {}).forEach(x=>{ s = s.split('{' + x + '}').join(o[x]); }); return s; };
+  const OCR_LOW = 70, OCR_MAXPAGES = 40;
+  const ocr = { pages:[], cur:0, dir:'auto', zoom:1, showAll:false, focus:null, running:false };
+  const OCR_MARKS = /[‎‏‪-‮⁦-⁩﻿]/g;
+  const ocrClean = s=> String(s == null ? '' : s).replace(OCR_MARKS, '').replace(/\s+/g, ' ').trim();
+  const ocrIsRtl = s=>{ const a = (String(s).match(/[؀-ۿݐ-ݿ]/g) || []).length, l = (String(s).match(/[A-Za-z]/g) || []).length; return a > 0 && a >= l * 0.4; };
+  const ocrEl = (tag, cls, txt)=>{ const e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; };
+
+  cardsHtml.push(card('ocr', 'imgxN_ocr', 'imgxD_ocr', `
+    <div class="field"><label for="ocr-files" data-i18n="ocrxFiles"></label><input type="file" id="ocr-files" accept="image/*,application/pdf" multiple><div class="file-list" id="ocr-list"></div></div>
+    <p class="note" data-i18n="ocrxPrivacy"></p>
+    <div class="ocr-two">${sel('ocr-lang', 'ocrxLang', [['ara+eng', 'ocrxLangAE'], ['ara', 'ocrxLangA'], ['eng', 'ocrxLangE']])}${sel('ocr-psm', 'ocrxLayout', [['3', 'ocrxL3'], ['4', 'ocrxL4'], ['6', 'ocrxL6'], ['11', 'ocrxL11']])}</div>
+    <details class="ocr-adv"><summary data-i18n="ocrxImprove"></summary>${chk('ocr-deskew', 'ocrxDeskew', true)}${chk('ocr-flat', 'ocrxFlat', true)}${chk('ocr-up', 'ocrxUp', true)}${chk('ocr-retry', 'ocrxRetry', true)}${chk('ocr-denoise', 'ocrxDenoise', false)}${chk('ocr-bin', 'ocrxBin', false)}</details>
+    <button type="button" class="btn" id="ocr-go" data-i18n="ocrxGo"></button>
+    <div id="ocr-status" style="margin-top:8px"></div>
+    <div id="ocr-out" class="ocr-out" style="display:none">
+      <div class="ocr-tabs" id="ocr-tabs"></div>
+      <div class="ocr-bar"><b id="ocr-stats"></b><span id="ocr-low" class="ocr-lowc"></span><button type="button" class="btn secondary" id="ocr-next" data-i18n="ocrxNext"></button></div>
+      <div class="ocr-grid">
+        <div class="ocr-viewcol">
+          <div class="ocr-tools"><button type="button" class="btn secondary" id="ocr-zout" data-i18n="ocrxZout"></button><button type="button" class="btn secondary" id="ocr-zin" data-i18n="ocrxZin"></button><button type="button" class="btn secondary" id="ocr-zfit" data-i18n="ocrxZfit"></button></div>
+          ${chk('ocr-allbox', 'ocrxAllBoxes', false)}
+          <div class="ocr-view" id="ocr-view"><div class="ocr-stage" id="ocr-stage"><img id="ocr-img" alt=""><div id="ocr-boxes"></div></div></div>
+        </div>
+        <div class="ocr-editcol">
+          <div class="ocr-fr"><input type="text" id="ocr-find" data-i18n-ph="ocrxFind"><input type="text" id="ocr-repl" data-i18n-ph="ocrxRepl"><button type="button" class="btn secondary" id="ocr-replgo" data-i18n="ocrxReplAll"></button></div>
+          <div id="ocr-frmsg" class="ocr-frmsg"></div>
+          <div class="ocr-lines" id="ocr-lines"></div>
+        </div>
+      </div>
+      <p class="hint" data-i18n="ocrxHint"></p>
+      <div class="ocr-two"><div class="field"><select id="ocr-digits"><option value="" data-i18n="ocrxDigits"></option><option value="w" data-i18n="ocrxDigW"></option><option value="e" data-i18n="ocrxDigE"></option></select></div><div class="field"><select id="ocr-dir"><option value="auto" data-i18n="ocrxDirA"></option><option value="rtl" data-i18n="ocrxDirR"></option><option value="ltr" data-i18n="ocrxDirL"></option></select></div></div>
+      ${chk('ocr-join', 'ocrxJoin', false)}
+      <div class="img-btnrow"><button type="button" class="btn" id="ocr-copy" data-i18n="ocrxCopy"></button><button type="button" class="btn secondary" id="ocr-txt" data-i18n="ocrxTxt"></button><button type="button" class="btn secondary" id="ocr-docx" data-i18n="ocrxDocx"></button><button type="button" class="btn secondary" id="ocr-pdf" data-i18n="ocrxPdf"></button></div>
+      <p class="hint" data-i18n="ocrxPdfNote"></p>
+      <p class="note" data-i18n="ocrxReview"></p>
+    </div>`));
+
+  /* ---- reading the files into page canvases ---- */
+  async function ocrLoadSources(files){
+    const out = []; let capped = false;
+    for(const f of files){
+      if(out.length >= OCR_MAXPAGES){ capped = true; break; }
+      try{
+        if(psIsPdfFile(f)){
+          const d = await pdfjsLib.getDocument({ data:new Uint8Array(await f.arrayBuffer()) }).promise;
+          for(let i = 1; i <= d.numPages; i++){
+            if(out.length >= OCR_MAXPAGES){ capped = true; break; }
+            const page = await d.getPage(i), view = page.view, pw = view[2] - view[0], ph = view[3] - view[1], sc = Math.min(3, 2400 / Math.max(pw, ph)), vp = page.getViewport({ scale:sc });
+            const c = cv(vp.width, vp.height), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+            await page.render({ canvasContext:x, viewport:vp }).promise;
+            out.push({ name: baseN(f.name) + (d.numPages > 1 ? '-' + i : ''), canvas:c, ptPerPx:1 / sc });
+          }
+        } else {
+          const im = await loadImg(f); out.push({ name: baseN(f.name), canvas: toCanvas(im), ptPerPx:0.24 });
+        }
+      } catch(e){ throw new Error(tf('ocrxBadFile', { f:f.name })); }
+    }
+    return { out, capped };
+  }
+
+  /* ---- engine result -> our lines/words ---- */
+  function ocrParse(data){
+    const lines = [];
+    ((data && data.blocks) || []).forEach(b=> (b.paragraphs || []).forEach(p=> (p.lines || []).forEach(l=>{
+      const text = ocrClean(l.text); if(!text || !l.bbox) return;
+      const lc = Math.round(l.confidence != null ? l.confidence : 0);
+      if(lc < 80 && text.replace(/\s/g, '').length <= 2) return;
+      const toks = text.split(' '), ws = (l.words || []).filter(w=> ocrClean(w.text) && w.bbox).map(w=>({ t:ocrClean(w.text), c:Math.round(w.confidence || 0), x0:w.bbox.x0, y0:w.bbox.y0, x1:w.bbox.x1, y1:w.bbox.y1 }));
+      let words;
+      if(ws.length === toks.length) words = toks.map((tk, i)=> Object.assign({}, ws[i], { t:tk }));
+      else {
+        const used = new Set(); words = toks.map(tk=>{
+          const j = ws.findIndex((w, k)=> !used.has(k) && w.t === tk);
+          if(j >= 0){ used.add(j); return Object.assign({}, ws[j]); }
+          return { t:tk, c:lc, x0:l.bbox.x0, y0:l.bbox.y0, x1:l.bbox.x1, y1:l.bbox.y1, approx:true };
+        });
+      }
+      lines.push({ text, c:lc, words, bbox:{ x0:l.bbox.x0, y0:l.bbox.y0, x1:l.bbox.x1, y1:l.bbox.y1 }, edited:false, newPara:false });
+    })));
+    let s = 0, n = 0; lines.forEach(l=> l.words.forEach(w=>{ s += w.c; n++; }));
+    return { lines, conf: n ? s / n : 0 };
+  }
+  async function ocrJpeg(geo, maxSide){
+    const k = Math.min(1, maxSide / Math.max(geo.width, geo.height)); let c = geo;
+    if(k < 1){ c = cv(geo.width * k, geo.height * k); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(geo, 0, 0, c.width, c.height); }
+    return toBlob(c, 'image/jpeg', 0.84);
+  }
+
+  async function ocrRun(){
+    if(ocr.running) return;
+    const files = Array.from($('ocr-files').files || []);
+    if(!files.length){ setStatus('ocr-status', t('ocrxNoFile'), 'err'); return; }
+    const btn = $('ocr-go'), idle = t('ocrxGo'); ocr.running = true; setBusy(btn, true, t('ocrxBusy'), idle);
+    let worker = null; const pagesOut = [];
+    try{
+      setStatus('ocr-status', t('ocrxLoading'), 'info');
+      const loaded = await ocrLoadSources(files), src = loaded.out, N = src.length;
+      const lang = $('ocr-lang').value, psm = $('ocr-psm').value;
+      let curMsg = null;
+      try{
+        worker = await Tesseract.createWorker(lang, 1, { logger: m=>{
+          if(!m) return;
+          if(m.status === 'recognizing text' && curMsg){ setStatus('ocr-status', tf('ocrxReadP', { p:curMsg.p, n:N, pct:Math.round((m.progress || 0) * 100) }), 'info'); }
+          else if(/loading|initializ/i.test(m.status || '') && !curMsg){ setStatus('ocr-status', t('ocrxLoading') + ' ' + Math.round((m.progress || 0) * 100) + '%', 'info'); }
+        } });
+        await worker.setParameters({ tessedit_pageseg_mode:psm, preserve_interword_spaces:'1', user_defined_dpi:'300' });
+      } catch(e){ throw new Error(t('ocrxNoNet')); }
+      const base = { deskew:$('ocr-deskew').checked, flatten:$('ocr-flat').checked, upscale:$('ocr-up').checked, denoise:$('ocr-denoise').checked, binarize:$('ocr-bin').checked };
+      for(let i = 0; i < N; i++){
+        const s = src[i]; curMsg = { p:i + 1 };
+        setStatus('ocr-status', tf('ocrxPrep', { p:i + 1, n:N }), 'info'); await new Promise(r=> setTimeout(r, 20));
+        let prep = ocrPrepare(s.canvas, base), res;
+        try{ res = ocrParse((await worker.recognize(prep.proc, {}, { blocks:true })).data); }
+        catch(e){ throw new Error(String((e && e.message) || e)); }
+        if($('ocr-retry').checked && !base.binarize && (res.conf < 72 || !res.lines.length)){
+          setStatus('ocr-status', tf('ocrxRetrying', { p:i + 1 }), 'info'); await new Promise(r=> setTimeout(r, 20));
+          const p2 = ocrPrepare(s.canvas, Object.assign({}, base, { binarize:true, denoise:true }));
+          try{ const r2 = ocrParse((await worker.recognize(p2.proc, {}, { blocks:true })).data); if(r2.lines.length && (r2.conf > res.conf + 2 || !res.lines.length)){ res = r2; prep.geo.width = 0; prep = p2; } else p2.geo.width = p2.geo.height = 0; }
+          catch(e){ /* keep the first result */ }
+          p2.proc.width = p2.proc.height = 0;
+        }
+        const blob = await ocrJpeg(prep.geo, 2600);
+        pagesOut.push({ name:s.name, w:prep.geo.width, h:prep.geo.height, blob, url:URL.createObjectURL(blob), lines:res.lines, conf:res.conf, k:s.ptPerPx / prep.info.scale });
+        prep.geo.width = prep.geo.height = 0; prep.proc.width = prep.proc.height = 0; s.canvas.width = s.canvas.height = 0;
+      }
+      if(!pagesOut.some(p=> p.lines.length)){ pagesOut.forEach(p=> URL.revokeObjectURL(p.url)); setStatus('ocr-status', t('ocrxEmpty'), 'err'); return; }
+      ocr.pages.forEach(p=> URL.revokeObjectURL(p.url));
+      ocr.pages = pagesOut; ocr.cur = 0; ocr.focus = null; ocr.zoom = 1;
+      $('ocr-out').style.display = ''; ocrShow(0);
+      setStatus('ocr-status', tf('ocrxDone', { n:pagesOut.length }) + (loaded.capped ? ' ' + tf('ocrxTooMany', { n:OCR_MAXPAGES }) : ''), 'ok');
+      try{ $('ocr-out').scrollIntoView({ block:'start', behavior:'smooth' }); }catch(e){}
+    } catch(e){ pagesOut.forEach(p=> URL.revokeObjectURL(p.url)); setStatus('ocr-status', /^Reading failed|^تعذّر/.test(e.message) ? e.message : tf('ocrxFail', { e:e.message }), 'err'); }
+    finally{ try{ if(worker) await worker.terminate(); }catch(e){} ocr.running = false; setBusy(btn, false, '', idle); }
+  }
+
+  /* ---- editor ---- */
+  const ocrPg = ()=> ocr.pages[ocr.cur];
+  const ocrIsLow = w=> w && !w.ok && w.c < OCR_LOW;
+  function ocrLowCount(){ let n = 0; ocr.pages.forEach(p=> p.lines.forEach(l=>{ if(l.words && !l.edited) l.words.forEach(w=>{ if(ocrIsLow(w)) n++; }); })); return n; }
+  function ocrUpdateStats(){
+    const pg = ocrPg(); let n = 0, s = 0; pg.lines.forEach(l=>{ if(l.words) l.words.forEach(w=>{ n++; s += w.c; }); });
+    $('ocr-stats').textContent = tf('ocrxStats', { c: n ? Math.round(s / n) : 0, w: pg.lines.reduce((a, l)=> a + (l.text ? l.text.split(' ').length : 0), 0) });
+    const low = ocrLowCount(); $('ocr-low').textContent = low ? tf('ocrxLow', { n:low }) : t('ocrxNoLow'); $('ocr-low').classList.toggle('ok', !low);
+  }
+  function ocrTabs(){
+    const host = $('ocr-tabs'); host.innerHTML = ''; if(ocr.pages.length < 2) return;
+    ocr.pages.forEach((p, i)=>{ const b = ocrEl('button', 'img-chip' + (i === ocr.cur ? ' active' : ''), tf('ocrxPageTab', { n:i + 1 })); b.type = 'button'; b.addEventListener('click', ()=> ocrShow(i)); host.appendChild(b); });
+  }
+  function ocrShow(i){
+    ocr.cur = i; ocr.focus = null; const pg = ocrPg();
+    $('ocr-img').src = pg.url; $('ocr-stage').style.width = (ocr.zoom * 100) + '%';
+    ocrTabs(); ocrLines(); ocrBoxes(); ocrUpdateStats();
+  }
+  function ocrLines(){
+    const pg = ocrPg(), host = $('ocr-lines'); host.innerHTML = ''; const dir = ocr.dir;
+    pg.lines.forEach((ln, li)=>{
+      const row = ocrEl('div', 'ocr-line'); row.dataset.li = li;
+      row.appendChild(ocrEl('span', 'ocr-ln', String(li + 1)));
+      const tx = ocrEl('div', 'ocr-txt'); tx.contentEditable = 'true'; tx.spellcheck = false; tx.setAttribute('dir', dir); tx.setAttribute('role', 'textbox');
+      if(ln.words && !ln.edited){
+        ln.words.forEach((w, wi)=>{ if(wi) tx.appendChild(document.createTextNode(' ')); const sp = ocrEl('span', 'ow' + (ocrIsLow(w) ? ' low' : ''), w.t); sp.dataset.wi = wi; tx.appendChild(sp); });
+      } else tx.textContent = ln.text;
+      row.appendChild(tx);
+      const del = ocrEl('button', 'ocr-x', '×'); del.type = 'button'; del.title = t('ocrxDelLine'); del.setAttribute('aria-label', t('ocrxDelLine')); row.appendChild(del);
+      host.appendChild(row);
+    });
+  }
+  function ocrBoxes(){
+    const pg = ocrPg(), host = $('ocr-boxes'); host.innerHTML = '';
+    const add = (b, cls, li, wi)=>{ const d = ocrEl('div', 'ob ' + cls); d.style.left = (b.x0 / pg.w * 100) + '%'; d.style.top = (b.y0 / pg.h * 100) + '%'; d.style.width = ((b.x1 - b.x0) / pg.w * 100) + '%'; d.style.height = ((b.y1 - b.y0) / pg.h * 100) + '%'; d.dataset.li = li; if(wi != null) d.dataset.wi = wi; host.appendChild(d); };
+    const f = ocr.focus;
+    pg.lines.forEach((ln, li)=>{
+      const act = f && f.li === li;
+      if(!ln.words || ln.edited){ if(act && ln.bbox) add(ln.bbox, 'act', li, null); return; }
+      ln.words.forEach((w, wi)=>{
+        const isF = act && (f.wi == null || f.wi === wi), low = ocrIsLow(w);
+        if(isF) add(w, 'act', li, wi); else if(low) add(w, 'low', li, wi); else if(ocr.showAll) add(w, 'all', li, wi);
+      });
+    });
+  }
+  function ocrReadLine(tx){ return ocrClean(tx.textContent); }
+  function ocrCaret(tx){ const s = getSelection(); if(!s.rangeCount) return 0; const a = s.getRangeAt(0), r = a.cloneRange(); r.selectNodeContents(tx); r.setEnd(a.startContainer, a.startOffset); return r.toString().length; }
+  function ocrSetCaret(tx, off){
+    const s = getSelection(), w = document.createTreeWalker(tx, NodeFilter.SHOW_TEXT); let n, acc = 0;
+    while((n = w.nextNode())){ if(acc + n.length >= off){ const r = document.createRange(); r.setStart(n, off - acc); r.collapse(true); s.removeAllRanges(); s.addRange(r); return; } acc += n.length; }
+    const r = document.createRange(); r.selectNodeContents(tx); r.collapse(false); s.removeAllRanges(); s.addRange(r);
+  }
+  function ocrFocusLine(li, off){ const tx = $('ocr-lines').querySelector('.ocr-line[data-li="' + li + '"] .ocr-txt'); if(!tx) return; tx.focus(); ocrSetCaret(tx, off || 0); }
+  function ocrTrackFocus(){
+    const s = getSelection(); if(!s.rangeCount) return; let n = s.anchorNode; if(n && n.nodeType === 3) n = n.parentNode;
+    const tx = n && n.closest ? n.closest('.ocr-txt') : null; if(!tx || !$('ocr-lines').contains(tx)) return;
+    const li = +tx.parentNode.dataset.li, sp = n.closest('.ow'), wi = sp ? +sp.dataset.wi : null;
+    if(!ocr.focus || ocr.focus.li !== li || ocr.focus.wi !== wi){ ocr.focus = { li, wi }; ocrBoxes(); ocrReveal(); }
+  }
+  function ocrReveal(){
+    const a = $('ocr-boxes').querySelector('.ob.act'), v = $('ocr-view'); if(!a) return;
+    const ar = a.getBoundingClientRect(), vr = v.getBoundingClientRect();
+    if(ar.top < vr.top + 20 || ar.bottom > vr.bottom - 20) v.scrollTop += (ar.top - vr.top) - vr.height / 3;
+  }
+  function ocrWireEditor(){
+    const host = $('ocr-lines');
+    host.addEventListener('input', e=>{
+      const tx = e.target.closest('.ocr-txt'); if(!tx) return; const pg = ocrPg(), ln = pg.lines[+tx.parentNode.dataset.li];
+      let n = getSelection().anchorNode; if(n && n.nodeType === 3) n = n.parentNode; const sp = n && n.closest ? n.closest('.ow') : null;
+      if(sp && ln.words && ln.words[+sp.dataset.wi]){ ln.words[+sp.dataset.wi].ok = true; sp.classList.remove('low'); }
+      ln.text = ocrReadLine(tx); ln.edited = true; ocrBoxes(); ocrUpdateStats();
+    });
+    host.addEventListener('keydown', e=>{
+      const tx = e.target.closest && e.target.closest('.ocr-txt'); if(!tx) return; const pg = ocrPg(), li = +tx.parentNode.dataset.li, ln = pg.lines[li];
+      if(e.key === 'Enter' && !e.isComposing){
+        e.preventDefault(); const full = tx.textContent, off = ocrCaret(tx), before = ocrClean(full.slice(0, off)), after = ocrClean(full.slice(off));
+        ln.text = before; ln.edited = true; pg.lines.splice(li + 1, 0, { text:after, c:100, words:null, bbox:ln.bbox, edited:true, newPara:true });
+        ocr.focus = { li:li + 1, wi:null }; ocrLines(); ocrBoxes(); ocrUpdateStats(); ocrFocusLine(li + 1, 0);
+      } else if(e.key === 'Backspace' && li > 0 && getSelection().isCollapsed && ocrCaret(tx) === 0){
+        e.preventDefault(); const prev = pg.lines[li - 1], j = prev.text.length;
+        prev.text = ocrClean(prev.text + ' ' + ocrReadLine(tx)); prev.edited = true; pg.lines.splice(li, 1);
+        ocr.focus = { li:li - 1, wi:null }; ocrLines(); ocrBoxes(); ocrUpdateStats(); ocrFocusLine(li - 1, j);
+      }
+    });
+    host.addEventListener('paste', e=>{ const tx = e.target.closest && e.target.closest('.ocr-txt'); if(!tx) return; e.preventDefault(); const s = (e.clipboardData || window.clipboardData).getData('text').replace(/\s+/g, ' '); document.execCommand('insertText', false, s); });
+    host.addEventListener('click', e=>{
+      const x = e.target.closest('.ocr-x'); if(x){ const pg = ocrPg(), li = +x.parentNode.dataset.li; pg.lines.splice(li, 1); ocr.focus = null; ocrLines(); ocrBoxes(); ocrUpdateStats(); return; }
+      setTimeout(ocrTrackFocus, 0);
+    });
+    host.addEventListener('focusin', ()=> setTimeout(ocrTrackFocus, 0));
+    host.addEventListener('keyup', e=>{ if(/Arrow|Home|End|Tab/.test(e.key)) ocrTrackFocus(); });
+    $('ocr-boxes').addEventListener('click', e=>{
+      const b = e.target.closest('.ob'); if(!b) return; const li = +b.dataset.li, wi = b.dataset.wi == null ? null : +b.dataset.wi;
+      const tx = host.querySelector('.ocr-line[data-li="' + li + '"] .ocr-txt'); if(!tx) return;
+      const sp = wi != null ? tx.querySelector('.ow[data-wi="' + wi + '"]') : null; tx.focus();
+      if(sp){ const r = document.createRange(); r.selectNodeContents(sp); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+      tx.parentNode.scrollIntoView({ block:'nearest' }); ocr.focus = { li, wi }; ocrBoxes();
+    });
+    $('ocr-next').addEventListener('click', ()=>{
+      /* the word you were on counts as reviewed once you move on */
+      if(ocr.focus && ocr.focus.wi != null){ const l = ocrPg().lines[ocr.focus.li]; const w = l && l.words && l.words[ocr.focus.wi]; if(w && ocrIsLow(w)) w.ok = true; }
+      const start = ocr.focus ? { p:ocr.cur, l:ocr.focus.li, w:ocr.focus.wi == null ? -1 : ocr.focus.wi } : { p:ocr.cur, l:0, w:-1 };
+      const P = ocr.pages; let found = null;
+      outer: for(let dp = 0; dp <= P.length; dp++){
+        const p = (start.p + dp) % P.length, lines = P[p].lines;
+        for(let l = (dp === 0 ? start.l : 0); l < lines.length; l++){
+          const ln = lines[l]; if(!ln.words || ln.edited) continue;
+          for(let w = (dp === 0 && l === start.l ? start.w + 1 : 0); w < ln.words.length; w++){ if(ocrIsLow(ln.words[w])){ found = { p, l, w }; break outer; } }
+        }
+      }
+      ocrUpdateStats(); if(!found){ ocrBoxes(); return; }
+      if(found.p !== ocr.cur) ocrShow(found.p); else { ocrLines(); }
+      ocr.focus = { li:found.l, wi:found.w }; ocrBoxes();
+      const tx = host.querySelector('.ocr-line[data-li="' + found.l + '"] .ocr-txt'), sp = tx && tx.querySelector('.ow[data-wi="' + found.w + '"]');
+      if(sp){ tx.focus(); const r = document.createRange(); r.selectNodeContents(sp); const s = getSelection(); s.removeAllRanges(); s.addRange(r); tx.parentNode.scrollIntoView({ block:'center' }); ocrReveal(); }
+      ocrUpdateStats();
+    });
+    const zoom = f=>{ ocr.zoom = Math.max(0.5, Math.min(4, f)); $('ocr-stage').style.width = (ocr.zoom * 100) + '%'; };
+    $('ocr-zin').addEventListener('click', ()=> zoom(ocr.zoom * 1.25)); $('ocr-zout').addEventListener('click', ()=> zoom(ocr.zoom / 1.25)); $('ocr-zfit').addEventListener('click', ()=> zoom(1));
+    $('ocr-allbox').addEventListener('change', e=>{ ocr.showAll = e.target.checked; ocrBoxes(); });
+    $('ocr-dir').addEventListener('change', e=>{ ocr.dir = e.target.value; ocrLines(); });
+    $('ocr-digits').addEventListener('change', e=>{
+      const m = e.target.value; if(!m) return; const AE = '٠١٢٣٤٥٦٧٨٩', FA = '۰۱۲۳۴۵۶۷۸۹';
+      const f = m === 'w' ? (s=> s.replace(/[٠-٩]/g, c=> AE.indexOf(c)).replace(/[۰-۹]/g, c=> FA.indexOf(c))) : (s=> s.replace(/[0-9]/g, c=> AE[+c]));
+      ocr.pages.forEach(p=> p.lines.forEach(l=>{ const n = f(l.text); if(n !== l.text){ l.text = n; l.edited = true; } }));
+      e.target.value = ''; ocrLines(); ocrBoxes();
+    });
+    $('ocr-replgo').addEventListener('click', ()=>{
+      const a = $('ocr-find').value, b = $('ocr-repl').value; if(!a) return; let n = 0;
+      ocr.pages.forEach(p=> p.lines.forEach(l=>{ const parts = l.text.split(a); if(parts.length > 1){ n += parts.length - 1; l.text = ocrClean(parts.join(b)); l.edited = true; } }));
+      $('ocr-frmsg').textContent = n ? tf('ocrxReplDone', { n }) : t('ocrxReplNone'); if(n){ ocrLines(); ocrBoxes(); ocrUpdateStats(); }
+    });
+  }
+
+  /* ---- exporting ---- */
+  function ocrParas(pg, join){
+    if(join === false) return pg.lines.filter(l=> l.text).map(l=>({ lines:[l], text:l.text }));
+    const hs = pg.lines.filter(l=> l.bbox).map(l=> l.bbox.y1 - l.bbox.y0).sort((a, b)=> a - b), med = hs.length ? hs[hs.length >> 1] : 20, paras = []; let prev = null;
+    const ws = pg.lines.filter(l=> l.bbox).map(l=> l.bbox.x1 - l.bbox.x0).sort((a, b)=> a - b), full = ws.length ? ws[Math.min(ws.length - 1, Math.floor(ws.length * 0.85))] : 0;
+    pg.lines.forEach(l=>{
+      if(!l.text) return;
+      const num = /^[0-9٠-٩]{1,3}\s*[.\-)»]/.test(l.text), gap = prev && prev.bbox && l.bbox ? l.bbox.y0 - prev.bbox.y1 : 0;
+      const shortPrev = prev && prev.bbox && full && (prev.bbox.x1 - prev.bbox.x0) < full * 0.72;
+      if(!prev || l.newPara || num || shortPrev || gap > med * 0.6 || gap < -med * 0.5) paras.push({ lines:[l] }); else paras[paras.length - 1].lines.push(l);
+      prev = l;
+    });
+    paras.forEach(p=>{ p.text = p.lines.map(l=> l.text).join(' '); });
+    return paras;
+  }
+  function ocrText(marks){
+    const join = $('ocr-join').checked;
+    const per = ocr.pages.map(pg=> join ? ocrParas(pg, true).map(p=> p.text).join('\n\n') : pg.lines.map(l=> l.text).filter(Boolean).join('\n'));
+    return marks && per.length > 1 ? per.map((s, i)=> '───── ' + (i + 1) + ' ─────\n\n' + s).join('\n\n') : per.join('\n\n');
+  }
+  async function ocrDocxBlob(){
+    const A4W = 595.28, A4H = 841.89, pages = [];
+    ocr.pages.forEach(pg=>{
+      const sc = A4W / pg.w, paras = []; let prevOrig = 0, prevNew = 0;
+      ocrParas(pg, $('ocr-join').checked).forEach(p=>{
+        const bb = p.lines.filter(l=> l.bbox); let y0, y1, align = null;
+        if(bb.length){
+          y0 = Math.min(...bb.map(l=> l.bbox.y0)) * sc; y1 = Math.max(...bb.map(l=> l.bbox.y1)) * sc;
+          const x0 = Math.min(...bb.map(l=> l.bbox.x0)) * sc, x1 = Math.max(...bb.map(l=> l.bbox.x1)) * sc;
+          if((x1 - x0) / A4W < 0.62 && Math.abs((x0 + x1) / 2 - A4W / 2) / A4W < 0.12) align = 'center';
+        } else { y0 = prevOrig; y1 = y0 + 14; }
+        const before = Math.min(40, Math.max(0, y0 - prevOrig)), nL = p.lines.length, lineH = Math.max(9, (y1 - y0) / nL);
+        const ny0 = prevNew + before, ny1 = ny0 + (y1 - y0);
+        paras.push({ runs:[{ t:p.text, bold:false }], rtl: ocr.dir === 'auto' ? ocrIsRtl(p.text) : ocr.dir === 'rtl', y0:ny0, y1:ny1, line:lineH, sz:Math.max(18, Math.min(32, Math.round(lineH * 0.68 * 2))), align, justify:!align && nL > 1 });
+        prevOrig = y1; prevNew = ny1;
+      });
+      pages.push({ w:A4W, h:A4H, paras });
+    });
+    const zip = new JSZip(); zip.file('[Content_Types].xml', P2W.CT); zip.file('_rels/.rels', P2W.RELS); zip.file('word/document.xml', ocrDocXml(pages));
+    return zip.generateAsync({ type:'blob', mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression:'DEFLATE' });
+  }
+  /* PDFs store text in visual order and readers re-run the bidi algorithm on it, so write the line the way it looks */
+  function ocrVisual(s, baseRtl){
+    const R = /[֐-ࣿיִ-﷿ﹰ-﻿]/, Lt = /[A-Za-z0-9À-ɏ٠-٩۰-۹]/;
+    const ty = Array.from(s).map(ch=> R.test(ch) && !/[٠-٩۰-۹]/.test(ch) ? 'R' : Lt.test(ch) ? 'L' : 'N');
+    for(let i = 0; i < ty.length; i++) if(ty[i] === 'N'){
+      let a = i - 1; while(a >= 0 && ty[a] === 'N') a--; let b = i + 1; while(b < ty.length && ty[b] === 'N') b++;
+      const pa = a >= 0 ? ty[a] : null, pb = b < ty.length ? ty[b] : null;
+      ty[i] = (pa === 'L' && pb === 'L') ? 'L' : (pa === pb && pa) ? pa : (baseRtl ? 'R' : 'L');
+    }
+    const ch = Array.from(s), runs = []; ch.forEach((c, i)=>{ if(runs.length && runs[runs.length - 1].t === ty[i]) runs[runs.length - 1].s.push(c); else runs.push({ t:ty[i], s:[c] }); });
+    const MIR = { '(':')', ')':'(', '[':']', ']':'[', '{':'}', '}':'{', '«':'»', '»':'«', '<':'>', '>':'<' };
+    runs.forEach(r=>{ if(r.t === 'R') r.s = r.s.reverse().map(c=> MIR[c] || c); });
+    return (baseRtl ? runs.reverse() : runs).map(r=> r.s.join('')).join('');
+  }
+  async function ocrPdfBlob(){
+    const L = PDFLib, pdf = await L.PDFDocument.create(), ctx = pdf.context;
+    const items = ocr.pages.map(pg=> pg.lines.filter(l=> l.text && l.bbox).map(l=>{ const rtl = ocr.dir === 'auto' ? ocrIsRtl(l.text) : ocr.dir === 'rtl'; return { l, v:ocrVisual(l.text, rtl) }; }));
+    const cidOf = new Map(), codes = []; let next = 1;
+    items.forEach(pi=> pi.forEach(it=>{ it.cids = Array.from(it.v).map(ch=>{ let cp = ch.codePointAt(0); if(cp > 0xFFFF) cp = 63; if(!cidOf.has(cp)){ cidOf.set(cp, next); codes.push(cp); next++; } return cidOf.get(cp); }); }));
+    const hex4 = n=> n.toString(16).toUpperCase().padStart(4, '0'); let bf = '';
+    for(let i = 0; i < codes.length; i += 100){ const ch = codes.slice(i, i + 100); bf += ch.length + ' beginbfchar\n' + ch.map(cp=> '<' + hex4(cidOf.get(cp)) + '> <' + hex4(cp) + '>').join('\n') + '\nendbfchar\n'; }
+    const cmap = '/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n' + bf + 'endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend';
+    const desc = ctx.register(ctx.obj({ Type:'FontDescriptor', FontName:'ArialMT', Flags:32, FontBBox:[0, -210, 1000, 900], ItalicAngle:0, Ascent:900, Descent:-210, CapHeight:700, StemV:80 }));
+    const cidFont = ctx.register(ctx.obj({ Type:'Font', Subtype:'CIDFontType2', BaseFont:'ArialMT', CIDSystemInfo:ctx.obj({ Registry:L.PDFString.of('Adobe'), Ordering:L.PDFString.of('Identity'), Supplement:0 }), FontDescriptor:desc, DW:500, CIDToGIDMap:'Identity' }));
+    const toUni = ctx.register(ctx.flateStream(cmap));
+    const font = ctx.register(ctx.obj({ Type:'Font', Subtype:'Type0', BaseFont:'ArialMT', Encoding:'Identity-H', DescendantFonts:[cidFont], ToUnicode:toUni }));
+    for(let i = 0; i < ocr.pages.length; i++){
+      const pg = ocr.pages[i], W = Math.max(36, pg.w * pg.k), H = Math.max(36, pg.h * pg.k), page = pdf.addPage([W, H]);
+      const img = await pdf.embedJpg(new Uint8Array(await pg.blob.arrayBuffer())); page.drawImage(img, { x:0, y:0, width:W, height:H });
+      const tag = page.node.newFontDictionary('OcrF', font).decodeText(); let ops = '';
+      items[i].forEach(it=>{
+        const b = it.l.bbox, bh = (b.y1 - b.y0) * pg.k, bw = (b.x1 - b.x0) * pg.k, fs = Math.max(4, bh * 0.8), n = it.cids.length; if(!n) return;
+        const tz = Math.max(10, Math.min(800, bw / (n * 0.5 * fs) * 100)), x = b.x0 * pg.k, y = H - b.y1 * pg.k + bh * 0.2;
+        ops += 'BT /' + tag + ' ' + fs.toFixed(2) + ' Tf 3 Tr ' + tz.toFixed(1) + ' Tz 1 0 0 1 ' + x.toFixed(2) + ' ' + y.toFixed(2) + ' Tm <' + it.cids.map(hex4).join('') + '> Tj ET\n';
+      });
+      if(ops) page.node.addContentStream(ctx.register(ctx.flateStream(ops)));
+    }
+    return new Blob([await pdf.save()], { type:'application/pdf' });
+  }
+  function ocrWireExports(){
+    const nm = ()=> (ocr.pages[0] && ocr.pages[0].name || 'ocr').replace(/-1$/, '');
+    $('ocr-copy').addEventListener('click', async ()=>{
+      const s = ocrText(false); let ok = false;
+      try{ await navigator.clipboard.writeText(s); ok = true; }catch(e){ const ta = ocrEl('textarea'); ta.value = s; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); try{ ok = document.execCommand('copy'); }catch(e2){} ta.remove(); }
+      if(ok) setStatus('ocr-status', t('ocrxCopied'), 'ok');
+    });
+    $('ocr-txt').addEventListener('click', ()=> downloadBlob(new Blob(['﻿' + ocrText(true)], { type:'text/plain;charset=utf-8' }), nm() + '.txt'));
+    const heavy = async (btnId, fn, ext)=>{
+      const b = $(btnId), idle = b.innerHTML; setBusy(b, true, t('ocrxBuilding'), idle);
+      try{ downloadBlob(await fn(), nm() + ext); } catch(e){ setStatus('ocr-status', tf('ocrxFail', { e:e.message }), 'err'); } finally{ setBusy(b, false, '', idle); }
+    };
+    $('ocr-docx').addEventListener('click', ()=> heavy('ocr-docx', ocrDocxBlob, '.docx'));
+    $('ocr-pdf').addEventListener('click', ()=> heavy('ocr-pdf', ocrPdfBlob, '-ocr.pdf'));
+  }
+  inits.push(()=>{
+    $('ocr-go').addEventListener('click', ocrRun);
+    ocrWireEditor(); ocrWireExports();
+    new MutationObserver(()=>{ if(ocr.pages.length){ ocrUpdateStats(); ocrTabs(); } }).observe(document.documentElement, { attributes:true, attributeFilter:['lang'] });
+    window.__imgOcr = { ocr, ocrPrepare, ocrParse, ocrVisual };
+  });
+
   /* ---------- hub, panel and navigation ---------- */
   const INFO = {
-    compress:{ ico:'🗜️' }, resize:{ ico:'📐' }, upscale:{ ico:'🔎' }, crop:{ ico:'✂️' }, tojpg:{ ico:'🖼️', card:'convert', target:'jpeg' }, fromjpg:{ ico:'🔄', card:'convert', target:'png' }, exif:{ ico:'🔒' },
+    compress:{ ico:'🗜️' }, ocr:{ ico:'🔤' }, resize:{ ico:'📐' }, upscale:{ ico:'🔎' }, crop:{ ico:'✂️' }, tojpg:{ ico:'🖼️', card:'convert', target:'jpeg' }, fromjpg:{ ico:'🔄', card:'convert', target:'png' }, exif:{ ico:'🔒' },
     editor:{ ico:'🎛️' }, rotate:{ ico:'🔃' }, watermark:{ ico:'💧' }, meme:{ ico:'😂' }, blur:{ ico:'🙈' }, removebg:{ ico:'✨' }, passport:{ ico:'🆔', card:'crop', preset:'4x6' },
     svgconv:{ link:'svgconv' }, img2stamp:{ link:'img2stamp' }, bulkcrop:{ link:'bulkcrop' }, sheet:{ link:'sheet' }, resizecm:{ ico:'📏', link:'resize' }
   };
-  const CATS = [['imgxCatOpt', ['compress', 'resize', 'upscale', 'crop']], ['imgxCatConv', ['tojpg', 'fromjpg', 'svgconv', 'exif']], ['imgxCatEdit', ['editor', 'rotate', 'watermark', 'meme', 'blur']], ['imgxCatId', ['removebg', 'passport', 'img2stamp']], ['imgxCatMore', ['bulkcrop', 'sheet', 'resizecm']]];
+  const CATS = [['imgxCatOpt', ['compress', 'resize', 'upscale', 'crop']], ['imgxCatText', ['ocr']], ['imgxCatConv', ['tojpg', 'fromjpg', 'svgconv', 'exif']], ['imgxCatEdit', ['editor', 'rotate', 'watermark', 'meme', 'blur']], ['imgxCatId', ['removebg', 'passport', 'img2stamp']], ['imgxCatMore', ['bulkcrop', 'sheet', 'resizecm']]];
   let homeOpen = true;
   function tileInfo(id){
     const d = INFO[id]; let ico = d.ico, name = I18N[currentLang]['imgxN_' + id];
