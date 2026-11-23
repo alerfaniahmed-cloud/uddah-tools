@@ -736,6 +736,8 @@
   .pt-acts{display:flex;gap:3px;width:100%;}
   .pt-acts button{flex:1;min-width:0;min-height:34px;border:1px solid var(--border);border-radius:7px;background:var(--bg-elev);color:var(--bone);cursor:pointer;font-size:.95rem;padding:0;}
   .pt-acts button:hover{border-color:var(--brass);}
+  .vault-launch{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
+  .vault-launch .btn{width:auto;flex:1 1 auto;margin:0;min-height:42px;font-size:.88rem;}
   /* delete pages: visual picker */
   .dp-top{position:sticky;top:0;z-index:30;background:var(--bg-elev);padding:8px 0 10px;border-bottom:1px solid var(--border);margin-bottom:12px;}
   .dp-counts{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
@@ -3261,6 +3263,7 @@
       </div>
       <div id="vault-app" style="display:none;">
         <button type="button" class="btn secondary" id="vault-relock" style="margin-bottom:12px;">🔒 قفل</button>
+        <div class="vault-launch" id="vault-launch"><button type="button" class="btn secondary" data-open="invoice"></button><button type="button" class="btn secondary" data-open="voucher"></button><button type="button" class="btn secondary" id="vault-hide"></button></div>
         <div id="vault-host"></div>
       </div>
     </div>
@@ -15410,14 +15413,33 @@ switchSectorCard();
 /* ============================================================
    MISC TOOLS PICKER (sub-tab select + 8 tools)
    ============================================================ */
+/* ---------- private tools ----------
+   - the private (vault) tool's tile shows only on the owner's device: open the site once with  #CODE  at the end of the link
+   - the invoice and receipt-voucher tools show only after the vault password was entered (kept in memory only, never saved) */
+const UDDAH_PRIV_TOOLS = ['invoice', 'voucher'];
+const UDDAH_DEV_KEY = 'uddah-owner-device', UDDAH_DEV_CODE = 'uddah-b2d288ae831caad7';
+const uddahPriv = { open:false, timer:null };
+function uddahOwnerDevice(){
+  try{
+    if(localStorage.getItem(UDDAH_DEV_KEY) === '1') return true;
+    if(location.hash && location.hash.slice(1) === UDDAH_DEV_CODE){
+      localStorage.setItem(UDDAH_DEV_KEY, '1');
+      try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+function uddahToolAllowed(v){ return UDDAH_PRIV_TOOLS.indexOf(v) >= 0 ? uddahPriv.open : v === 'vault' ? uddahOwnerDevice() : true; }
+
 let toolsHomeOpen = true;
 function switchToolsCard(){
-  const val = document.getElementById('tools-select').value;
+  const val = document.getElementById('tools-select').value, open = !toolsHomeOpen && uddahToolAllowed(val);
   document.querySelectorAll('.tools-card').forEach(card=>{
-    card.style.display = (!toolsHomeOpen && card.id === 'tools-' + val) ? 'block' : 'none';
+    card.style.display = (open && card.id === 'tools-' + val) ? 'block' : 'none';
   });
-  document.getElementById('tools-home').style.display = toolsHomeOpen ? 'block' : 'none';
-  document.getElementById('tools-back').style.display = toolsHomeOpen ? 'none' : 'block';
+  document.getElementById('tools-home').style.display = open ? 'none' : 'block';
+  document.getElementById('tools-back').style.display = open ? 'block' : 'none';
 }
 document.getElementById('tools-select').addEventListener('change', ()=>{ toolsHomeOpen = false; switchToolsCard(); });
 switchToolsCard();
@@ -15440,7 +15462,7 @@ function toolsBuildHome(){
   host.innerHTML = '';
   let any = false;
   TOOLS_HOME_CATS.forEach(cat=>{
-    const tiles = cat.items.map(v=>({ v, i:toolsOptInfo(v) })).filter(x=> x.i && (!q || x.i.name.toLowerCase().includes(q)));
+    const tiles = cat.items.filter(uddahToolAllowed).map(v=>({ v, i:toolsOptInfo(v) })).filter(x=> x.i && (!q || x.i.name.toLowerCase().includes(q)));
     if(!tiles.length) return;
     any = true;
     const h = document.createElement('div'); h.className = 'pdf-cat'; h.textContent = I18N[currentLang][cat.k]; host.appendChild(h);
@@ -15481,6 +15503,7 @@ const UDDAH_VAULT = {"v": 1, "it": 600000, "s": "nISNRzj8eEa7PYkbRoNZnw==", "iv"
     $('vault-t').textContent = T('🔐 أداة خاصة', '🔐 Private tool');
     $('vault-h').textContent = T('محتوى هذه الأداة مشفّر (AES-256) ولا يظهر لأي زائر. أدخل كلمة المرور لفتحها.', 'This tool is encrypted (AES-256) and invisible to visitors. Enter the password to open it.');
     $('vault-pw').placeholder = T('كلمة المرور', 'Password'); $('vault-go').textContent = T('فتح', 'Unlock'); $('vault-relock').textContent = T('🔒 قفل', '🔒 Lock');
+    const L = $('vault-launch').children; L[0].textContent = T('🧾 إنشاء فاتورة', '🧾 Invoice maker'); L[1].textContent = T('🧾 سند قبض / صرف', '🧾 Receipt / payment voucher'); L[2].textContent = T('إخفاء الأداة الخاصة من هذا الجهاز', 'Hide the private tool on this device');
   }
   async function decrypt(pw){
     const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
@@ -15498,6 +15521,7 @@ const UDDAH_VAULT = {"v": 1, "it": 600000, "s": "nISNRzj8eEa7PYkbRoNZnw==", "iv"
       api = new Function('root', 'seed', b.js)($('vault-host'), b.seed);
       $('vault-pw').value = ''; msg.textContent = ''; fails = 0;
       $('vault-lock').style.display = 'none'; $('vault-app').style.display = 'block';
+      uddahPriv.open = true; armIdle(); toolsBuildHome();
     }catch(e){
       fails++; msg.style.color = 'var(--rust,#c0463c)';
       msg.textContent = e && e.message === 'nocrypto' ? T('المتصفح لا يدعم التشفير هنا (يلزم اتصال آمن https).', 'Encryption is not available here (needs a secure https page).') : T('كلمة المرور غير صحيحة.', 'Wrong password.');
@@ -15510,9 +15534,19 @@ const UDDAH_VAULT = {"v": 1, "it": 600000, "s": "nISNRzj8eEa7PYkbRoNZnw==", "iv"
     api = null; if(styleEl){ styleEl.remove(); styleEl = null; }
     $('vault-host').innerHTML = ''; $('vault-app').style.display = 'none'; $('vault-lock').style.display = 'block'; $('vault-msg').textContent = '';
   }
+  /* the invoice / voucher tools stay open for this tab only until you lock, or after 20 idle minutes */
+  function lockAll(){
+    lock(); uddahPriv.open = false; clearTimeout(uddahPriv.timer); toolsBuildHome();
+    toolsHomeOpen = true; switchToolsCard();
+  }
+  function armIdle(){ clearTimeout(uddahPriv.timer); if(uddahPriv.open) uddahPriv.timer = setTimeout(lockAll, 20 * 60 * 1000); }
+  ['pointerdown', 'keydown'].forEach(ev=> document.addEventListener(ev, ()=>{ if(uddahPriv.open) armIdle(); }, { passive:true }));
+  $('vault-launch').addEventListener('click', e=>{ const b = e.target.closest('button[data-open]'); if(b && uddahPriv.open) toolsOpenTool(b.dataset.open); });
+  $('vault-hide').addEventListener('click', ()=>{ try{ localStorage.removeItem(UDDAH_DEV_KEY); }catch(e){} lockAll(); });
+  window.addEventListener('hashchange', ()=>{ if(uddahOwnerDevice()) toolsBuildHome(); });
   $('vault-go').addEventListener('click', unlock);
   $('vault-pw').addEventListener('keydown', e=>{ if(e.key === 'Enter') unlock(); });
-  $('vault-relock').addEventListener('click', lock);
+  $('vault-relock').addEventListener('click', lockAll);
   document.getElementById('tools-select').addEventListener('change', ()=>{ if($('tools-select').value !== 'vault') lock(); });
   document.getElementById('tools-back').addEventListener('click', lock);
   new MutationObserver(labels).observe(document.documentElement, { attributes:true, attributeFilter:['lang'] });
