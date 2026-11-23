@@ -736,6 +736,60 @@
   .pt-acts{display:flex;gap:3px;width:100%;}
   .pt-acts button{flex:1;min-width:0;min-height:34px;border:1px solid var(--border);border-radius:7px;background:var(--bg-elev);color:var(--bone);cursor:pointer;font-size:.95rem;padding:0;}
   .pt-acts button:hover{border-color:var(--brass);}
+  /* delete pages: visual picker */
+  .dp-top{position:sticky;top:0;z-index:30;background:var(--bg-elev);padding:8px 0 10px;border-bottom:1px solid var(--border);margin-bottom:12px;}
+  .dp-counts{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .dp-c{display:flex;align-items:baseline;gap:6px;padding:4px 14px;border-radius:999px;border:1px solid var(--border);background:var(--bg-elev-2);}
+  .dp-c b{font-size:1.5rem;line-height:1;font-family:var(--font-mono);}
+  .dp-c span{font-size:.82rem;color:var(--bone-dim);}
+  .dp-c.keep b{color:#4F7A3F;} .dp-c.gone b{color:#B05A32;}
+  .dp-c.gone{border-color:rgba(176,90,50,.45);}
+  .dp-info{margin-inline-start:auto;font-size:.8rem;color:var(--bone-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;}
+  .dp-ribbon{display:flex;gap:2px;margin-top:9px;height:14px;}
+  .dp-seg{flex:1 1 0;min-width:2px;height:100%;border:0;padding:0;border-radius:2px;background:#4F7A3F;opacity:.75;cursor:pointer;}
+  .dp-seg.gone{background:#B05A32;opacity:1;transform:scaleY(1.35);}
+  .dp-seg:hover{opacity:1;outline:1px solid var(--brass);}
+  .dp-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+  .dp-chip{border:1px solid var(--brass);background:transparent;color:var(--brass-light);border-radius:999px;padding:7px 14px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;min-height:38px;}
+  .dp-chip:hover:not(:disabled){background:rgba(181,138,60,.14);}
+  .dp-chip.alt{border-color:var(--border);color:var(--bone);font-weight:600;}
+  .dp-chip:disabled{opacity:.4;cursor:default;}
+  .dp-fields{display:grid;grid-template-columns:1fr 1.4fr 0.8fr;gap:10px;}
+  .dp-find{display:flex;gap:6px;} .dp-find input{flex:1 1 0;min-width:0;} .dp-find .btn{width:auto;margin:0;padding:6px 14px;min-height:40px;}
+  #dp-range.bad{border-color:#B05A32;}
+  .dp-grid{--dp-w:150px;grid-template-columns:repeat(auto-fill,minmax(var(--dp-w),1fr));gap:14px;}
+  .dp-pg{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 8px 6px;border-radius:12px;background:var(--bg-elev-2);border:2px solid transparent;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;outline:none;}
+  .dp-pg:hover{border-color:rgba(181,138,60,.5);}
+  .dp-pg:focus-visible{border-color:var(--brass);}
+  .dp-box{position:relative;width:100%;aspect-ratio:1/1.414;background:#fff;border-radius:6px;overflow:hidden;box-shadow:0 1px 6px rgba(0,0,0,.28);}
+  .dp-box canvas{width:100%;height:100%;display:block;transition:filter .15s;}
+  .dp-n{font-family:var(--font-mono);font-size:.82rem;color:var(--bone-dim);}
+  .dp-eye{position:absolute;top:5px;inset-inline-start:5px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(20,20,20,.62);color:#fff;font-size:1rem;cursor:pointer;opacity:0;transition:opacity .12s;}
+  .dp-pg:hover .dp-eye,.dp-pg:focus-within .dp-eye{opacity:1;}
+  @media (hover:none){ .dp-eye{opacity:.9;} }
+  .dp-tag{position:absolute;inset:auto 0 28% 0;margin:auto;width:max-content;max-width:92%;padding:3px 12px;border:3px solid #B05A32;border-radius:6px;color:#B05A32;background:rgba(255,255,255,.82);font-weight:800;font-size:1.05rem;letter-spacing:.04em;transform:rotate(-16deg);opacity:0;pointer-events:none;transition:opacity .12s;}
+  .dp-pg.gone{border-color:#B05A32;background:rgba(176,90,50,.1);}
+  .dp-pg.gone canvas{filter:grayscale(1) brightness(.78) contrast(.9);}
+  .dp-pg.gone .dp-tag{opacity:1;}
+  .dp-pg.gone .dp-n{color:#B05A32;font-weight:800;text-decoration:line-through;}
+  .dp-bar{position:sticky;bottom:0;z-index:25;background:var(--bg-elev);border-top:1px solid var(--border);padding:10px 0 4px;margin-top:10px;display:flex;flex-direction:column;gap:6px;}
+  .dp-bar .img-chk{margin:0;}
+  .dp-go{background:#B05A32;border-color:#B05A32;color:#fff;}
+  .dp-go:disabled{background:var(--bg-elev-2);border-color:var(--border);color:var(--bone-dim);}
+  .dp-lb{position:fixed;inset:0;z-index:1000;background:rgba(10,10,10,.82);display:flex;align-items:center;justify-content:center;padding:12px;}
+  .dp-lb[hidden]{display:none;}
+  .dp-lbin{background:var(--bg-elev);border-radius:14px;padding:12px;max-width:min(940px,100%);max-height:100%;display:flex;flex-direction:column;gap:10px;}
+  .dp-lbhead{display:flex;align-items:center;justify-content:space-between;}
+  .dp-lbx{border:0;background:transparent;color:var(--bone);font-size:1.3rem;cursor:pointer;width:40px;height:40px;}
+  .dp-lbpage{overflow:auto;text-align:center;}
+  .dp-lbpage canvas{box-shadow:0 2px 12px rgba(0,0,0,.4);max-width:100%;transition:filter .15s;}
+  .dp-lbpage canvas.gone{filter:grayscale(1) brightness(.75);}
+  .dp-lbfoot{display:flex;gap:8px;}
+  .dp-lbfoot .btn{margin:0;flex:1 1 0;min-height:44px;}
+  .dp-lbtoggle.on{background:#4F7A3F;border-color:#4F7A3F;}
+  .dp-lbtoggle:not(.on){background:#B05A32;border-color:#B05A32;color:#fff;}
+  body.dp-lb-open{overflow:hidden;}
+  @media (max-width:640px){ .dp-fields{grid-template-columns:1fr;} .dp-grid{--dp-w:110px;gap:10px;} .dp-zoomf{display:none;} }
   #crop-stage{position:relative;display:inline-block;max-width:100%;margin:10px auto;line-height:0;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25);}
   #crop-stage canvas{display:block;max-width:100%;height:auto;}
   #crop-stage .cm{position:absolute;background:rgba(176,60,40,.35);pointer-events:none;}
@@ -3712,16 +3766,52 @@
 
     <div class="card pdf-card" id="pdftool-delete">
       <h2 data-i18n="delTitle">حذف صفحات من PDF</h2>
-      <p class="hint" data-i18n="delHint">اضغط على 🗑️ تحت أي صفحة لحذفها، أو اكتب أرقام الصفحات (مثال: 2,5-7) واضغط «تحديد».</p>
+      <p class="hint" data-i18n="dpTip">اضغط الصفحة لتحديدها للحذف، أو اسحب فوق عدة صفحات دفعة واحدة. زر 👁 يفتح الصفحة كبيرة قبل ما تحذفها.</p>
       <div class="field">
         <input type="file" id="delete-file" accept="application/pdf">
         <div class="file-list" id="delete-file-list"></div>
       </div>
-      <div class="field"><label for="delete-range" data-i18n="delRange">أرقام الصفحات المراد حذفها</label><div style="display:flex;gap:8px;"><input type="text" id="delete-range" placeholder="2, 5-7" style="direction:ltr;text-align:left;flex:1;"><button type="button" class="btn secondary" id="delete-mark" data-i18n="delMark" style="width:auto;margin:0;">تحديد</button></div></div>
-      <div class="pt-bar" id="delete-bar" style="display:none;"></div>
-      <div class="pt-grid" id="delete-grid"></div>
-      <button class="btn" id="delete-btn" data-i18n="delBtn" style="display:none;">حذف المحدد وتنزيل</button>
       <div id="delete-status"></div>
+      <div class="dp" id="dp-root" style="display:none;">
+        <div class="dp-top">
+          <div class="dp-counts">
+            <div class="dp-c keep"><b id="dp-nkeep">0</b><span data-i18n="dpKeep">ستبقى</span></div>
+            <div class="dp-c gone"><b id="dp-ngone">0</b><span data-i18n="dpGone">ستُحذف</span></div>
+            <div class="dp-info" id="dp-info"></div>
+          </div>
+          <div class="dp-ribbon" id="dp-ribbon"></div>
+        </div>
+        <div class="dp-tools">
+          <div class="dp-chips">
+            <button type="button" class="dp-chip" id="dp-odd" data-i18n="dpOdd">الفردية</button>
+            <button type="button" class="dp-chip" id="dp-even" data-i18n="dpEven">الزوجية</button>
+            <button type="button" class="dp-chip" id="dp-first" data-i18n="dpFirst">الأولى</button>
+            <button type="button" class="dp-chip" id="dp-last" data-i18n="dpLast">الأخيرة</button>
+            <button type="button" class="dp-chip" id="dp-blank" data-i18n="dpBlank">الفارغة</button>
+            <button type="button" class="dp-chip alt" id="dp-invert" data-i18n="dpInvert">عكس التحديد</button>
+            <button type="button" class="dp-chip alt" id="dp-clear" data-i18n="dpClear">مسح التحديد</button>
+            <button type="button" class="dp-chip alt" id="dp-undo" data-i18n="dpUndo">تراجع</button>
+            <button type="button" class="dp-chip alt" id="dp-redo" data-i18n="dpRedo">إعادة</button>
+          </div>
+          <div class="dp-fields">
+            <div class="field"><label for="dp-range" data-i18n="dpRange">أرقام الصفحات</label><input type="text" id="dp-range" placeholder="2, 5-7" style="direction:ltr;text-align:left;font-family:var(--font-mono);" inputmode="text" autocomplete="off"></div>
+            <div class="field"><label for="dp-find" data-i18n="dpFindL">البحث في النص</label><div class="dp-find"><input type="text" id="dp-find" data-i18n-ph="dpFind" placeholder="حدّد الصفحات التي فيها كلمة…"><button type="button" class="btn secondary" id="dp-findgo" data-i18n="dpFindGo">حدّد</button></div></div>
+            <div class="field"><label for="dp-zoom" data-i18n="dpZoom">حجم المعاينة</label><input type="range" id="dp-zoom" min="100" max="260" value="150"></div>
+          </div>
+        </div>
+        <div class="pt-grid dp-grid" id="dp-grid"></div>
+        <div class="dp-bar">
+          <label class="img-chk dp-sg"><input type="checkbox" id="dp-savegone"><span data-i18n="dpSaveGone">نزّل الصفحات المحذوفة أيضًا في ملف منفصل</span></label>
+          <button class="btn dp-go" id="delete-btn" disabled>حدّد صفحة للحذف</button>
+        </div>
+      </div>
+      <div class="dp-lb" id="dp-lb" hidden>
+        <div class="dp-lbin" role="dialog" aria-modal="true">
+          <div class="dp-lbhead"><b id="dp-lbn"></b><button type="button" class="dp-lbx" id="dp-lbclose" aria-label="إغلاق">✕</button></div>
+          <div class="dp-lbpage"><canvas id="dp-lbc"></canvas></div>
+          <div class="dp-lbfoot"><button type="button" class="btn secondary" id="dp-lbprev" data-i18n="dpPrev">السابقة</button><button type="button" class="btn dp-lbtoggle" id="dp-lbtoggle">حدّد للحذف</button><button type="button" class="btn secondary" id="dp-lbnext" data-i18n="dpNext">التالية</button></div>
+        </div>
+      </div>
     </div>
 
     <div class="card pdf-card" id="pdftool-organize">
@@ -5708,6 +5798,7 @@ const I18N = {
     splitBtn: 'تقسيم وتنزيل',
     orgFile: 'ملف PDF',
     delTitle: 'حذف صفحات من PDF',
+    dpFindL: 'البحث في النص',
     delHint: 'اضغط على 🗑️ تحت أي صفحة لحذفها، أو اكتب أرقام الصفحات (مثال: 2,5-7) واضغط «تحديد».',
     delRange: 'أرقام الصفحات المراد حذفها',
     delMark: 'تحديد',
@@ -6649,6 +6740,7 @@ const I18N = {
     splitBtn: 'Split & download',
     orgFile: 'PDF file',
     delTitle: 'Delete PDF Pages',
+    dpFindL: 'Search the text',
     delHint: 'Tap 🗑️ under a page to delete it, or type page numbers (e.g. 2,5-7) and press “Mark”.',
     delRange: 'Pages to delete',
     delMark: 'Mark',
@@ -17006,7 +17098,216 @@ function ptOrganizer(pre, cfg){
     downloadBlob(new Blob([await out.save()], { type:'application/pdf' }), ptBaseName(fileObj) + cfg.suffix + '.pdf');
   }));
 }
-ptOrganizer('delete',   { del:true,  rot:false, move:false, btnKey:'delBtn', suffix:'_edited' });
+// ptOrganizer('delete',   { del:true,  rot:false, move:false, btnKey:'delBtn', suffix:'_edited' });
+/* ---------- delete pages: visual page picker ---------- */
+(function dpInit(){
+  const DP = {
+    dpKeep:['ستبقى','Kept'], dpGone:['ستُحذف','Removed'],
+    dpOdd:['الفردية','Odd'], dpEven:['الزوجية','Even'], dpFirst:['الأولى','First'], dpLast:['الأخيرة','Last'], dpBlank:['الفارغة','Blank'],
+    dpInvert:['عكس التحديد','Invert'], dpClear:['مسح التحديد','Clear'], dpUndo:['تراجع','Undo'], dpRedo:['إعادة','Redo'],
+    dpFind:['حدّد الصفحات التي فيها كلمة…','Mark pages containing…'], dpFindGo:['حدّد','Mark'],
+    dpFound:['الصفحات التي فيها الكلمة: حدّدت {n}.','Pages containing that text: marked {n}.'],
+    dpNoneFound:['ما لقيت الكلمة. الملفات الممسوحة ضوئيًا ما فيها نص يُبحث فيه.','No match. Scanned files have no searchable text.'],
+    dpBlankFound:['الصفحات الفارغة تقريبًا: حدّدت {n}.','Nearly blank pages: marked {n}.'], dpNoBlank:['ما لقيت صفحات فارغة.','No blank pages found.'],
+    dpScanning:['أفحص الصفحات… {p} من {n}','Checking pages… {p} of {n}'],
+    dpRange:['أرقام الصفحات','Page numbers'], dpRangeBad:['صيغة غير صحيحة. مثال: 2,5-7','Invalid format. Example: 2,5-7'],
+    dpZoom:['حجم المعاينة','Thumbnail size'], dpPreview:['معاينة الصفحة','Preview page'], dpClose:['إغلاق','Close'],
+    dpPrev:['السابقة','Previous'], dpNext:['التالية','Next'], dpMark:['حدّد للحذف','Mark for removal'], dpUnmark:['ألغِ الحذف','Keep this page'],
+    dpTag:['محذوفة','REMOVED'], dpSaveGone:['نزّل الصفحات المحذوفة أيضًا في ملف منفصل','Also download the removed pages as a separate file'],
+    dpDo:['احذف {n} وحمّل الملف','Remove {n} and download'], dpNothing:['حدّد صفحة للحذف','Select a page to remove'], dpAllGone:['لازم تُبقي صفحة واحدة على الأقل','Keep at least one page'],
+    dpResult:['تم: بقيت {k} من {n} صفحة.','Done: {k} of {n} pages remain.'], dpInfo:['{n} صفحة · {size}','{n} pages · {size}'], dpPageN:['صفحة {n}','Page {n}'],
+    dpTip:['اضغط الصفحة لتحديدها للحذف، أو اسحب فوق عدة صفحات دفعة واحدة. زر 👁 يفتح الصفحة كبيرة قبل ما تحذفها.','Tap a page to mark it for removal, or drag across several. The 👁 button opens a page full size before you remove it.']
+  };
+  Object.keys(DP).forEach(k=>{ I18N.ar[k] = DP[k][0]; I18N.en[k] = DP[k][1]; });
+  const T = (k, o)=>{ let s = ptT(k) || k; Object.keys(o || {}).forEach(x=>{ s = s.split('{' + x + '}').join(o[x]); }); return s; };
+  const $ = id => document.getElementById(id);
+  const root = $('dp-root'), grid = $('dp-grid'), ribbon = $('dp-ribbon'), rangeIn = $('dp-range'), goBtn = $('delete-btn');
+  let bytes = null, pdfDoc = null, fileObj = null, pages = [], hist = [], fut = [], anchor = null, paint = null, suppress = false, lbIdx = -1;
+  const io = ('IntersectionObserver' in window) ? new IntersectionObserver(es=>{ es.forEach(e=>{ if(e.isIntersecting){ io.unobserve(e.target); drawThumb(e.target._pg); } }); }, { rootMargin:'400px' }) : null;
+
+  async function drawThumb(pg){
+    if(pg.drawn) return; pg.drawn = true;
+    try{
+      const page = await pdfDoc.getPage(pg.i + 1), v0 = page.getViewport({ scale:1 }), sc = Math.min(2, 300 / v0.width), vp = page.getViewport({ scale:sc });
+      const c = pg.canvas; c.width = Math.round(vp.width); c.height = Math.round(vp.height); pg.box.style.aspectRatio = c.width + ' / ' + c.height;
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+      await page.render({ canvasContext:x, viewport:vp }).promise;
+    }catch(e){ console.error(e); }
+  }
+  const snap = ()=> pages.map(p=> p.del ? 1 : 0).join('');
+  const apply = s=>{ pages.forEach((p, k)=>{ p.del = s[k] === '1'; }); };
+  function push(){ const s = snap(); if(hist.length && hist[hist.length - 1] === s) return; hist.push(s); if(hist.length > 100) hist.shift(); fut = []; }
+  function compress(){
+    const out = []; let a = -1;
+    for(let k = 0; k <= pages.length; k++){
+      const d = k < pages.length && pages[k].del;
+      if(d && a < 0) a = k; else if(!d && a >= 0){ out.push(a === k - 1 ? String(a + 1) : (a + 1) + '-' + k); a = -1; }
+    }
+    return out.join(',');
+  }
+  function refresh(){
+    const gone = pages.filter(p=> p.del).length, keep = pages.length - gone;
+    $('dp-nkeep').textContent = keep; $('dp-ngone').textContent = gone;
+    pages.forEach((p, k)=>{
+      p.el.classList.toggle('gone', p.del); p.el.setAttribute('aria-checked', p.del ? 'true' : 'false');
+      p.seg.classList.toggle('gone', p.del);
+    });
+    if(document.activeElement !== rangeIn){ rangeIn.value = compress(); rangeIn.classList.remove('bad'); }
+    $('dp-undo').disabled = !hist.length; $('dp-redo').disabled = !fut.length;
+    const dis = !gone || !keep; goBtn.disabled = dis && !goBtn.dataset.busy;
+    goBtn.textContent = !gone ? T('dpNothing') : !keep ? T('dpAllGone') : T('dpDo', { n:gone });
+    if(lbIdx >= 0) lbSync();
+  }
+  function setDel(pg, v){ pg.del = v; }
+  function build(pg, k){
+    const el = document.createElement('div'); el.className = 'dp-pg'; el._pg = pg; pg.el = el; el.tabIndex = 0; el.setAttribute('role', 'checkbox'); el.setAttribute('aria-checked', 'false'); el.setAttribute('aria-label', T('dpPageN', { n:k + 1 }));
+    const box = document.createElement('div'); box.className = 'dp-box'; pg.box = box; const c = document.createElement('canvas'); pg.canvas = c; box.appendChild(c);
+    const tag = document.createElement('span'); tag.className = 'dp-tag'; tag.textContent = T('dpTag'); box.appendChild(tag);
+    const eye = document.createElement('button'); eye.type = 'button'; eye.className = 'dp-eye'; eye.textContent = '👁'; eye.title = T('dpPreview'); eye.setAttribute('aria-label', T('dpPreview'));
+    eye.addEventListener('pointerdown', e=> e.stopPropagation()); eye.addEventListener('click', e=>{ e.stopPropagation(); lbOpen(k); }); box.appendChild(eye);
+    el.appendChild(box);
+    const n = document.createElement('div'); n.className = 'dp-n'; n.textContent = String(k + 1); el.appendChild(n);
+    el.addEventListener('pointerdown', e=>{
+      if(e.pointerType === 'touch' || e.button !== 0 || e.shiftKey) return;
+      suppress = true; push(); paint = !pg.del; setDel(pg, paint); anchor = k; refresh(); e.preventDefault();
+    });
+    el.addEventListener('pointerenter', ()=>{ if(paint === null) return; if(pg.del !== paint){ setDel(pg, paint); refresh(); } });
+    el.addEventListener('click', e=>{
+      if(suppress){ suppress = false; return; }
+      push();
+      if(e.shiftKey && anchor !== null){ const a = Math.min(anchor, k), b = Math.max(anchor, k); for(let j = a; j <= b; j++) setDel(pages[j], true); }
+      else { setDel(pg, !pg.del); anchor = k; }
+      refresh();
+    });
+    el.addEventListener('keydown', e=>{
+      if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); push(); setDel(pg, !pg.del); anchor = k; refresh(); }
+      else if(/^Arrow/.test(e.key)){
+        const cols = Math.max(1, Math.round(grid.clientWidth / el.offsetWidth)), rtl = getComputedStyle(grid).direction === 'rtl';
+        const d = e.key === 'ArrowRight' ? (rtl ? -1 : 1) : e.key === 'ArrowLeft' ? (rtl ? 1 : -1) : e.key === 'ArrowDown' ? cols : -cols, t = pages[k + d];
+        if(t){ e.preventDefault(); t.el.focus(); }
+      }
+    });
+    const seg = document.createElement('button'); seg.type = 'button'; seg.className = 'dp-seg'; seg.title = String(k + 1); seg.setAttribute('aria-label', T('dpPageN', { n:k + 1 }));
+    seg.addEventListener('click', ()=>{ pg.el.scrollIntoView({ behavior:'smooth', block:'center' }); pg.el.focus({ preventScroll:true }); });
+    pg.seg = seg; ribbon.appendChild(seg);
+    if(io) io.observe(el); else drawThumb(pg);
+    return el;
+  }
+  window.addEventListener('pointerup', ()=>{ paint = null; setTimeout(()=>{ suppress = false; }, 0); });
+  window.addEventListener('pointercancel', ()=>{ paint = null; });
+
+  /* ---- quick selections ---- */
+  const addWhere = fn=>{ push(); pages.forEach((p, k)=>{ if(fn(p, k)) p.del = true; }); refresh(); };
+  $('dp-odd').addEventListener('click', ()=> addWhere((p, k)=> k % 2 === 0));
+  $('dp-even').addEventListener('click', ()=> addWhere((p, k)=> k % 2 === 1));
+  $('dp-first').addEventListener('click', ()=> addWhere((p, k)=> k === 0));
+  $('dp-last').addEventListener('click', ()=> addWhere((p, k)=> k === pages.length - 1));
+  $('dp-invert').addEventListener('click', ()=>{ push(); pages.forEach(p=>{ p.del = !p.del; }); refresh(); });
+  $('dp-clear').addEventListener('click', ()=>{ push(); pages.forEach(p=>{ p.del = false; }); refresh(); });
+  $('dp-undo').addEventListener('click', ()=>{ if(!hist.length) return; fut.push(snap()); apply(hist.pop()); refresh(); });
+  $('dp-redo').addEventListener('click', ()=>{ if(!fut.length) return; hist.push(snap()); apply(fut.pop()); refresh(); });
+  document.addEventListener('keydown', e=>{
+    if(!root.offsetParent || !(e.ctrlKey || e.metaKey) || e.target.closest && e.target.closest('input,textarea')) return;
+    if(e.key === 'z' || e.key === 'Z'){ e.preventDefault(); $(e.shiftKey ? 'dp-redo' : 'dp-undo').click(); }
+    else if(e.key === 'y' || e.key === 'Y'){ e.preventDefault(); $('dp-redo').click(); }
+  });
+  $('dp-blank').addEventListener('click', async ()=>{
+    const btn = $('dp-blank'); btn.disabled = true; let n = 0;
+    try{
+      for(let k = 0; k < pages.length; k++){
+        const pg = pages[k];
+        if(pg.ink == null){
+          setStatus('delete-status', T('dpScanning', { p:k + 1, n:pages.length }), 'info');
+          const page = await pdfDoc.getPage(k + 1), v0 = page.getViewport({ scale:1 }), vp = page.getViewport({ scale:Math.min(1, 160 / v0.width) });
+          const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height); const x = c.getContext('2d', { willReadFrequently:true }); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+          await page.render({ canvasContext:x, viewport:vp }).promise;
+          const d = x.getImageData(0, 0, c.width, c.height).data; let dark = 0; for(let i = 0; i < d.length; i += 4) if((d[i] * 77 + d[i + 1] * 151 + d[i + 2] * 28) >> 8 < 200) dark++;
+          pg.ink = dark / (c.width * c.height);
+        }
+      }
+      push(); pages.forEach(p=>{ if(p.ink < 0.004 && !p.del){ p.del = true; n++; } });
+      if(!n) hist.pop();
+      refresh(); setStatus('delete-status', n ? T('dpBlankFound', { n }) : T('dpNoBlank'), n ? 'ok' : 'info');
+    }catch(e){ console.error(e); setStatus('delete-status', ptT('ptErr'), 'err'); }
+    btn.disabled = false;
+  });
+  const normT = s=> String(s).toLowerCase().replace(/[ً-ٟـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ');
+  async function findText(){
+    const q = normT($('dp-find').value.trim()); if(!q) return; const btn = $('dp-findgo'); btn.disabled = true; let n = 0;
+    try{
+      for(let k = 0; k < pages.length; k++){
+        const pg = pages[k];
+        if(pg.text == null){ setStatus('delete-status', T('dpScanning', { p:k + 1, n:pages.length }), 'info'); const tc = await (await pdfDoc.getPage(k + 1)).getTextContent(); pg.text = normT(tc.items.map(i=> i.str).join(' ')); }
+      }
+      push(); pages.forEach(p=>{ if(p.text.includes(q)){ n++; p.del = true; } }); if(!n) hist.pop();
+      refresh(); setStatus('delete-status', n ? T('dpFound', { n }) : T('dpNoneFound'), n ? 'ok' : 'info');
+    }catch(e){ console.error(e); setStatus('delete-status', ptT('ptErr'), 'err'); }
+    btn.disabled = false;
+  }
+  $('dp-findgo').addEventListener('click', findText); $('dp-find').addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); findText(); } });
+  rangeIn.addEventListener('input', ()=>{
+    const v = rangeIn.value.trim(); if(!v){ push(); pages.forEach(p=>{ p.del = false; }); rangeIn.classList.remove('bad'); refreshNoRange(); return; }
+    const idx = parseRange(v, pages.length), bad = !idx.length || /[^\d\s,\-–—٠-٩،؛;]/.test(v);
+    rangeIn.classList.toggle('bad', bad); if(bad){ setStatus('delete-status', T('dpRangeBad'), 'err'); return; }
+    setStatus('delete-status', '', ''); push(); const set = new Set(idx); pages.forEach(p=>{ p.del = set.has(p.i); }); refreshNoRange();
+  });
+  rangeIn.addEventListener('blur', refresh);
+  function refreshNoRange(){ const f = document.activeElement; refresh(); if(f === rangeIn) rangeIn.focus(); }
+  $('dp-zoom').addEventListener('input', e=>{ grid.style.setProperty('--dp-w', e.target.value + 'px'); });
+
+  /* ---- full-size preview ---- */
+  const lb = $('dp-lb'), lbc = $('dp-lbc');
+  async function lbDraw(){
+    const k = lbIdx, page = await pdfDoc.getPage(k + 1), v0 = page.getViewport({ scale:1 }), maxW = Math.min(900, window.innerWidth - 32), maxH = window.innerHeight * 0.68;
+    const sc = Math.min(maxW / v0.width, maxH / v0.height) * (window.devicePixelRatio || 1), vp = page.getViewport({ scale:sc });
+    lbc.width = Math.round(vp.width); lbc.height = Math.round(vp.height); lbc.style.width = (vp.width / (window.devicePixelRatio || 1)) + 'px';
+    const x = lbc.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, lbc.width, lbc.height);
+    const job = ++lbDraw.job; await page.render({ canvasContext:x, viewport:vp }).promise; if(job !== lbDraw.job) return;
+  }
+  lbDraw.job = 0;
+  function lbSync(){ const p = pages[lbIdx]; $('dp-lbn').textContent = T('dpPageN', { n:lbIdx + 1 }) + ' / ' + pages.length; const b = $('dp-lbtoggle'); b.textContent = p.del ? T('dpUnmark') : T('dpMark'); b.classList.toggle('on', p.del); lbc.classList.toggle('gone', p.del); }
+  function lbOpen(k){ lbIdx = k; lb.hidden = false; document.body.classList.add('dp-lb-open'); lbSync(); lbDraw(); $('dp-lbtoggle').focus(); }
+  function lbClose(){ lb.hidden = true; document.body.classList.remove('dp-lb-open'); const k = lbIdx; lbIdx = -1; if(pages[k]) pages[k].el.focus({ preventScroll:true }); }
+  const lbGo = d=>{ const k = lbIdx + d; if(k < 0 || k >= pages.length) return; lbIdx = k; lbSync(); lbDraw(); };
+  $('dp-lbclose').addEventListener('click', lbClose); $('dp-lbprev').addEventListener('click', ()=> lbGo(-1)); $('dp-lbnext').addEventListener('click', ()=> lbGo(1));
+  $('dp-lbtoggle').addEventListener('click', ()=>{ push(); pages[lbIdx].del = !pages[lbIdx].del; refresh(); });
+  lb.addEventListener('click', e=>{ if(e.target === lb) lbClose(); });
+  document.addEventListener('keydown', e=>{
+    if(lb.hidden) return; const rtl = getComputedStyle(document.documentElement).direction === 'rtl';
+    if(e.key === 'Escape') lbClose(); else if(e.key === 'ArrowRight') lbGo(rtl ? -1 : 1); else if(e.key === 'ArrowLeft') lbGo(rtl ? 1 : -1);
+  });
+
+  /* ---- loading + export ---- */
+  $('delete-file').addEventListener('change', async ()=>{
+    const f = $('delete-file').files[0]; grid.innerHTML = ''; ribbon.innerHTML = ''; pages = []; hist = []; fut = []; anchor = null; pdfDoc = null; bytes = null; fileObj = f || null; root.style.display = 'none'; setStatus('delete-status', '', '');
+    if(!f) return;
+    try{
+      setStatus('delete-status', ptT('ptLoading'), 'info');
+      bytes = await f.arrayBuffer(); pdfDoc = await pdfjsLib.getDocument({ data:new Uint8Array(bytes).slice() }).promise;
+      pages = Array.from({ length:pdfDoc.numPages }, (_, i)=>({ i, del:false, ink:null, text:null }));
+      pages.forEach((pg, k)=> grid.appendChild(build(pg, k)));
+      $('dp-info').textContent = f.name + ' · ' + T('dpInfo', { n:pages.length, size:fmtBytesDp(f.size) });
+      root.style.display = ''; refresh(); setStatus('delete-status', '', '');
+    }catch(e){ console.error(e); setStatus('delete-status', ptT('ptErr'), 'err'); }
+  });
+  const fmtBytesDp = n=> n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  goBtn.addEventListener('click', ()=> ptRun('delete', goBtn, 'delBtn', async ()=>{
+    if(!bytes) throw ptFail('ptNoFile');
+    const keep = pages.filter(p=> !p.del), gone = pages.filter(p=> p.del);
+    if(!keep.length) throw ptFail('orgNeedPage'); if(!gone.length) return;
+    goBtn.dataset.busy = '1';
+    const src = await pdfLoadSafe(bytes), out = await PDFDocument.create();
+    for(const p of keep){ const [cp] = await out.copyPages(src, [p.i]); out.addPage(cp); }
+    downloadBlob(new Blob([await out.save()], { type:'application/pdf' }), ptBaseName(fileObj) + '_edited.pdf');
+    if($('dp-savegone').checked){
+      const o2 = await PDFDocument.create(); for(const p of gone){ const [cp] = await o2.copyPages(src, [p.i]); o2.addPage(cp); }
+      await new Promise(r=> setTimeout(r, 400)); downloadBlob(new Blob([await o2.save()], { type:'application/pdf' }), ptBaseName(fileObj) + '_removed.pdf');
+    }
+    window.__dpResult = { keep:keep.length, total:pages.length };
+  }).then(()=>{ delete goBtn.dataset.busy; refresh(); if(window.__dpResult){ setStatus('delete-status', T('dpResult', { k:window.__dpResult.keep, n:window.__dpResult.total }), 'ok'); window.__dpResult = null; } }));
+  new MutationObserver(()=>{ if(pages.length){ refresh(); pages.forEach((p, k)=>{ p.el.querySelector('.dp-tag').textContent = T('dpTag'); p.el.setAttribute('aria-label', T('dpPageN', { n:k + 1 })); }); $('dp-info').textContent = (fileObj ? fileObj.name : '') + ' · ' + T('dpInfo', { n:pages.length, size:fmtBytesDp(fileObj ? fileObj.size : 0) }); } }).observe(document.documentElement, { attributes:true, attributeFilter:['lang'] });
+})();
+
 ptOrganizer('organize', { del:true,  rot:true,  move:true,  btnKey:'orgBtn', suffix:'_organized' });
 ptOrganizer('rotate',   { del:false, rot:true,  move:false, btnKey:'rotBtn', suffix:'_rotated' });
 
