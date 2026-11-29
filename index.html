@@ -1122,6 +1122,16 @@
   .mt-ok{margin-top:12px;padding:8px 14px;border-radius:10px;border:1px solid #3c8a5a;background:rgba(60,138,90,.14);font-weight:700;}
   .mt-rf{border:1px solid var(--border);border-radius:12px;margin-top:12px;overflow:hidden;background:var(--bg-elev-2);}.mt-rf h4{margin:0;padding:9px 14px;background:var(--bg-elev);font-size:.95rem;}.mt-rf .mt-st{border-top:1px solid var(--border);}
   .mt-chips{margin:6px 0 10px;}
+  .mt-badges{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px;}.mt-bd{color:#fff;padding:4px 14px;border-radius:999px;font-weight:700;font-size:.88rem;}
+  .mt-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-top:6px;}.mt-gc{border:1px solid var(--border);border-radius:14px;padding:12px;background:var(--bg-elev-2);}.mt-gc h4{margin:0 0 4px;}.mt-gc ul{margin:6px 0 10px;padding-inline-start:18px;font-size:.88rem;line-height:1.8;}.mt-gc .mt-nl{min-width:0;max-width:100%;}.mt-gc .btn{width:100%;}
+  .mt-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;}.mt-two .mt-nl{min-width:0;}.mt-nlbig{max-width:720px;}
+  @media(max-width:560px){.mt-two{grid-template-columns:1fr;}}
+.mt-motiv{flex-basis:100%;display:grid;gap:6px;margin-top:6px}.mt-lv{font-size:.9rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.mt-xpn{margin-inline-start:auto;color:var(--brass);font-weight:700}
+.mt-bar{height:10px;border-radius:6px;background:rgba(128,128,128,.25);overflow:hidden}.mt-bar i{display:block;height:100%;background:var(--brass);border-radius:6px;transition:width .4s}.mt-bar.goal i{background:#3c8a5a}
+.mt-bdg{display:flex;gap:8px;flex-wrap:wrap;font-size:1.4rem}.mt-bdg span{filter:grayscale(1);opacity:.35}.mt-bdg span.on{filter:none;opacity:1}
+.mt-xpmsg{margin:6px 0;padding:8px 10px;border-radius:8px;background:rgba(184,134,59,.15);border:1px solid var(--brass);font-size:.92rem}
+.mt-score{flex-wrap:wrap}
+.mt-ws{border:1px solid var(--line,rgba(128,128,128,.4));border-radius:8px;padding:10px;margin:8px 0}.mt-wsq{padding:6px 0;border-bottom:1px dashed rgba(128,128,128,.4)}.mt-wsq:last-child{border:0}
   .fz-steps{margin-top:12px;border:1px solid var(--border);border-radius:12px;overflow:hidden;}
   .fz-steps div{padding:9px 12px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:3px;}.fz-steps div:last-child{border-bottom:0}
   .fz-steps span{font-size:.74rem;color:var(--bone-dim);}.fz-steps code{font-family:var(--font-mono);font-size:.88rem;word-break:break-all;}
@@ -21897,6 +21907,90 @@ if(typeof module !== 'undefined') module.exports = M;
     open(){ if(!LAST.eq){ run('eq', 'mt-eq-out', eqSolve); } }
   });
 
+  /* ======================= FUN EQUATIONS: balance + word problems ======================= */
+  const FN2 = { sub:'bal', rows:[] };
+  const frS = x=> { const f = UMath.frac ? UMath.frac(x) : null; return fx(x, 6); };
+  const sgnT = (v, first)=> first ? (v < 0 ? '−' + fx(-v) : fx(v)) : (v < 0 ? ' − ' + fx(-v) : ' + ' + fx(v));
+  const lin = (a, c0)=>{ // a x + c0 as text
+    let t = ''; if(a !== 0){ t = (a === 1 ? '' : a === -1 ? '−' : fx(a)) + 'x'; } if(c0 !== 0 || a === 0) t += a === 0 ? fx(c0) : (c0 < 0 ? ' − ' + fx(-c0) : ' + ' + fx(c0)); return t;
+  };
+  const linE = (a, c0)=> lin(a, c0).replace(/س/g, 'x');
+  const lT = (a, c0)=> document.documentElement.lang === 'en' || (document.body && document.body.classList.contains('en')) ? linE(a, c0) : lin(a, c0);
+  const dispL = (a, c0)=> vx(lin(a, c0));
+
+  /* balance drawing: left pan 'a·x + b', right pan 'c·x + d' */
+  function balSvg(a, b, c, d, tilt){
+    const W = 520, H = 250, cx = W / 2, py = 130; const ang = tilt || 0; const arm = 190; const lx = cx - arm * Math.cos(ang), ly = py + arm * Math.sin(ang), rx = cx + arm * Math.cos(ang), ry = py - arm * Math.sin(ang);
+    const blocks = (xc, yy, ac, bc)=>{ let s = '', x0 = xc - 70, n = 0; const bw = 34; const xs = Math.min(Math.abs(ac), 5); for(let i = 0; i < xs; i++){ s += `<rect x="${x0 + n * (bw + 4)}" y="${yy - 70 - 4}" width="${bw}" height="${bw}" rx="6" style="fill:var(--brass)"/><text x="${x0 + n * (bw + 4) + bw / 2}" y="${yy - 70 + 19}" text-anchor="middle" font-size="18" font-weight="700" style="fill:var(--bg)">${ac < 0 ? '−' : ''}x</text>`; n++; }
+      const ones = Math.min(Math.abs(bc), 12); for(let i = 0; i < ones; i++){ s += `<circle cx="${x0 + n * 22 + 12}" cy="${yy - 14 - 4 - Math.floor(i / 6) * 0}" r="9" style="fill:${bc < 0 ? '#c0504d' : '#3c8a5a'}"/>`; n++; if(n > 6) { n = 6; } } return s; };
+    // simple, robust layout: labels instead of crowded pieces
+    const pan = (px, py2, txt, col)=> `<line x1="${px}" y1="${py2}" x2="${px - 55}" y2="${py2 + 60}" style="stroke:var(--bone)" stroke-width="2"/><line x1="${px}" y1="${py2}" x2="${px + 55}" y2="${py2 + 60}" style="stroke:var(--bone)" stroke-width="2"/><path d="M${px - 70} ${py2 + 60} h140 a0 0 0 0 1 0 0 q-10 22 -70 22 q-60 0 -70 -22z" style="fill:${col};opacity:.85"/><text x="${px}" y="${py2 + 50}" text-anchor="middle" font-size="19" font-weight="700" font-family="monospace" style="fill:var(--bone)">${esc(txt)}</text>`;
+    void blocks;
+    return `<div class="mt-nlw"><svg viewBox="0 0 ${W} ${H + 40}" class="mt-nl mt-nlbig" role="img" aria-label="balance scale"><polygon points="${cx - 36},${H + 30} ${cx + 36},${H + 30} ${cx},${py}" style="fill:var(--brass);opacity:.8"/><line x1="${lx}" y1="${ly}" x2="${rx}" y2="${ry}" style="stroke:var(--bone)" stroke-width="7" stroke-linecap="round"/><circle cx="${cx}" cy="${py}" r="9" style="fill:var(--brass)"/>` + pan(lx, ly, dispL(a, b), 'rgba(60,138,90,.45)') + pan(rx, ry, dispL(c, d), 'rgba(47,127,176,.45)') + `</svg></div>`;
+  }
+  function balCalc(){
+    const [a, b, c, d] = nums('bl-a', 'bl-b', 'bl-c', 'bl-d'); if(!allOk([a, b, c, d])) return err(B('أدخل الأرقام الأربعة.', 'Enter all four numbers.'));
+    const out = []; let A = a, Bc = b, C = c, D = d;
+    out.push(T(B('الميزان في حالة توازن: ما على الكفة اليسرى = ما على الكفة اليمنى. <b>أي عملية نفعلها على كفة، نفعلها على الأخرى أيضاً</b> حتى يبقى متوازناً.', 'The scale balances: left pan = right pan. <b>Whatever we do to one pan we do to the other</b> so it stays balanced.')));
+    out.push(S(B('المعادلة', 'Equation'), dispL(A, Bc) + ' = ' + dispL(C, D)));
+    let n = 1;
+    if(C !== 0){ out.push(S(B('الخطوة ' + n + ': نأخذ ' + fx(C) + 'س من الكفتين', 'Step ' + n + ': remove ' + fx(C) + 'x from both pans'), dispL(A - C, Bc) + ' = ' + dispL(0, D))); A -= C; C = 0; n++; }
+    if(Bc !== 0){ out.push(S(B('الخطوة ' + n + ': نطرح ' + fx(Bc) + ' من الكفتين', 'Step ' + n + ': subtract ' + fx(Bc) + ' from both pans'), dispL(A, 0) + ' = ' + fx(D - Bc))); D -= Bc; Bc = 0; n++; }
+    let x, special = null;
+    if(A === 0){ special = D === 0 ? 'all' : 'none'; }
+    else { if(A !== 1){ out.push(S(B('الخطوة ' + n + ': نقسم الكفتين على ' + fx(A), 'Step ' + n + ': divide both pans by ' + fx(A)), vx('x') + ' = ' + fx(D) + ' ÷ ' + fx(A))); } x = D / A; out.push(S(B('الحل', 'Solution'), vx('x') + ' = ' + fx(x, 6))); }
+    let html;
+    if(special === 'all') html = note(B('الكفتان متساويتان دائماً: للمعادلة عدد لا نهائي من الحلول (مطابقة).', 'The pans are always equal: infinitely many solutions (an identity).'));
+    else if(special === 'none') html = note(B('الكفتان لا تتساويان أبداً: لا يوجد حل.', 'The pans can never be equal: no solution.'), 'warn');
+    else {
+      const l = a * x + b, r = c * x + d; out.push(S(B('تحقق: نعوّض في الطرفين', 'Check: substitute in both sides'), fx(a) + '×' + fx(x, 4) + ' + ' + fx(b) + ' = ' + fx(l, 4) + '   |   ' + fx(c) + '×' + fx(x, 4) + ' + ' + fx(d) + ' = ' + fx(r, 4) + (Math.abs(l - r) < 1e-9 ? ' ✅' : ' ❌')));
+      html = res(B('قيمة ' + vx('x'), 'Value of ' + vx('x')), fx(x, 6));
+    }
+    return html + balSvg(a, b, c, d, 0) + steps(out, B('كيف نوازن الميزان؟', 'How do we balance it?'));
+  }
+
+  /* ---------- word problems ---------- */
+  const WP = {
+    age: { ar:'🎂 مسألة أعمار', en:'🎂 Ages', f:[['wp-a', 'عمر الأب الآن', 'Father’s age now', '40'], ['wp-b', 'عمر الابن الآن', 'Son’s age now', '10'], ['wp-m', 'الأب يصبح ضعف عمر الابن بعد كم سنة؟ اجعل المضاعف', 'The father will be this many times the son’s age', '2']],
+      go(v){ const [A, Bn, m] = v; if(m === 1) return err(B('المضاعف لا يساوي 1.', 'The multiple cannot be 1.')); const x = (Bn * m - A) / (1 - m); const st = [
+        T(B('نفرض أن <b>x</b> = عدد السنين التي ستمر.', 'Let <b>x</b> = the number of years that will pass.')),
+        S(B('عمر الأب بعد x سنة', 'Father’s age after x years'), fx(A) + ' + x'), S(B('عمر الابن بعد x سنة', 'Son’s age after x years'), fx(Bn) + ' + x'),
+        S(B('نكوّن المعادلة', 'Form the equation'), fx(A) + ' + x = ' + fx(m) + '(' + fx(Bn) + ' + x)'),
+        S(B('نفك القوس', 'Expand'), fx(A) + ' + x = ' + fx(m * Bn) + ' + ' + fx(m) + 'x'), S(B('نجمع الحدود', 'Collect terms'), fx(A - m * Bn) + ' = ' + fx(m - 1) + 'x'), S(B('نقسم', 'Divide'), 'x = ' + fx(x, 4))];
+        const ans = x < 0 ? B('حدث ذلك قبل ' + fx(-x, 3) + ' سنة.', 'It happened ' + fx(-x, 3) + ' years ago.') : B('بعد ' + fx(x, 3) + ' سنة.', 'After ' + fx(x, 3) + ' years.'); st.push(T(B('✅ الجواب: ', '✅ Answer: ') + ans)); st.push(S(B('تحقق', 'Check'), fx(A + x, 3) + ' = ' + fx(m) + ' × ' + fx(Bn + x, 3))); return { ans, st, key:fx(x, 3) }; } },
+    consec: { ar:'🔢 أعداد متتالية', en:'🔢 Consecutive numbers', f:[['wp-a', 'عدد الأعداد المتتالية', 'How many consecutive numbers', '3'], ['wp-b', 'مجموعها', 'Their sum', '72'], ['wp-m', 'الفرق بين كل عدد والتالي (1 متتالية، 2 زوجية/فردية)', 'Step (1 = consecutive, 2 = even/odd)', '1']],
+      go(v){ const [n, s, k] = v; if(n < 2 || n !== Math.round(n) || n > 12) return err(B('العدد من 2 إلى 12 (صحيح).', 'Count must be a whole number from 2 to 12.')); const sum0 = k * n * (n - 1) / 2; const x = (s - sum0) / n; const terms = Array.from({ length:n }, (_, i)=> x + k * i); const exprs = Array.from({ length:n }, (_, i)=> i === 0 ? 'x' : 'x + ' + fx(k * i));
+        const st = [T(B('نفرض أن أصغر عدد = <b>x</b>.', 'Let the smallest number = <b>x</b>.')), S(B('الأعداد', 'The numbers'), exprs.join(' ,  ')), S(B('مجموعها', 'Their sum'), exprs.join(' + ') + ' = ' + fx(s)), S(B('نبسّط', 'Simplify'), fx(n) + 'x + ' + fx(sum0) + ' = ' + fx(s)), S(B('نطرح ثم نقسم', 'Subtract, then divide'), 'x = (' + fx(s) + ' − ' + fx(sum0) + ') ÷ ' + fx(n) + ' = ' + fx(x, 4))];
+        const ok = Math.abs(x - Math.round(x)) < 1e-9; const ans = ok ? B('الأعداد: ', 'The numbers: ') + terms.map(t=> fx(t)).join(' ، ') : B('لا توجد أعداد صحيحة تحقق ذلك (x = ' + fx(x, 4) + ').', 'No whole numbers satisfy this (x = ' + fx(x, 4) + ').'); st.push(T('✅ ' + ans)); return { ans, st, key:ok ? terms.join(',') : 'none' }; } },
+    coins: { ar:'🪙 نقود وأسعار', en:'🪙 Coins & prices', f:[['wp-a', 'سعر القلم', 'Price of a pen', '3'], ['wp-b', 'سعر الدفتر', 'Price of a notebook', '5'], ['wp-m', 'المجموع المدفوع', 'Total paid', '41'], ['wp-n', 'عدد القطع الكلي', 'Total number of items', '10']],
+      go(v){ const [p, q, tot, n] = v; if(p === q) return err(B('السعران مختلفان.', 'The prices must differ.')); const x = (tot - q * n) / (p - q); const st = [T(B('نفرض أن عدد الأقلام = <b>x</b>، فيكون عدد الدفاتر = ' + fx(n) + ' − x.', 'Let the number of pens = <b>x</b>, so notebooks = ' + fx(n) + ' − x.')), S(B('المعادلة', 'Equation'), fx(p) + 'x + ' + fx(q) + '(' + fx(n) + ' − x) = ' + fx(tot)), S(B('نفك', 'Expand'), fx(p) + 'x + ' + fx(q * n) + ' − ' + fx(q) + 'x = ' + fx(tot)), S(B('نبسّط', 'Simplify'), fx(p - q) + 'x = ' + fx(tot - q * n)), S(B('نقسم', 'Divide'), 'x = ' + fx(x, 4))];
+        const ok = Math.abs(x - Math.round(x)) < 1e-9 && x >= 0 && x <= n; const ans = ok ? B('أقلام: ' + fx(x) + ' ، دفاتر: ' + fx(n - x), 'Pens: ' + fx(x) + ', notebooks: ' + fx(n - x)) : B('لا يوجد حل بأعداد صحيحة منطقية.', 'No sensible whole-number solution.'); st.push(T('✅ ' + ans)); return { ans, st, key:ok ? fx(x) : 'none' }; } },
+    rect: { ar:'📐 مستطيل ومحيط', en:'📐 Rectangle perimeter', f:[['wp-a', 'المحيط', 'Perimeter', '36'], ['wp-b', 'الطول يزيد عن العرض بمقدار', 'Length exceeds width by', '4']],
+      go(v){ const [P, k] = v; const x = (P / 2 - k) / 2; const st = [T(B('نفرض أن العرض = <b>x</b> فيكون الطول = x + ' + fx(k) + '.', 'Let the width = <b>x</b>, so the length = x + ' + fx(k) + '.')), S(B('المحيط = 2 × (الطول + العرض)', 'Perimeter = 2 × (length + width)'), '2(x + ' + fx(k) + ' + x) = ' + fx(P)), S(B('نبسّط', 'Simplify'), '4x + ' + fx(2 * k) + ' = ' + fx(P)), S(B('نحل', 'Solve'), 'x = (' + fx(P) + ' − ' + fx(2 * k) + ') ÷ 4 = ' + fx(x, 4))]; const ok = x > 0; const ans = ok ? B('العرض = ' + fx(x, 3) + ' ، الطول = ' + fx(x + k, 3) + ' ، المساحة = ' + fx(x * (x + k), 4), 'Width = ' + fx(x, 3) + ', length = ' + fx(x + k, 3) + ', area = ' + fx(x * (x + k), 4)) : B('لا يوجد مستطيل بهذه الشروط.', 'No such rectangle exists.'); st.push(T('✅ ' + ans)); return { ans, st, key:fx(x, 3) }; } },
+    meet: { ar:'🚗 سرعة ومسافة', en:'🚗 Speed & distance', f:[['wp-a', 'سرعة السيارة الأولى (كم/س)', 'Speed of car 1 (km/h)', '80'], ['wp-b', 'سرعة السيارة الثانية (كم/س)', 'Speed of car 2 (km/h)', '60'], ['wp-m', 'المسافة بينهما (كم)', 'Distance between them (km)', '420']],
+      go(v){ const [s1, s2, D] = v; if(s1 + s2 <= 0) return err(B('السرعتان موجبتان.', 'Speeds must be positive.')); const t = D / (s1 + s2); const st = [T(B('تسيران نحو بعضهما، فتتقاربان بمجموع السرعتين. نفرض الزمن = <b>t</b> ساعة.', 'They drive towards each other, closing in at the sum of their speeds. Let the time = <b>t</b> hours.')), S(B('المعادلة: المسافة1 + المسافة2 = الكلية', 'Equation: distance1 + distance2 = total'), fx(s1) + 't + ' + fx(s2) + 't = ' + fx(D)), S(B('نجمع', 'Combine'), fx(s1 + s2) + 't = ' + fx(D)), S(B('نقسم', 'Divide'), 't = ' + fx(D) + ' ÷ ' + fx(s1 + s2) + ' = ' + fx(t, 4) + (B(' ساعة', ' h')))]; const ans = B('يلتقيان بعد ' + fx(t, 3) + ' ساعة (' + fx(t * 60, 2) + ' دقيقة)، والأولى قطعت ' + fx(s1 * t, 3) + ' كم.', 'They meet after ' + fx(t, 3) + ' h (' + fx(t * 60, 2) + ' min); car 1 has driven ' + fx(s1 * t, 3) + ' km.'); st.push(T('✅ ' + ans)); return { ans, st, key:fx(t, 3) }; } },
+    two: { ar:'➕ عددان: مجموع وفرق', en:'➕ Two numbers', f:[['wp-a', 'مجموع العددين', 'Sum of the numbers', '50'], ['wp-b', 'الفرق بينهما', 'Their difference', '12']],
+      go(v){ const [s, dif] = v; const x = (s - dif) / 2; const st = [T(B('نفرض أن العدد الأصغر = <b>x</b> فيكون الأكبر = x + ' + fx(dif) + '.', 'Let the smaller number = <b>x</b>, so the larger = x + ' + fx(dif) + '.')), S(B('المعادلة', 'Equation'), 'x + (x + ' + fx(dif) + ') = ' + fx(s)), S(B('نبسّط', 'Simplify'), '2x = ' + fx(s - dif)), S(B('نقسم', 'Divide'), 'x = ' + fx(x, 4))]; const ans = B('الأصغر ' + fx(x, 4) + ' والأكبر ' + fx(x + dif, 4), 'Smaller ' + fx(x, 4) + ', larger ' + fx(x + dif, 4)); st.push(T('✅ ' + ans)); return { ans, st, key:fx(x, 4) }; } }
+  };
+  function wpFields(k){ const w = WP[k]; return `<div class="row">` + w.f.map(f=> fld(f[0], f[1], f[2], f[3])).join('') + `</div>`; }
+  function wpCalc(){ const k = val('wp-k'); const w = WP[k]; const v = nums(...w.f.map(f=> f[0])); if(!allOk(v)) return err(B('أدخل أرقاماً في كل الحقول.', 'Enter numbers in every field.')); const r = w.go(v); if(typeof r === 'string') return r; return `<div class="mt-wpans">${r.ans}</div>` + steps(r.st, B('حل خطوة بخطوة', 'Step-by-step solution')); }
+  /* wp field ids per problem are the same (wp-a,b,m,n); only rebuild on change */
+  function wpBuild(){ const k = val('wp-k'); $('mt-wp-f').innerHTML = wpFields(k); const go = ()=> run('fn2-wp', 'mt-wp-out', wpCalc); onEnter(WP[k].f.map(f=> f[0]), go); go(); }
+
+  reg('fun', 'معادلات ممتعة', 'Fun equations', '⚖️', {
+    html: ()=> `<p class="hint">${b('تعلّم المعادلات بالميزان: ما نفعله بكفة نفعله بالأخرى. ثم حوّل مسائل الحياة (أعمار، نقود، سرعة…) إلى معادلة وحلّها خطوة بخطوة.', 'Learn equations with a balance scale: what you do to one pan you do to the other. Then turn real problems (ages, money, speed…) into equations and solve them step by step.')}</p>
+      ${chips('fn2-sub', [['bal', '⚖️ ميزان المعادلات', '⚖️ Balance scale'], ['wp', '📖 مسائل كلامية', '📖 Word problems']], FN2.sub)}
+      <div class="mt-sub" data-s="bal"><p class="hint">${b('اكتب معادلة بالشكل: a·س + b = c·س + d', 'Write an equation like: a·x + b = c·x + d')}</p><div class="row">${fld('bl-a', 'a (معامل س يسار)', 'a (x on the left)', '3')}${fld('bl-b', 'b (ثابت يسار)', 'b (constant, left)', '5')}${fld('bl-c', 'c (معامل س يمين)', 'c (x on the right)', '1')}${fld('bl-d', 'd (ثابت يمين)', 'd (constant, right)', '17')}</div><div class="fz-btns">${btn('bl-go', 'وازن الميزان', 'Balance it')}</div><div id="mt-bl-out"></div></div>
+      <div class="mt-sub" data-s="wp" style="display:none">${sel('wp-k', 'نوع المسألة', 'Problem type', Object.keys(WP).map(k=> [k, WP[k].ar, WP[k].en]), 'age')}<div id="mt-wp-f"></div><div id="mt-wp-out"></div></div>`,
+    init(){
+      const show = k=>{ FN2.sub = k; document.querySelectorAll('#mt-fn2-sub .img-chip').forEach(c=> c.classList.toggle('active', c.dataset.k === k)); document.querySelectorAll('#sec-fun .mt-sub').forEach(d=> d.style.display = d.dataset.s === k ? '' : 'none'); if(k === 'wp' && !$('mt-wp-f').innerHTML) wpBuild(); };
+      $('mt-fn2-sub').addEventListener('click', e=>{ const c = e.target.closest('.img-chip'); if(c) show(c.dataset.k); });
+      const g = ()=> run('fn2-bal', 'mt-bl-out', balCalc); $('mt-bl-go').addEventListener('click', g); onEnter(['bl-a', 'bl-b', 'bl-c', 'bl-d'], g);
+      $('mt-wp-k').addEventListener('change', wpBuild);
+    },
+    open(){ if(!LAST['fn2-bal']) $('mt-bl-go').click(); }, relang(){}, theme(){}
+  });
+
   /* ======================= 2) ALGEBRA ======================= */
   const AG = { sub:'expand' };
   /* multivariate polynomials: Map("x:2,y:1" -> coefficient) */
@@ -22472,6 +22566,164 @@ if(typeof module !== 'undefined') module.exports = M;
     theme(){ coordDraw(); circleDraw(); }
   });
 
+  /* ======================= TRIANGLE TYPES ======================= */
+  const TY = { sub:'play' };
+  const near2 = (x, y)=> Math.abs(x - y) <= 1e-7 * Math.max(1, Math.abs(x), Math.abs(y));
+  /* build a full triangle {a,b,c,A,B,C} from sides */
+  function triFromSides(a, b, c){
+    if(!(a > 0 && b > 0 && c > 0) || a + b <= c * (1 + 1e-12) || a + c <= b * (1 + 1e-12) || b + c <= a * (1 + 1e-12)) return null;
+    const cl = x=> Math.max(-1, Math.min(1, x)); const A = dg(Math.acos(cl((b * b + c * c - a * a) / (2 * b * c)))), Bq = dg(Math.acos(cl((a * a + c * c - b * b) / (2 * a * c))));
+    return { a, b, c, A, B:Bq, C:180 - A - Bq };
+  }
+  const triFromSAS = (b, c, A)=> triFromSides(Math.sqrt(b * b + c * c - 2 * b * c * Math.cos(rad(A))), b, c);
+  function triFromAngles(A, Bq, C){ const k = 10 / Math.sin(rad(C)); return { a:k * Math.sin(rad(A)), b:k * Math.sin(rad(Bq)), c:10, A, B:Bq, C }; }
+  /* classify */
+  function classifyTri(t){
+    const eqAB = near2(t.a, t.b), eqBC = near2(t.b, t.c), eqAC = near2(t.a, t.c);
+    const bySide = eqAB && eqBC ? 'equilateral' : (eqAB || eqBC || eqAC) ? 'isosceles' : 'scalene';
+    const sq = [t.a * t.a, t.b * t.b, t.c * t.c].sort((x, y)=> x - y); const d = sq[0] + sq[1] - sq[2];
+    const byAngle = Math.abs(d) <= 1e-7 * Math.max(1, sq[2]) ? 'right' : d > 0 ? 'acute' : 'obtuse';
+    let special = ''; const ang = [t.A, t.B, t.C].sort((x, y)=> x - y);
+    if(byAngle === 'right' && bySide === 'isosceles') special = 'isoright'; else if(byAngle === 'right' && Math.abs(ang[0] - 30) < 1e-4 && Math.abs(ang[1] - 60) < 1e-4) special = '306090';
+    return { bySide, byAngle, special, sq, d };
+  }
+  const SIDE_N = { equilateral:['متساوي الأضلاع', 'Equilateral'], isosceles:['متساوي الساقين', 'Isosceles'], scalene:['مختلف الأضلاع', 'Scalene'] };
+  const ANG_N = { acute:['حادّ الزوايا', 'Acute'], right:['قائم الزاوية', 'Right'], obtuse:['منفرج الزاوية', 'Obtuse'] };
+  const SPEC_N = { isoright:['قائم الزاوية ومتساوي الساقين (45°-45°-90°)', 'Isosceles right triangle (45°-45°-90°)'], '306090':['مثلث 30°-60°-90°', '30°-60°-90° triangle'] };
+  const TCOL = { equilateral:'#3c8a5a', isosceles:'#2f7fb0', scalene:'#9b59b6', acute:'#d08a2e', right:'#c0504d', obtuse:'#7a6a55' };
+  /* nice drawing with tick marks, angle marks and labels */
+  function triSvgX(t, o){
+    o = o || {}; const W = o.w || 440, H = o.h || 270, pad = 38; const cs = classifyTri(t);
+    const Ax = 0, Ay = 0, Bx = t.c, By = 0, Cx = t.b * Math.cos(rad(t.A)), Cy = t.b * Math.sin(rad(t.A));
+    const minx = Math.min(Ax, Bx, Cx), maxx = Math.max(Ax, Bx, Cx), maxy = Math.max(Cy, 1e-6), sc = Math.min((W - 2 * pad) / (maxx - minx || 1), (H - 2 * pad) / maxy);
+    const ox = pad + ((W - 2 * pad) - (maxx - minx) * sc) / 2 - minx * sc, oy = H - pad - ((H - 2 * pad) - maxy * sc) / 2;
+    const P1 = [ox + Ax * sc, oy - Ay * sc], P2 = [ox + Bx * sc, oy - By * sc], P3 = [ox + Cx * sc, oy - Cy * sc]; const V = [P1, P2, P3], ang = [t.A, t.B, t.C], nm = ['A', 'B', 'C'];
+    const mid = (p, q)=> [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; const cen = [(P1[0] + P2[0] + P3[0]) / 3, (P1[1] + P2[1] + P3[1]) / 3];
+    const away = (m, k)=>{ const dx = m[0] - cen[0], dy = m[1] - cen[1], l = Math.hypot(dx, dy) || 1; return [m[0] + dx / l * k, m[1] + dy / l * k]; };
+    const col = o.col || TCOL[cs.byAngle === 'right' ? 'right' : cs.bySide]; let g = '';
+    g += `<polygon points="${P1} ${P2} ${P3}" style="fill:${col};fill-opacity:.2;stroke:${col}" stroke-width="3.5" stroke-linejoin="round"/>`;
+    /* tick marks on equal sides */
+    const sides = [[P2, P3, t.a], [P1, P3, t.b], [P1, P2, t.c]]; const tick = (p, q, n)=>{ const m = mid(p, q), dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, nx = -uy, ny = ux; let s = ''; for(let i = 0; i < n; i++){ const off = (i - (n - 1) / 2) * 7; s += `<line x1="${m[0] + ux * off - nx * 7}" y1="${m[1] + uy * off - ny * 7}" x2="${m[0] + ux * off + nx * 7}" y2="${m[1] + uy * off + ny * 7}" style="stroke:var(--bone)" stroke-width="2.5"/>`; } return s; };
+    if(o.marks !== false){
+      if(cs.bySide === 'equilateral') sides.forEach(s=> g += tick(s[0], s[1], 1)); else if(cs.bySide === 'isosceles'){ const e = near2(t.a, t.b) ? [0, 1] : near2(t.b, t.c) ? [1, 2] : [0, 2]; e.forEach(i=> g += tick(sides[i][0], sides[i][1], 1)); }
+      V.forEach((p, i)=>{ const q1 = V[(i + 1) % 3], q2 = V[(i + 2) % 3]; const u1 = [q1[0] - p[0], q1[1] - p[1]], u2 = [q2[0] - p[0], q2[1] - p[1]], l1 = Math.hypot(...u1), l2 = Math.hypot(...u2); const e1 = [u1[0] / l1, u1[1] / l1], e2 = [u2[0] / l2, u2[1] / l2];
+        if(Math.abs(ang[i] - 90) < 1e-4){ const s = 15; g += `<polyline points="${p[0] + e1[0] * s},${p[1] + e1[1] * s} ${p[0] + (e1[0] + e2[0]) * s},${p[1] + (e1[1] + e2[1]) * s} ${p[0] + e2[0] * s},${p[1] + e2[1] * s}" fill="none" style="stroke:var(--bone)" stroke-width="2.5"/>`; }
+        else { const r = Math.min(26, l1 * 0.3, l2 * 0.3); const a1 = Math.atan2(u1[1], u1[0]), a2 = Math.atan2(u2[1], u2[0]); let da = a2 - a1; while(da > Math.PI) da -= 2 * Math.PI; while(da < -Math.PI) da += 2 * Math.PI; const x1 = p[0] + r * Math.cos(a1), y1 = p[1] + r * Math.sin(a1), x2 = p[0] + r * Math.cos(a2), y2 = p[1] + r * Math.sin(a2); g += `<path d="M${x1} ${y1} A${r} ${r} 0 0 ${da > 0 ? 1 : 0} ${x2} ${y2}" fill="none" style="stroke:var(--brass)" stroke-width="2.5"/>`; } });
+    }
+    const lab = (p, tx, k, sz, bold)=>{ const q = away(p, k); return `<text x="${q[0]}" y="${q[1]}" text-anchor="middle" dominant-baseline="middle" font-size="${sz}" font-weight="${bold ? 700 : 500}" style="fill:var(--bone)" font-family="monospace">${esc(tx)}</text>`; };
+    V.forEach((p, i)=> g += lab(p, nm[i] + (o.angles === false ? '' : ' ' + fx(ang[i], 1) + '°'), 24, 14, true));
+    if(o.lens !== false){ g += lab(mid(P2, P3), fx(t.a, 2), 17, 13); g += lab(mid(P1, P3), fx(t.b, 2), 17, 13); g += lab(mid(P1, P2), fx(t.c, 2), 17, 13); }
+    return `<svg viewBox="0 0 ${W} ${H}" class="mt-nl" role="img" aria-label="triangle">${g}</svg>`;
+  }
+  const typeBadges = cs=> `<div class="mt-badges"><span class="mt-bd" style="background:${TCOL[cs.bySide]}">${esc(B(SIDE_N[cs.bySide][0], SIDE_N[cs.bySide][1]))}</span><span class="mt-bd" style="background:${TCOL[cs.byAngle]}">${esc(B(ANG_N[cs.byAngle][0], ANG_N[cs.byAngle][1]))}</span>${cs.special ? `<span class="mt-bd" style="background:#555">${esc(B(SPEC_N[cs.special][0], SPEC_N[cs.special][1]))}</span>` : ''}</div>`;
+  function triReport(t, why){
+    const cs = classifyTri(t); const s = (t.a + t.b + t.c) / 2, K = Math.sqrt(Math.max(0, s * (s - t.a) * (s - t.b) * (s - t.c))); const out = [];
+    out.push(S(B('نقارن الأضلاع', 'Compare the sides'), 'a = ' + fx(t.a, 4) + '   b = ' + fx(t.b, 4) + '   c = ' + fx(t.c, 4)));
+    out.push(T(B('التصنيف حسب <b>الأضلاع</b>: ', 'By <b>sides</b>: ') + (cs.bySide === 'equilateral' ? B('الأضلاع الثلاثة متساوية ← <b>متساوي الأضلاع</b> (وزواياه كلها 60°).', 'all three sides are equal → <b>equilateral</b> (all angles are 60°).') : cs.bySide === 'isosceles' ? B('ضلعان متساويان ← <b>متساوي الساقين</b> (والزاويتان المقابلتان لهما متساويتان).', 'two sides are equal → <b>isosceles</b> (the angles opposite them are equal).') : B('كل الأضلاع مختلفة ← <b>مختلف الأضلاع</b> (وكل زواياه مختلفة).', 'all sides differ → <b>scalene</b> (all angles differ).'))));
+    out.push(S(B('الزوايا', 'Angles'), 'A = ' + fx(t.A, 3) + '°   B = ' + fx(t.B, 3) + '°   C = ' + fx(t.C, 3) + '°   (Σ = ' + fx(t.A + t.B + t.C, 2) + '°)'));
+    const [x, y, z] = cs.sq.map(v=> fx(v, 4)); out.push(S(B('اختبار فيثاغورس على أطول ضلع', 'Pythagoras test on the longest side'), 'a² + b² (' + B('الأصغران', 'the two smaller') + ') = ' + x + ' + ' + y + ' = ' + fx(cs.sq[0] + cs.sq[1], 4) + '   ' + B('مقابل', 'vs') + '   c² = ' + z));
+    out.push(T(B('التصنيف حسب <b>الزوايا</b>: ', 'By <b>angles</b>: ') + (cs.byAngle === 'right' ? B('المجموع = مربع الأطول ← <b>قائم الزاوية</b> (إحدى زواياه 90°).', 'the sum equals the square of the longest side → <b>right</b> (one angle is 90°).') : cs.byAngle === 'acute' ? B('المجموع أكبر من مربع الأطول ← <b>حادّ الزوايا</b> (كل زواياه أقل من 90°).', 'the sum is greater than the square of the longest side → <b>acute</b> (every angle is under 90°).') : B('المجموع أصغر من مربع الأطول ← <b>منفرج الزاوية</b> (إحدى زواياه أكبر من 90°).', 'the sum is less than the square of the longest side → <b>obtuse</b> (one angle is over 90°).'))));
+    if(cs.special) out.push(T('⭐ ' + esc(B(SPEC_N[cs.special][0], SPEC_N[cs.special][1])) + (cs.special === 'isoright' ? B(' — النسبة بين الأضلاع 1 : 1 : √2', ' — the sides are in the ratio 1 : 1 : √2') : B(' — النسبة بين الأضلاع 1 : √3 : 2', ' — the sides are in the ratio 1 : √3 : 2'))));
+    const ints = [t.a, t.b, t.c].every(v=> Math.abs(v - Math.round(v)) < 1e-9); if(cs.byAngle === 'right' && ints) out.push(T(B('📐 ثلاثية فيثاغورسية: ', '📐 Pythagorean triple: ') + [t.a, t.b, t.c].map(Math.round).sort((p, q)=> p - q).join(' - ')));
+    out.push(S(B('المساحة (هيرون) والمحيط', 'Area (Heron) and perimeter'), 'A = ' + fx(K, 5) + '   P = ' + fx(2 * s, 5)));
+    return typeBadges(cs) + `<div class="mt-nlw">${triSvgX(t)}</div>` + grid([res(B('المساحة', 'Area'), fx(K, 5)), res(B('المحيط', 'Perimeter'), fx(2 * s, 5))]) + steps(out, B('كيف عرفنا؟', 'How do we know?'));
+  }
+  /* ---------- play (sliders) ---------- */
+  function playCalc(){
+    const b2 = numv('tp-b'), c2 = numv('tp-c'), A = numv('tp-A'); $('mt-tp-b-v').textContent = b2; $('mt-tp-c-v').textContent = c2; $('mt-tp-A-v').textContent = A + '°';
+    const t = triFromSAS(b2, c2, A); if(!t) return err(B('هذه القيم لا تكوّن مثلثاً.', 'These values do not form a triangle.')); return triReport(t);
+  }
+  /* ---------- classifier ---------- */
+  function clsCalc(){
+    const m = val('tk-m'); let t;
+    if(m === 'sides'){ const [a, b2, c2] = nums('tk-a', 'tk-b', 'tk-c'); if(!allOk([a, b2, c2]) || a <= 0 || b2 <= 0 || c2 <= 0) return err(B('أدخل ثلاثة أضلاع موجبة.', 'Enter three positive sides.')); t = triFromSides(a, b2, c2); if(!t) return err(B('لا يوجد مثلث: مجموع أي ضلعين يجب أن يكون أكبر من الثالث (متباينة المثلث).', 'No triangle: the sum of any two sides must exceed the third (the triangle inequality).') + `<div class="mt-st">${esc(fx(a))} + ${esc(fx(b2))} ${a + b2 > c2 ? '>' : '≤'} ${esc(fx(c2))} ; ${esc(fx(a))} + ${esc(fx(c2))} ${a + c2 > b2 ? '>' : '≤'} ${esc(fx(b2))} ; ${esc(fx(b2))} + ${esc(fx(c2))} ${b2 + c2 > a ? '>' : '≤'} ${esc(fx(a))}</div>`); }
+    else if(m === 'angles'){ let [A, Bq, C] = nums('tk-A', 'tk-B', 'tk-C'); if(!isFinite(C) && isFinite(A) && isFinite(Bq)) C = 180 - A - Bq; if(!allOk([A, Bq, C]) || A <= 0 || Bq <= 0 || C <= 0) return err(B('أدخل زاويتين موجبتين على الأقل مجموعهما أقل من 180°.', 'Enter at least two positive angles that sum to less than 180°.')); if(Math.abs(A + Bq + C - 180) > 1e-6) return err(B('مجموع زوايا المثلث يجب أن يساوي 180° (مجموعك ' + fx(A + Bq + C, 3) + '°).', 'The angles of a triangle must sum to 180° (yours sum to ' + fx(A + Bq + C, 3) + '°).')); t = triFromAngles(A, Bq, C); }
+    else { const [b2, c2, A] = nums('tk-sb', 'tk-sc', 'tk-sA'); if(!allOk([b2, c2, A]) || b2 <= 0 || c2 <= 0 || A <= 0 || A >= 180) return err(B('أدخل ضلعين وزاوية بينهما (0° – 180°).', 'Enter two sides and the angle between them (0°–180°).')); t = triFromSAS(b2, c2, A); if(!t) return err(B('لا يكوّن مثلثاً.', 'Not a triangle.')); }
+    return triReport(t);
+  }
+  /* ---------- gallery ---------- */
+  const GAL = [
+    { id:'equilateral', ar:'متساوي الأضلاع', en:'Equilateral', t:triFromSides(6, 6, 6), ex:['sides', 6, 6, 6], pa:['الأضلاع الثلاثة متساوية.', 'الزوايا الثلاث كلها 60°.', 'له 3 محاور تماثل.', 'المساحة = (√3/4)·a²  ،  الارتفاع = (√3/2)·a', 'المتوسطات والارتفاعات والمنصّفات تنطبق على بعضها.'], pe:['All three sides are equal.', 'All three angles are 60°.', 'It has 3 lines of symmetry.', 'Area = (√3/4)·a²,  height = (√3/2)·a', 'Medians, altitudes and bisectors coincide.'] },
+    { id:'isosceles', ar:'متساوي الساقين', en:'Isosceles', t:triFromSides(5, 5, 8), ex:['sides', 5, 5, 8], pa:['ضلعان (الساقان) متساويان.', 'زاويتا القاعدة متساويتان.', 'الارتفاع على القاعدة ينصّفها وينصّف زاوية الرأس.', 'الارتفاع h = √(a² − (b/2)²)  ،  المساحة = ½·b·h'], pe:['Two sides (the legs) are equal.', 'The base angles are equal.', 'The altitude to the base bisects the base and the apex angle.', 'Height h = √(a² − (b/2)²),  area = ½·b·h'] },
+    { id:'scalene', ar:'مختلف الأضلاع', en:'Scalene', t:triFromSides(6, 7, 9), ex:['sides', 6, 7, 9], pa:['كل الأضلاع مختلفة وكل الزوايا مختلفة.', 'الضلع الأكبر يقابل الزاوية الأكبر.', 'لا يوجد له محور تماثل.', 'المساحة بقانون هيرون أو ½·a·b·sin C'], pe:['All sides and all angles are different.', 'The longest side is opposite the largest angle.', 'It has no line of symmetry.', 'Area by Heron’s formula or ½·a·b·sin C'] },
+    { id:'acute', ar:'حادّ الزوايا', en:'Acute', t:triFromSides(6, 7, 8), ex:['sides', 6, 7, 8], pa:['كل زواياه أقل من 90°.', 'a² + b² > c² حيث c أطول ضلع.', 'مركز الدائرة المارة برؤوسه داخل المثلث.'], pe:['Every angle is less than 90°.', 'a² + b² > c² where c is the longest side.', 'The circumcentre lies inside the triangle.'] },
+    { id:'right', ar:'قائم الزاوية', en:'Right', t:triFromSides(3, 4, 5), ex:['sides', 3, 4, 5], pa:['إحدى زواياه 90° (يُرمز لها بمربع صغير).', 'فيثاغورس: a² + b² = c² (الوتر c هو الأطول).', 'المساحة = ½·a·b  ،  مركز الدائرة المحيطة منتصف الوتر.', 'sin = المقابل/الوتر ، cos = المجاور/الوتر ، tan = المقابل/المجاور', 'ثلاثيات شهيرة: 3-4-5 ، 5-12-13 ، 8-15-17 ، 7-24-25'], pe:['One angle is 90° (marked with a small square).', 'Pythagoras: a² + b² = c² (the hypotenuse c is the longest side).', 'Area = ½·a·b; the circumcentre is the midpoint of the hypotenuse.', 'sin = opposite/hypotenuse, cos = adjacent/hypotenuse, tan = opposite/adjacent', 'Famous triples: 3-4-5, 5-12-13, 8-15-17, 7-24-25'] },
+    { id:'obtuse', ar:'منفرج الزاوية', en:'Obtuse', t:triFromSides(4, 5, 8), ex:['sides', 4, 5, 8], pa:['إحدى زواياه أكبر من 90° والاثنتان الأخريان حادّتان.', 'a² + b² < c² حيث c أطول ضلع.', 'مركز الدائرة المحيطة خارج المثلث.', 'لا يمكن أن يحوي أكثر من زاوية منفرجة واحدة.'], pe:['One angle is greater than 90° and the other two are acute.', 'a² + b² < c² where c is the longest side.', 'The circumcentre lies outside the triangle.', 'A triangle cannot have more than one obtuse angle.'] },
+    { id:'isoright', ar:'قائم متساوي الساقين (45°-45°-90°)', en:'Isosceles right (45°-45°-90°)', t:triFromAngles(45, 45, 90), ex:['angles', 45, 45, 90], pa:['نصف مربع مقطوع بقطره.', 'النسبة بين الأضلاع 1 : 1 : √2.', 'الوتر = الضلع × √2.'], pe:['Half of a square cut along its diagonal.', 'Sides are in the ratio 1 : 1 : √2.', 'Hypotenuse = leg × √2.'] },
+    { id:'306090', ar:'مثلث 30°-60°-90°', en:'30°-60°-90° triangle', t:triFromAngles(30, 60, 90), ex:['angles', 30, 60, 90], pa:['نصف مثلث متساوي الأضلاع مقطوع بارتفاعه.', 'النسبة بين الأضلاع 1 : √3 : 2.', 'الضلع المقابل لـ 30° = نصف الوتر.'], pe:['Half of an equilateral triangle cut along its altitude.', 'Sides are in the ratio 1 : √3 : 2.', 'The side opposite 30° is half the hypotenuse.'] }
+  ];
+  function galHtml(){
+    return `<div class="mt-gal">${GAL.map((g, i)=> `<div class="mt-gc"><h4>${esc(B(g.ar, g.en))}</h4><div class="mt-nlw">${triSvgX(g.t, { w:300, h:190, lens:false, angles:false })}</div><ul>${(lang() === 'en' ? g.pe : g.pa).map(x=> `<li>${esc(x)}</li>`).join('')}</ul><button type="button" class="btn secondary mt-gtry" data-i="${i}">${B('جرّبه في المصنّف', 'Try it in the classifier')}</button></div>`).join('')}</div>` + `<div class="fz-steps mt-steps"><div class="mt-sh">${B('ملخّص سريع', 'Quick summary')}</div>${T(B('<b>حسب الأضلاع:</b> متساوي الأضلاع (3 متساوية) ، متساوي الساقين (2 متساويان) ، مختلف الأضلاع (لا شيء متساوٍ).', '<b>By sides:</b> equilateral (3 equal), isosceles (2 equal), scalene (none equal).'))}${T(B('<b>حسب الزوايا:</b> حادّ (كلها < 90°) ، قائم (زاوية = 90°) ، منفرج (زاوية > 90°).', '<b>By angles:</b> acute (all < 90°), right (one = 90°), obtuse (one > 90°).'))}${T(B('يمكن الجمع بين التصنيفين، مثل: قائم الزاوية ومتساوي الساقين، أو منفرج ومتساوي الساقين. أما متساوي الأضلاع فهو دائماً حادّ الزوايا.', 'The two classifications combine, e.g. right isosceles or obtuse isosceles. An equilateral triangle is always acute.'))}</div>`;
+  }
+  /* ---------- centres & special lines ---------- */
+  function cenCalc(){
+    const [a, b2, c2] = nums('tn-a', 'tn-b', 'tn-c'); const t = allOk([a, b2, c2]) ? triFromSides(a, b2, c2) : null; if(!t) return err(B('أدخل ثلاثة أضلاع تكوّن مثلثاً.', 'Enter three sides that form a triangle.'));
+    const s = (a + b2 + c2) / 2, K = Math.sqrt(s * (s - a) * (s - b2) * (s - c2)); const Ap = [0, 0], Bp = [c2, 0], Cp = [b2 * Math.cos(rad(t.A)), b2 * Math.sin(rad(t.A))];
+    const G = [(Ap[0] + Bp[0] + Cp[0]) / 3, (Ap[1] + Bp[1] + Cp[1]) / 3], I = [(a * Ap[0] + b2 * Bp[0] + c2 * Cp[0]) / (2 * s), (a * Ap[1] + b2 * Bp[1] + c2 * Cp[1]) / (2 * s)];
+    const Dd = 2 * (Ap[0] * (Bp[1] - Cp[1]) + Bp[0] * (Cp[1] - Ap[1]) + Cp[0] * (Ap[1] - Bp[1])); const sq = p=> p[0] * p[0] + p[1] * p[1]; const O = [(sq(Ap) * (Bp[1] - Cp[1]) + sq(Bp) * (Cp[1] - Ap[1]) + sq(Cp) * (Ap[1] - Bp[1])) / Dd, (sq(Ap) * (Cp[0] - Bp[0]) + sq(Bp) * (Ap[0] - Cp[0]) + sq(Cp) * (Bp[0] - Ap[0])) / Dd]; const H = [Ap[0] + Bp[0] + Cp[0] - 2 * O[0], Ap[1] + Bp[1] + Cp[1] - 2 * O[1]];
+    const R = a * b2 * c2 / (4 * K), r = K / s; const ma = 0.5 * Math.sqrt(2 * b2 * b2 + 2 * c2 * c2 - a * a), mb = 0.5 * Math.sqrt(2 * a * a + 2 * c2 * c2 - b2 * b2), mc = 0.5 * Math.sqrt(2 * a * a + 2 * b2 * b2 - c2 * c2);
+    const out = [S(B('نصف المحيط s', 'Semi-perimeter s'), 's = (a+b+c)/2 = ' + fx(s, 5)), S(B('المساحة (هيرون)', 'Area (Heron)'), 'K = √(s(s−a)(s−b)(s−c)) = ' + fx(K, 6)), S(B('الارتفاعات h = 2K / الضلع', 'Altitudes h = 2K / side'), 'hₐ = ' + fx(2 * K / a, 5) + '   h_b = ' + fx(2 * K / b2, 5) + '   h_c = ' + fx(2 * K / c2, 5)), S(B('المتوسطات m = ½√(2b²+2c²−a²)', 'Medians m = ½√(2b²+2c²−a²)'), 'mₐ = ' + fx(ma, 5) + '   m_b = ' + fx(mb, 5) + '   m_c = ' + fx(mc, 5)), S(B('المنصّفات t = √(bc((b+c)²−a²)) / (b+c)', 'Angle bisectors t = √(bc((b+c)²−a²)) / (b+c)'), 'tₐ = ' + fx(Math.sqrt(b2 * c2 * ((b2 + c2) ** 2 - a * a)) / (b2 + c2), 5) + '   t_b = ' + fx(Math.sqrt(a * c2 * ((a + c2) ** 2 - b2 * b2)) / (a + c2), 5) + '   t_c = ' + fx(Math.sqrt(a * b2 * ((a + b2) ** 2 - c2 * c2)) / (a + b2), 5)), S(B('نصف قطر الدائرة الداخلية r = K/s', 'Inradius r = K/s'), fx(r, 6)), S(B('نصف قطر الدائرة المحيطة R = abc/4K', 'Circumradius R = abc/4K'), fx(R, 6)), S(B('علاقة أويلر: d² = R² − 2Rr', 'Euler: d² = R² − 2Rr'), 'd = ' + fx(Math.sqrt(Math.max(0, R * R - 2 * R * r)), 5) + ' (' + B('المسافة بين المركزين', 'distance between the two centres') + ')')];
+    const names = [B('مركز الثقل G (تلاقي المتوسطات)', 'Centroid G (medians meet)'), B('مركز الدائرة الداخلية I (تلاقي المنصّفات)', 'Incentre I (bisectors meet)'), B('مركز الدائرة المحيطة O (تلاقي الأعمدة المنصّفة)', 'Circumcentre O (perpendicular bisectors meet)'), B('ملتقى الارتفاعات H', 'Orthocentre H (altitudes meet)')];
+    [G, I, O, H].forEach((p, i)=> out.push(S(names[i], '(' + fx(p[0], 4) + ' , ' + fx(p[1], 4) + ')')));
+    out.push(T(B('A عند (0، 0) و B عند (' + fx(c2, 3) + '، 0). النقاط G و O و H تقع على استقامة واحدة (مستقيم أويلر).', 'A is at (0, 0) and B at (' + fx(c2, 3) + ', 0). G, O and H lie on one line (the Euler line).')));
+    const svg = cenSvg(t, { G, I, O, H, R, r, Ap, Bp, Cp, show:{ inc:$('mt-tn-i').checked, cir:$('mt-tn-o').checked } });
+    return `<div class="mt-nlw">${svg}</div><div class="mt-leg"><span><i style="background:#d08a2e"></i>G ${B('مركز الثقل', 'centroid')}</span><span><i style="background:#2f7fb0"></i>I ${B('الدائرة الداخلية', 'incircle')}</span><span><i style="background:#3c8a5a"></i>O ${B('الدائرة المحيطة', 'circumcircle')}</span><span><i style="background:#c0504d"></i>H ${B('ملتقى الارتفاعات', 'orthocentre')}</span></div>` + grid([res('r', fx(r, 5)), res('R', fx(R, 5)), res(B('المساحة', 'Area'), fx(K, 5), '', false)]) + steps(out, B('خطوات الحساب', 'Calculation steps'));
+  }
+  function cenSvg(t, o){
+    const W = 520, H = 340, pad = 34; const pts = [o.Ap, o.Bp, o.Cp]; let xs = pts.map(p=> p[0]), ys = pts.map(p=> p[1]);
+    if(o.show.cir){ xs.push(o.O[0] - o.R, o.O[0] + o.R); ys.push(o.O[1] - o.R, o.O[1] + o.R); } if(o.show.inc){ xs.push(o.I[0] - o.r, o.I[0] + o.r); ys.push(o.I[1] - o.r, o.I[1] + o.r); }
+    const mnx = Math.min(...xs), mxx = Math.max(...xs), mny = Math.min(...ys), mxy = Math.max(...ys); const sc = Math.min((W - 2 * pad) / (mxx - mnx || 1), (H - 2 * pad) / (mxy - mny || 1)); const ox = pad + ((W - 2 * pad) - (mxx - mnx) * sc) / 2 - mnx * sc, oy = H - pad - ((H - 2 * pad) - (mxy - mny) * sc) / 2 + mny * sc;
+    const X = x=> ox + x * sc, Y = y=> oy - y * sc; let g = `<polygon points="${pts.map(p=> X(p[0]) + ',' + Y(p[1])).join(' ')}" style="fill:rgba(184,134,59,.14);stroke:var(--brass)" stroke-width="3" stroke-linejoin="round"/>`;
+    if(o.show.cir) g += `<circle cx="${X(o.O[0])}" cy="${Y(o.O[1])}" r="${o.R * sc}" fill="none" stroke="#3c8a5a" stroke-width="2" stroke-dasharray="7 5"/>`; if(o.show.inc) g += `<circle cx="${X(o.I[0])}" cy="${Y(o.I[1])}" r="${o.r * sc}" fill="rgba(47,127,176,.15)" stroke="#2f7fb0" stroke-width="2"/>`;
+    const dot = (p, c, tx)=> `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="6" fill="${c}" style="stroke:var(--bg)" stroke-width="2"/><text x="${X(p[0]) + 9}" y="${Y(p[1]) - 9}" font-size="15" font-weight="700" style="fill:var(--bone)" font-family="monospace">${tx}</text>`;
+    g += dot(o.G, '#d08a2e', 'G') + dot(o.I, '#2f7fb0', 'I') + dot(o.O, '#3c8a5a', 'O') + dot(o.H, '#c0504d', 'H');
+    ['A', 'B', 'C'].forEach((n, i)=>{ const p = pts[i]; g += `<text x="${X(p[0]) + (i === 0 ? -16 : i === 1 ? 6 : -4)}" y="${Y(p[1]) + (i === 2 ? -10 : 18)}" font-size="16" font-weight="700" style="fill:var(--bone)" font-family="monospace">${n}</text>`; });
+    return `<svg viewBox="0 0 ${W} ${H}" class="mt-nl mt-nlbig" role="img" aria-label="centres">${g}</svg>`;
+  }
+  /* ---------- congruence & similarity ---------- */
+  function cmpCalc(){
+    const A1 = nums('tg-a1', 'tg-b1', 'tg-c1'), A2 = nums('tg-a2', 'tg-b2', 'tg-c2'); const t1 = allOk(A1) ? triFromSides(...A1) : null, t2 = allOk(A2) ? triFromSides(...A2) : null; if(!t1 || !t2) return err(B('أدخل أضلاع مثلثين صحيحين (كل مثلث يحقق متباينة المثلث).', 'Enter the sides of two valid triangles (each must satisfy the triangle inequality).'));
+    const s1 = A1.slice().sort((x, y)=> x - y), s2 = A2.slice().sort((x, y)=> x - y); const ks = s1.map((v, i)=> s2[i] / v); const congruent = s1.every((v, i)=> near2(v, s2[i])), similar = ks.every(k=> near2(k, ks[0])); const k = ks[0];
+    const out = [S(B('نرتّب أضلاع كل مثلث تصاعدياً', 'Sort each triangle’s sides in ascending order'), '△₁: ' + s1.map(v=> fx(v, 4)).join(' , ') + '    △₂: ' + s2.map(v=> fx(v, 4)).join(' , ')), S(B('نسب الأضلاع المتناظرة', 'Ratios of corresponding sides'), ks.map(v=> fx(v, 5)).join('  ,  '))];
+    let verdict, why; if(congruent){ verdict = B('متطابقان ✓', 'Congruent ✓'); why = B('الأضلاع الثلاثة متساوية ← متطابقان بحالة (ض ض ض / SSS).', 'All three pairs of sides are equal → congruent by SSS.'); } else if(similar){ verdict = B('متشابهان ✓', 'Similar ✓'); why = B('نسب الأضلاع المتناظرة متساوية = ' + fx(k, 5) + ' ← متشابهان بحالة (ض ض ض).', 'Corresponding sides share the ratio ' + fx(k, 5) + ' → similar by SSS.'); } else { verdict = B('غير متشابهين ✗', 'Not similar ✗'); why = B('نسب الأضلاع غير متساوية.', 'The side ratios are not equal.'); }
+    out.push(T(esc(why)));
+    const cards = [res(B('النتيجة', 'Result'), verdict)]; if(similar && !congruent){ out.push(S(B('نسبة التشابه k', 'Scale factor k'), fx(k, 5)), S(B('نسبة المحيطين = k', 'Perimeter ratio = k'), fx(k, 5)), S(B('نسبة المساحتين = k²', 'Area ratio = k²'), fx(k * k, 5)), S(B('نسبة الحجمين (للمجسمات المتشابهة) = k³', 'Volume ratio (similar solids) = k³'), fx(k * k * k, 5))); cards.push(res('k', fx(k, 5)), res('k²', fx(k * k, 5), '', false)); }
+    return grid(cards) + `<div class="mt-two"><div class="mt-nlw">${triSvgX(t1, { w:300, h:190, lens:false, angles:false, col:'#2f7fb0' })}</div><div class="mt-nlw">${triSvgX(t2, { w:300, h:190, lens:false, angles:false, col:'#d08a2e' })}</div></div>` + steps(out, B('خطوات الحل', 'Solution steps'));
+  }
+  const CRIT = () => steps([
+    T(B('<b>حالات تطابق مثلثين:</b>', '<b>Congruence criteria:</b>')),
+    T(B('ض ض ض (SSS): ثلاثة أضلاع متناظرة متساوية.', 'SSS: three pairs of equal sides.')), T(B('ض ز ض (SAS): ضلعان والزاوية المحصورة بينهما.', 'SAS: two sides and the included angle.')), T(B('ز ض ز (ASA): زاويتان والضلع المحصور بينهما.', 'ASA: two angles and the included side.')), T(B('ز ز ض (AAS): زاويتان وضلع غير محصور.', 'AAS: two angles and a non-included side.')), T(B('وتر وضلع (RHS): في المثلثين القائمين، الوتر وضلع قائم.', 'RHS: for right triangles, the hypotenuse and one leg.')),
+    T(B('⚠ لا تكفي: (ض ض ز SSA) غير المحصورة، ولا (ز ز ز AAA) فهي تعطي تشابهاً فقط.', '⚠ Not enough: SSA (non-included angle), nor AAA, which only gives similarity.')),
+    T(B('<b>حالات التشابه:</b> زاويتان متساويتان (AA) ، أو ثلاثة أضلاع متناسبة ، أو ضلعان متناسبان وزاوية محصورة متساوية.', '<b>Similarity criteria:</b> two equal angles (AA), or three proportional sides, or two proportional sides with equal included angle.'))], B('قواعد مهمة', 'Key rules'));
+
+  reg('tri', 'أنواع المثلثات', 'Triangle types', '🔺', {
+    html: ()=> `<p class="hint">${b('تعلّم كل أنواع المثلثات: حرّك المنزلقات وشاهد المثلث يتغيّر ونوعه يظهر فوراً، أو أدخل أضلاعك أو زواياك ليخبرك التطبيق بنوع المثلث ولماذا.', 'Learn every kind of triangle: drag the sliders and watch the triangle and its type change instantly, or enter your own sides or angles and the tool tells you the type and why.')}</p>
+      ${chips('ty-sub', [['play', '🎮 جرّب بنفسك', '🎮 Play with it'], ['cls', 'صنّف مثلثي', 'Classify mine'], ['gal', '📚 كل الأنواع', '📚 All types'], ['cen', 'المراكز والخطوط', 'Centres & lines'], ['cmp', 'تطابق وتشابه', 'Congruence & similarity']], TY.sub)}
+      <div class="mt-sub" data-s="play"><div class="row">${rng('tp-b', b('الضلع b', 'Side b'), 2, 20, 1, 7)}${rng('tp-c', b('الضلع c', 'Side c'), 2, 20, 1, 9)}${rng('tp-A', b('الزاوية بينهما A (°)', 'Angle between them A (°)'), 10, 170, 1, 60)}</div><div class="mt-exs" id="mt-tp-ex"><span class="mt-exl">${b('جرّب:', 'Try:')}</span><button type="button" class="mt-ex" data-k="eq">${b('متساوي الأضلاع', 'Equilateral')}</button><button type="button" class="mt-ex" data-k="is">${b('متساوي الساقين', 'Isosceles')}</button><button type="button" class="mt-ex" data-k="rt">${b('قائم الزاوية', 'Right')}</button><button type="button" class="mt-ex" data-k="ob">${b('منفرج الزاوية', 'Obtuse')}</button><button type="button" class="mt-ex" data-k="ac">${b('حادّ مختلف الأضلاع', 'Acute scalene')}</button></div><div id="mt-tp-out"></div></div>
+      <div class="mt-sub" data-s="cls" style="display:none">${sel('tk-m', 'لديّ', 'I have', [['sides', 'ثلاثة أضلاع', 'Three sides'], ['angles', 'زوايا المثلث', 'The angles'], ['sas', 'ضلعان والزاوية بينهما', 'Two sides and the angle between']], 'sides')}
+        <div class="row" id="mt-tk-sides">${fld('tk-a', 'a', 'a', '3')}${fld('tk-b', 'b', 'b', '4')}${fld('tk-c', 'c', 'c', '5')}</div><div class="row" id="mt-tk-angles" style="display:none">${fld('tk-A', 'A°', 'A°', '50')}${fld('tk-B', 'B°', 'B°', '60')}${fld('tk-C', 'C° (اختياري)', 'C° (optional)', '')}</div><div class="row" id="mt-tk-sas" style="display:none">${fld('tk-sb', 'b', 'b', '6')}${fld('tk-sc', 'c', 'c', '6')}${fld('tk-sA', 'الزاوية A°', 'Angle A°', '100')}</div>
+        <div class="fz-btns">${btn('tk-go', 'صنّف المثلث', 'Classify')}</div><div id="mt-tk-out"></div></div>
+      <div class="mt-sub" data-s="gal" style="display:none"><div id="mt-gal-out"></div></div>
+      <div class="mt-sub" data-s="cen" style="display:none"><div class="row">${fld('tn-a', 'a', 'a', '7')}${fld('tn-b', 'b', 'b', '8')}${fld('tn-c', 'c', 'c', '9')}</div><label class="mt-chk"><input type="checkbox" id="mt-tn-i" checked> ${b('الدائرة الداخلية', 'Incircle')}</label><label class="mt-chk"><input type="checkbox" id="mt-tn-o" checked> ${b('الدائرة المحيطة', 'Circumcircle')}</label><div class="fz-btns">${btn('tn-go', 'احسب', 'Calculate')}</div><div id="mt-tn-out"></div></div>
+      <div class="mt-sub" data-s="cmp" style="display:none"><p class="hint">${b('أدخل أضلاع المثلث الأول والثاني.', 'Enter the sides of the first and second triangle.')}</p><div class="row">${fld('tg-a1', 'a₁', 'a₁', '3')}${fld('tg-b1', 'b₁', 'b₁', '4')}${fld('tg-c1', 'c₁', 'c₁', '5')}</div><div class="row">${fld('tg-a2', 'a₂', 'a₂', '6')}${fld('tg-b2', 'b₂', 'b₂', '8')}${fld('tg-c2', 'c₂', 'c₂', '10')}</div><div class="fz-btns">${btn('tg-go', 'قارن', 'Compare')}</div><div id="mt-tg-out"></div><div id="mt-tg-crit"></div></div>`,
+    init(){
+      const subs = { play:'tp', cls:'tk', gal:'gal', cen:'tn', cmp:'tg' };
+      const show = k=>{ TY.sub = k; document.querySelectorAll('#mt-ty-sub .img-chip').forEach(c=> c.classList.toggle('active', c.dataset.k === k)); document.querySelectorAll('#sec-tri .mt-sub').forEach(d=> d.style.display = d.dataset.s === k ? '' : 'none'); if(k === 'gal') galPaint(); else { const id = subs[k]; if(!LAST['ty-' + id]) $('mt-' + id + '-go') ? $('mt-' + id + '-go').click() : 0; } };
+      TY.show = show; $('mt-ty-sub').addEventListener('click', e=>{ const c = e.target.closest('.img-chip'); if(c) show(c.dataset.k); });
+      const go1 = ()=> run('ty-tp', 'mt-tp-out', playCalc); ['tp-b', 'tp-c', 'tp-A'].forEach(i=> $('mt-' + i).addEventListener('input', go1)); TY.play = go1;
+      const set = (k, fn)=>{ const go = ()=> run('ty-' + k, 'mt-' + k + '-out', fn); $('mt-' + k + '-go').addEventListener('click', go); return go; };
+      const g2 = set('tk', clsCalc), g4 = set('tn', cenCalc), g5 = set('tg', cmpCalc); onEnter(['tk-a', 'tk-b', 'tk-c', 'tk-A', 'tk-B', 'tk-C', 'tk-sb', 'tk-sc', 'tk-sA'], g2); onEnter(['tn-a', 'tn-b', 'tn-c'], g4); onEnter(['tg-a1', 'tg-b1', 'tg-c1', 'tg-a2', 'tg-b2', 'tg-c2'], g5);
+      $('mt-tn-i').addEventListener('change', g4); $('mt-tn-o').addEventListener('change', g4);
+      $('mt-tk-m').addEventListener('change', ()=>{ const m = val('tk-m'); ['sides', 'angles', 'sas'].forEach(x=> $('mt-tk-' + x).style.display = x === m ? '' : 'none'); g2(); });
+      const galPaint = ()=>{ $('mt-gal-out').innerHTML = galHtml(); };
+      $('mt-gal-out').addEventListener('click', e=>{ const x = e.target.closest('.mt-gtry'); if(!x) return; const g = GAL[+x.dataset.i]; $('mt-tk-m').value = g.ex[0]; $('mt-tk-m').dispatchEvent(new Event('change')); if(g.ex[0] === 'sides'){ $('mt-tk-a').value = g.ex[1]; $('mt-tk-b').value = g.ex[2]; $('mt-tk-c').value = g.ex[3]; } else { $('mt-tk-A').value = g.ex[1]; $('mt-tk-B').value = g.ex[2]; $('mt-tk-C').value = g.ex[3]; } show('cls'); g2(); });
+      $('mt-tp-ex').addEventListener('click', e=>{ const x = e.target.closest('.mt-ex'); if(!x) return; const k = { eq:[7, 7, 60], is:[8, 8, 40], rt:[6, 8, 90], ob:[5, 9, 120], ac:[7, 9, 70] }[x.dataset.k]; $('mt-tp-b').value = k[0]; $('mt-tp-c').value = k[1]; $('mt-tp-A').value = k[2]; go1(); });
+      TY.gal = galPaint; $('mt-tg-crit').innerHTML = CRIT();
+    },
+    open(){ if(!LAST['ty-tp']) TY.play(); },
+    relang(){ if($('mt-gal-out') && $('mt-gal-out').innerHTML) TY.gal(); const c = $('mt-tg-crit'); if(c) c.innerHTML = CRIT(); }, theme(){}
+  });
+
   /* ======================= 5) TRIGONOMETRY ======================= */
   const TR = { sub:'angle' };
   const evAng = (id)=>{ try{ return M.evalAst(M.parse(val(id).replace(/π/g, 'pi').replace(/،/g, '.')), {}, false); }catch(e){ return NaN; } };
@@ -22592,6 +22844,92 @@ if(typeof module !== 'undefined') module.exports = M;
     },
     open(){ if(!LAST['tr-ag']) $('mt-ag-go').click(); },
     relang(){}, theme(){ angleDraw(); waveDraw(); }
+  });
+
+  /* ======================= REAL-LIFE PROBLEMS ======================= */
+  const LF = { sub:'ladder' };
+  const svgWrap = (w, h, inner)=> `<div class="mt-nlw"><svg viewBox="0 0 ${w} ${h}" class="mt-nl mt-nlbig" role="img" aria-label="diagram">${inner}</svg></div>`;
+  const stx = (x, y, t, o)=> `<text x="${x}" y="${y}" text-anchor="${(o && o.a) || 'middle'}" font-size="${(o && o.s) || 14}" font-weight="${(o && o.w) || 600}" style="fill:${(o && o.c) || 'var(--bone)'}" font-family="monospace">${esc(t)}</text>`;
+  const sln = (x1, y1, x2, y2, c, w, d)=> `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:${c || 'var(--bone)'}" stroke-width="${w || 3}" ${d ? 'stroke-dasharray="7 5"' : ''} stroke-linecap="round"/>`;
+  const arcAt = (cx, cy, r, a0, a1, c)=>{ const p = a=> [cx + r * Math.cos(a), cy - r * Math.sin(a)]; const s = p(a0), e = p(a1); return `<path d="M${s[0]} ${s[1]} A${r} ${r} 0 0 0 ${e[0]} ${e[1]}" fill="none" style="stroke:${c || 'var(--brass)'}" stroke-width="3"/>`; };
+  const rtMark = (x, y, dx, dy)=> `<polyline points="${x + dx * 14},${y} ${x + dx * 14},${y - dy * 14} ${x},${y - dy * 14}" fill="none" style="stroke:var(--bone)" stroke-width="2"/>`;
+  const LCOL = { w:'#9b8a6e', g:'#3c8a5a', l:'#c0504d', t:'#2f7fb0' };
+
+  /* ---------- ladder ---------- */
+  function ladderCalc(){
+    const k = val('ld-k'); let L, d, h, th; const [a, b2] = nums('ld-1', 'ld-2'); if(!allOk([a, b2]) || a <= 0 || b2 <= 0) return err(B('أدخل قيمتين موجبتين.', 'Enter two positive values.')); const out = [];
+    if(k === 'Ld'){ L = a; d = b2; if(d >= L) return err(B('قاعدة السلّم يجب أن تكون أقصر من طوله.', 'The base distance must be shorter than the ladder.')); h = Math.sqrt(L * L - d * d); th = dg(Math.acos(d / L)); out.push(S(B('فيثاغورس: h² = L² − d²', 'Pythagoras: h² = L² − d²'), 'h = √(' + fx(L * L) + ' − ' + fx(d * d) + ') = ' + fx(h, 4)), S(B('الزاوية مع الأرض: cos θ = d / L', 'Angle with the ground: cos θ = d / L'), 'θ = cos⁻¹(' + fx(d) + '/' + fx(L) + ') = ' + fx(th, 3) + '°')); }
+    else if(k === 'Lt'){ L = a; th = b2; if(th >= 90) return err(B('الزاوية أقل من 90°.', 'The angle must be less than 90°.')); d = L * Math.cos(rad(th)); h = L * Math.sin(rad(th)); out.push(S('d = L·cos θ', 'd = ' + fx(L) + '·cos ' + fx(th) + '° = ' + fx(d, 4)), S('h = L·sin θ', 'h = ' + fx(L) + '·sin ' + fx(th) + '° = ' + fx(h, 4))); }
+    else { d = a; h = b2; L = Math.hypot(d, h); th = dg(Math.atan2(h, d)); out.push(S(B('فيثاغورس: L = √(d² + h²)', 'Pythagoras: L = √(d² + h²)'), 'L = √(' + fx(d * d) + ' + ' + fx(h * h) + ') = ' + fx(L, 4)), S('tan θ = h / d', 'θ = tan⁻¹(' + fx(h) + '/' + fx(d) + ') = ' + fx(th, 3) + '°')); }
+    const safe = th >= 70 && th <= 80; out.push(T(B('🪜 <b>قاعدة الأمان (4 إلى 1):</b> الزاوية المثالية نحو 75°، أي تبعد القاعدة عن الجدار ربع طول السلّم تقريباً (' + fx(L / 4, 3) + ').', '🪜 <b>The 4-to-1 safety rule:</b> the ideal angle is about 75°, i.e. the base sits about a quarter of the ladder’s length from the wall (' + fx(L / 4, 3) + ').')));
+    const W = 460, H = 300, gx = 70, gy = 250, sc = Math.min(300 / Math.max(h, 1e-6), 330 / Math.max(d, 1e-6), 20) * 0.9 * Math.min(1, 1); const kx = Math.min(330 / (d + 0.0001), 260 / (h + 0.0001)); const s2 = Math.min(kx, 400); const bx = gx + d * s2, ty = gy - h * s2;
+    const svg = svgWrap(W, H, `<rect x="${bx}" y="20" width="14" height="${gy - 20}" style="fill:${LCOL.w}" opacity=".55"/>` + sln(20, gy, W - 20, gy, LCOL.g, 4) + sln(gx, gy, bx, ty, LCOL.l, 5) + sln(gx, gy, bx, gy, 'var(--bone)', 2, true) + sln(bx, gy, bx, ty, 'var(--bone)', 2, true) + rtMark(bx, gy, -1, 1) + arcAt(gx, gy, 38, 0, rad(th), 'var(--brass)') + stx(gx + 58, gy - 10, 'θ = ' + fx(th, 1) + '°', { a:'start', c:'var(--brass)' }) + stx((gx + bx) / 2, gy + 24, 'd = ' + fx(d, 2)) + stx(bx - 10, (gy + ty) / 2, 'h = ' + fx(h, 2), { a:'end' }) + stx((gx + bx) / 2 - 22, (gy + ty) / 2 - 8, 'L = ' + fx(L, 2), { a:'end', c:LCOL.l }));
+    return grid([res(B('طول السلّم L', 'Ladder length L'), fx(L, 4)), res(B('بعد القاعدة d', 'Base distance d'), fx(d, 4)), res(B('الارتفاع h', 'Height reached h'), fx(h, 4)), res(B('الزاوية θ', 'Angle θ'), fx(th, 2) + '°')]) + (safe ? note(B('✅ زاوية آمنة.', '✅ A safe angle.')) : note(B('⚠ الزاوية خارج المدى الآمن (70°–80°): ' + (th < 70 ? 'قد ينزلق السلّم.' : 'قد ينقلب السلّم للخلف.'), '⚠ The angle is outside the safe range (70°–80°): ' + (th < 70 ? 'the ladder may slip.' : 'the ladder may tip backwards.')), 'warn')) + svg + steps(out, B('خطوات الحل', 'Solution steps'));
+  }
+  /* ---------- shadows ---------- */
+  function shadowCalc(){
+    const k = val('sw-k'); const out = []; let h, sunTh; let svg;
+    if(k === 'prop'){ const [oh, os, mh, ms] = nums('sw-a', 'sw-b', 'sw-c', 'sw-d'); void oh; const sh = nums('sw-sh')[0]; const [Hs, Ss] = [numv('sw-mh'), numv('sw-ms')]; const T0 = numv('sw-os'); if(!allOk([Hs, Ss, T0]) || Hs <= 0 || Ss <= 0 || T0 <= 0) return err(B('أدخل طولك وطول ظلك وطول ظل الجسم.', 'Enter your height, your shadow and the object’s shadow.'));
+      h = Hs * T0 / Ss; sunTh = dg(Math.atan(Hs / Ss)); out.push(T(B('الشمس ترسل أشعة متوازية، فالمثلثان (أنت وظلك) و(الجسم وظله) <b>متشابهان</b>:', 'The sun’s rays are parallel, so the triangles (you + your shadow) and (the object + its shadow) are <b>similar</b>:')), S(B('التناسب', 'Proportion'), 'h / ' + fx(T0) + ' = ' + fx(Hs) + ' / ' + fx(Ss)), S('h = ' + fx(Hs) + ' × ' + fx(T0) + ' ÷ ' + fx(Ss), 'h = ' + fx(h, 4)), S(B('زاوية ارتفاع الشمس', 'Sun’s elevation angle'), 'tan θ = ' + fx(Hs) + '/' + fx(Ss) + ' → θ = ' + fx(sunTh, 2) + '°'));
+      svg = shadowSvg(h, T0, sunTh, Hs, Ss); }
+    else { const s = numv('sw-os'), th = numv('sw-th'); if(!allOk([s, th]) || s <= 0 || th <= 0 || th >= 90) return err(B('أدخل طول الظل وزاوية الشمس (0°–90°).', 'Enter the shadow length and the sun angle (0°–90°).')); h = s * Math.tan(rad(th)); sunTh = th; out.push(S('tan θ = h / ' + B('الظل', 'shadow'), 'h = ' + fx(s) + ' × tan ' + fx(th) + '° = ' + fx(h, 4))); svg = shadowSvg(h, s, th); }
+    return grid([res(B('ارتفاع الجسم', 'Object height'), fx(h, 4)), res(B('زاوية الشمس', 'Sun angle'), fx(sunTh, 2) + '°')]) + svg + steps(out, B('خطوات الحل', 'Solution steps')) + note(B('جرّبها فعلاً: قِس ظلّك وظلّ عمود أو شجرة في نفس اللحظة.', 'Try it for real: measure your shadow and a pole’s or tree’s shadow at the same moment.'));
+  }
+  function shadowSvg(h, s, th, mh, ms){
+    const W = 480, H = 260, gx = 60, gy = 220; const k = Math.min(300 / (s + 0.0001), 170 / (h + 0.0001)); const tx = gx + 40, ty = gy - h * k, ex = tx + s * k;
+    let g = sln(20, gy, W - 20, gy, LCOL.g, 4) + sln(tx, gy, tx, ty, LCOL.t, 8) + sln(tx, gy, ex, gy, '#555', 6) + sln(ex, gy, tx, ty, '#e0b84b', 2, true);
+    if(mh) g += sln(ex + 28, gy, ex + 28, gy - mh * k, LCOL.l, 6) + stx(ex + 28, gy - mh * k - 8, B('أنت', 'you'), { s:12 });
+    g += rtMark(tx, gy, 1, 1) + arcAt(ex, gy, 34, Math.PI - rad(th), Math.PI, 'var(--brass)') + stx(ex - 52, gy - 10, fx(th, 1) + '°', { c:'var(--brass)' }) + stx(tx - 8, (gy + ty) / 2, 'h = ' + fx(h, 2), { a:'end' }) + stx((tx + ex) / 2, gy + 22, B('الظل = ', 'shadow = ') + fx(s, 2)) + '<circle cx="' + (W - 50) + '" cy="40" r="16" fill="#e0b84b"/>';
+    return svgWrap(W, H, g);
+  }
+  /* ---------- elevation / depression ---------- */
+  function elevCalc(){
+    const k = val('ev-k'); const eye = numv('ev-e'); const out = []; let d, hh, th, tower;
+    if(k === 'h'){ [d, th] = nums('ev-d', 'ev-t'); if(!allOk([d, th, eye]) || d <= 0 || th <= 0 || th >= 90) return err(B('أدخل المسافة والزاوية (0°–90°) وارتفاع العين.', 'Enter the distance, the angle (0°–90°) and your eye height.')); hh = d * Math.tan(rad(th)); tower = hh + eye; out.push(S(B('المثلث القائم: المقابل = المجاور × tan θ', 'Right triangle: opposite = adjacent × tan θ'), 'x = ' + fx(d) + ' × tan ' + fx(th) + '° = ' + fx(hh, 4)), S(B('نضيف ارتفاع العين', 'Add the eye height'), 'H = ' + fx(hh, 4) + ' + ' + fx(eye) + ' = ' + fx(tower, 4))); }
+    else if(k === 'd'){ [tower, th] = nums('ev-d', 'ev-t'); if(!allOk([tower, th, eye]) || th <= 0 || th >= 90 || tower <= eye) return err(B('أدخل الارتفاع (أكبر من ارتفاع العين) والزاوية.', 'Enter the height (greater than the eye height) and the angle.')); hh = tower - eye; d = hh / Math.tan(rad(th)); out.push(S('x = H − ' + B('ارتفاع العين', 'eye height'), 'x = ' + fx(tower) + ' − ' + fx(eye) + ' = ' + fx(hh, 4)), S(B('المسافة = المقابل ÷ tan θ', 'distance = opposite ÷ tan θ'), 'd = ' + fx(hh, 4) + ' ÷ tan ' + fx(th) + '° = ' + fx(d, 4))); }
+    else { [d, tower] = nums('ev-d', 'ev-t'); if(!allOk([d, tower, eye]) || d <= 0 || tower <= eye) return err(B('أدخل المسافة والارتفاع (أكبر من ارتفاع العين).', 'Enter the distance and the height (greater than the eye height).')); hh = tower - eye; th = dg(Math.atan(hh / d)); out.push(S('x = H − ' + B('ارتفاع العين', 'eye height'), 'x = ' + fx(hh, 4)), S('tan θ = x / d', 'θ = tan⁻¹(' + fx(hh, 4) + ' / ' + fx(d) + ') = ' + fx(th, 3) + '°')); }
+    out.push(T(B('<b>زاوية الارتفاع</b> تُقاس من الأفق صعوداً إلى الشيء، و<b>زاوية الانخفاض</b> تُقاس من الأفق نزولاً — وهما متساويتان بالتبادل.', '<b>Angle of elevation</b> is measured up from the horizontal to the object; <b>angle of depression</b> is measured down from the horizontal — the two are equal (alternate angles).')));
+    const W = 500, H = 290, gy = 250, ox = 60; const sc = Math.min(340 / d, 190 / Math.max(tower, 1e-6)); const tx = ox + d * sc, oy = gy - eye * sc, ty = gy - tower * sc;
+    const svg = svgWrap(W, H, sln(20, gy, W - 20, gy, LCOL.g, 4) + sln(tx, gy, tx, ty, LCOL.t, 12) + sln(ox, gy, ox, oy, LCOL.l, 6) + '<circle cx="' + ox + '" cy="' + (oy - 8) + '" r="8" style="fill:' + LCOL.l + '"/>' + sln(ox, oy, tx, oy, 'var(--bone)', 2, true) + sln(ox, oy, tx, ty, '#e0b84b', 3) + rtMark(tx, oy, -1, -1).replace('NaN', '') + arcAt(ox, oy, 46, 0, Math.atan2(oy - ty, tx - ox), 'var(--brass)') + stx(ox + 60, oy - 8, 'θ = ' + fx(th, 1) + '°', { a:'start', c:'var(--brass)' }) + stx((ox + tx) / 2, gy + 22, 'd = ' + fx(d, 2)) + stx(tx + 14, (gy + ty) / 2, 'H = ' + fx(tower, 2), { a:'start' }) + stx(ox - 8, (gy + oy) / 2, fx(eye, 2), { a:'end', s:12 }));
+    return grid([res(B('ارتفاع الجسم H', 'Object height H'), fx(tower, 4)), res(B('المسافة d', 'Distance d'), fx(d, 4)), res(B('زاوية الارتفاع θ', 'Elevation angle θ'), fx(th, 2) + '°')]) + svg + steps(out, B('خطوات الحل', 'Solution steps'));
+  }
+  /* ---------- ramp ---------- */
+  function rampCalc(){
+    const k = val('rm-k'); const [a, b2] = nums('rm-1', 'rm-2'); if(!allOk([a, b2]) || a <= 0 || b2 <= 0) return err(B('أدخل قيمتين موجبتين.', 'Enter two positive values.')); let rise, run, len; const out = [];
+    if(k === 'rr'){ rise = a; run = b2; len = Math.hypot(rise, run); out.push(S(B('طول المنحدر (فيثاغورس)', 'Ramp length (Pythagoras)'), 'L = √(' + fx(rise * rise) + ' + ' + fx(run * run) + ') = ' + fx(len, 4))); }
+    else if(k === 'rl'){ rise = a; len = b2; if(rise >= len) return err(B('الارتفاع يجب أن يكون أقل من طول المنحدر.', 'The rise must be less than the ramp length.')); run = Math.sqrt(len * len - rise * rise); out.push(S(B('المسافة الأفقية', 'Horizontal run'), 'run = √(' + fx(len * len) + ' − ' + fx(rise * rise) + ') = ' + fx(run, 4))); }
+    else { rise = a; const pc = b2; run = rise / (pc / 100); len = Math.hypot(rise, run); out.push(S(B('الميل % = الارتفاع ÷ المسافة الأفقية × 100', 'Slope % = rise ÷ run × 100'), 'run = ' + fx(rise) + ' ÷ ' + fx(pc / 100, 4) + ' = ' + fx(run, 4)), S(B('طول المنحدر', 'Ramp length'), 'L = ' + fx(len, 4))); }
+    const pc = rise / run * 100, th = dg(Math.atan2(rise, run)); out.push(S(B('الميل المئوي', 'Percent slope'), fx(rise) + ' ÷ ' + fx(run, 4) + ' × 100 = ' + fx(pc, 3) + '%'), S(B('الزاوية: tan θ = الارتفاع ÷ الأفقي', 'Angle: tan θ = rise ÷ run'), 'θ = ' + fx(th, 3) + '°'), S(B('النسبة', 'Ratio'), '1 : ' + fx(run / rise, 2)));
+    const ok = pc <= 8.34; out.push(T(B('♿ <b>للكراسي المتحركة:</b> يُوصى عادة بميل لا يزيد عن 1 : 12 (≈ 8.33%، أي نحو 4.8°). ', '♿ <b>For wheelchairs:</b> a slope of no more than 1 : 12 (≈ 8.33%, about 4.8°) is typically recommended. ') + (ok ? B('منحدرك ضمن الحد ✅', 'Your ramp is within the limit ✅') : B('منحدرك أشدّ من الموصى به ⚠', 'Your ramp is steeper than recommended ⚠'))));
+    const W = 480, H = 240, gx = 50, gy = 200; const sc = Math.min(340 / run, 150 / rise); const bx = gx + run * sc, ty = gy - rise * sc;
+    const svg = svgWrap(W, H, `<polygon points="${gx},${gy} ${bx},${gy} ${bx},${ty}" style="fill:rgba(184,134,59,.25);stroke:var(--brass)" stroke-width="4" stroke-linejoin="round"/>` + rtMark(bx, gy, -1, 1) + arcAt(gx, gy, 44, 0, rad(th), 'var(--bone)') + stx(gx + 62, gy - 8, fx(th, 1) + '°', { a:'start' }) + stx((gx + bx) / 2, gy + 22, B('الأفقي = ', 'run = ') + fx(run, 2)) + stx(bx + 8, (gy + ty) / 2, B('الارتفاع = ', 'rise = ') + fx(rise, 2), { a:'start' }) + stx((gx + bx) / 2 - 20, (gy + ty) / 2 - 12, 'L = ' + fx(len, 2), { a:'end', c:'var(--brass)' }));
+    return grid([res(B('الميل', 'Slope'), fx(pc, 2) + '%'), res(B('الزاوية', 'Angle'), fx(th, 2) + '°'), res(B('الطول', 'Length'), fx(len, 3), '', false), res(B('الأفقي', 'Run'), fx(run, 3), '', false)]) + svg + steps(out, B('خطوات الحل', 'Solution steps'));
+  }
+  const ladLbl = ()=>{ const k = val('ld-k'); const l = { Ld:[B('طول السلّم L', 'Ladder length L'), B('بعد القاعدة عن الجدار d', 'Base distance from the wall d')], Lt:[B('طول السلّم L', 'Ladder length L'), B('الزاوية مع الأرض (°)', 'Angle with the ground (°)')], dh:[B('بعد القاعدة d', 'Base distance d'), B('الارتفاع على الجدار h', 'Height on the wall h')] }[k]; document.querySelector('label[for="mt-ld-1"]').textContent = l[0]; document.querySelector('label[for="mt-ld-2"]').textContent = l[1]; };
+  const rmLbl = ()=>{ const k = val('rm-k'); const l = { rr:[B('الارتفاع', 'Rise'), B('المسافة الأفقية', 'Horizontal run')], rl:[B('الارتفاع', 'Rise'), B('طول المنحدر', 'Ramp length')], rp:[B('الارتفاع', 'Rise'), B('الميل %', 'Slope %')] }[k]; document.querySelector('label[for="mt-rm-1"]').textContent = l[0]; document.querySelector('label[for="mt-rm-2"]').textContent = l[1]; };
+  const evLbl = ()=>{ const k = val('ev-k'); const l = { h:[B('المسافة من الجسم d', 'Distance to the object d'), B('زاوية الارتفاع (°)', 'Angle of elevation (°)')], d:[B('ارتفاع الجسم H', 'Object height H'), B('زاوية الارتفاع (°)', 'Angle of elevation (°)')], t:[B('المسافة من الجسم d', 'Distance to the object d'), B('ارتفاع الجسم H', 'Object height H')] }[k]; document.querySelector('label[for="mt-ev-d"]').textContent = l[0]; document.querySelector('label[for="mt-ev-t"]').textContent = l[1]; };
+
+  reg('life', 'مسائل من الواقع', 'Real-life problems', '🪜', {
+    html: ()=> `<p class="hint">${b('الرياضيات في حياتك: سلّم على جدار، قياس ارتفاع شجرة بظلّها، ارتفاع برج بزاوية، ومنحدر للكراسي المتحركة. أدخل أرقامك وشاهد الرسم والحل.', 'Maths in your life: a ladder on a wall, a tree’s height from its shadow, a tower’s height from an angle, and a wheelchair ramp. Enter your numbers and see the drawing and the solution.')}</p>
+      ${chips('lf-sub', [['ladder', '🪜 السلّم', '🪜 Ladder'], ['shadow', '🌳 الظل والارتفاع', '🌳 Shadows'], ['elev', '🗼 زاوية الارتفاع', '🗼 Elevation'], ['ramp', '♿ المنحدر', '♿ Ramp']], LF.sub)}
+      <div class="mt-sub" data-s="ladder">${sel('ld-k', 'أعرف', 'I know', [['Ld', 'الطول وبعد القاعدة', 'Length and base distance'], ['Lt', 'الطول والزاوية', 'Length and angle'], ['dh', 'بعد القاعدة والارتفاع', 'Base distance and height']], 'Ld')}<div class="row">${fld('ld-1', 'طول السلّم L', 'Ladder length L', '5')}${fld('ld-2', 'بعد القاعدة عن الجدار d', 'Base distance from the wall d', '1.5')}</div><div class="fz-btns">${btn('ld-go', 'احسب', 'Calculate')}</div><div id="mt-ld-out"></div></div>
+      <div class="mt-sub" data-s="shadow" style="display:none">${sel('sw-k', 'الطريقة', 'Method', [['prop', 'مقارنة بظلّي (تشابه)', 'Compare with my shadow (similarity)'], ['ang', 'بزاوية الشمس', 'Using the sun angle']], 'prop')}<div class="row" id="mt-sw-p">${fld('sw-mh', 'طولي (م)', 'My height (m)', '1.7')}${fld('sw-ms', 'طول ظلي (م)', 'My shadow (m)', '2.4')}</div><div class="row">${fld('sw-os', 'طول ظل الجسم (م)', 'Object’s shadow (m)', '9')}<div class="field" id="mt-sw-a" style="display:none"><label for="mt-sw-th">${b('زاوية الشمس (°)', 'Sun angle (°)')}</label><input id="mt-sw-th" type="text" inputmode="decimal" dir="ltr" value="40"></div></div><div class="fz-btns">${btn('sw-go', 'احسب الارتفاع', 'Find the height')}</div><div id="mt-sw-out"></div></div>
+      <div class="mt-sub" data-s="elev" style="display:none">${sel('ev-k', 'أريد', 'Find', [['h', 'ارتفاع الجسم', 'The object’s height'], ['d', 'المسافة', 'The distance'], ['t', 'زاوية الارتفاع', 'The angle of elevation']], 'h')}<div class="row">${fld('ev-d', 'المسافة من الجسم d', 'Distance to the object d', '30')}${fld('ev-t', 'زاوية الارتفاع (°)', 'Angle of elevation (°)', '35')}${fld('ev-e', 'ارتفاع عينك (م)', 'Your eye height (m)', '1.6')}</div><div class="fz-btns">${btn('ev-go', 'احسب', 'Calculate')}</div><div id="mt-ev-out"></div></div>
+      <div class="mt-sub" data-s="ramp" style="display:none">${sel('rm-k', 'أعرف', 'I know', [['rr', 'الارتفاع والمسافة الأفقية', 'Rise and run'], ['rl', 'الارتفاع وطول المنحدر', 'Rise and ramp length'], ['rp', 'الارتفاع والميل %', 'Rise and slope %']], 'rr')}<div class="row">${fld('rm-1', 'الارتفاع', 'Rise', '0.5')}${fld('rm-2', 'المسافة الأفقية', 'Horizontal run', '6')}</div><div class="fz-btns">${btn('rm-go', 'احسب', 'Calculate')}</div><div id="mt-rm-out"></div></div>`,
+    init(){
+      const subs = { ladder:'ld', shadow:'sw', elev:'ev', ramp:'rm' };
+      const show = k=>{ LF.sub = k; document.querySelectorAll('#mt-lf-sub .img-chip').forEach(c=> c.classList.toggle('active', c.dataset.k === k)); document.querySelectorAll('#sec-life .mt-sub').forEach(d=> d.style.display = d.dataset.s === k ? '' : 'none'); const id = subs[k]; if(!LAST['lf-' + id]) $('mt-' + id + '-go').click(); };
+      $('mt-lf-sub').addEventListener('click', e=>{ const c = e.target.closest('.img-chip'); if(c) show(c.dataset.k); });
+      const set = (k, fn)=>{ const go = ()=> run('lf-' + k, 'mt-' + k + '-out', fn); $('mt-' + k + '-go').addEventListener('click', go); return go; };
+      const g1 = set('ld', ladderCalc), g2 = set('sw', shadowCalc), g3 = set('ev', elevCalc), g4 = set('rm', rampCalc);
+      onEnter(['ld-1', 'ld-2'], g1); onEnter(['sw-mh', 'sw-ms', 'sw-os', 'sw-th'], g2); onEnter(['ev-d', 'ev-t', 'ev-e'], g3); onEnter(['rm-1', 'rm-2'], g4);
+      $('mt-ld-k').addEventListener('change', ()=>{ const k = val('ld-k'); const dv = { Ld:['5', '1.5'], Lt:['5', '75'], dh:['1.5', '4.8'] }[k]; $('mt-ld-1').value = dv[0]; $('mt-ld-2').value = dv[1]; ladLbl(); g1(); });
+      $('mt-rm-k').addEventListener('change', ()=>{ const k = val('rm-k'); const dv = { rr:['0.5', '6'], rl:['0.5', '6.02'], rp:['0.5', '8.33'] }[k]; $('mt-rm-1').value = dv[0]; $('mt-rm-2').value = dv[1]; rmLbl(); g4(); });
+      $('mt-ev-k').addEventListener('change', ()=>{ const k = val('ev-k'); const dv = { h:['30', '35'], d:['21', '35'], t:['30', '21'] }[k]; $('mt-ev-d').value = dv[0]; $('mt-ev-t').value = dv[1]; evLbl(); g3(); });
+      $('mt-sw-k').addEventListener('change', ()=>{ const p = val('sw-k') === 'prop'; $('mt-sw-p').style.display = p ? '' : 'none'; $('mt-sw-a').style.display = p ? 'none' : ''; g2(); });
+    },
+    open(){ if(!LAST['lf-ld']) $('mt-ld-go').click(); },
+    relang(){ try{ ladLbl(); rmLbl(); evLbl(); }catch(e){} }, theme(){}
   });
 
   /* ======================= 6) FUNCTIONS & GRAPHS ======================= */
@@ -23049,7 +23387,7 @@ if(typeof module !== 'undefined') module.exports = M;
   });
 
   /* ======================= 12) PRACTICE ======================= */
-  const PC = { cur:null, level:'all', topic:'any', answered:false, stats:store.get('prac', { right:0, total:0, streak:0, best:0, by:{} }) };
+  const PC = { cur:null, level:'all', topic:'any', answered:false, stats:Object.assign({ right:0, total:0, streak:0, best:0, by:{}, xp:0, days:{}, badges:[] }, store.get('prac', {})) };
   const ri = (a, c)=> a + Math.floor(Math.random() * (c - a + 1)), pk = arr=> arr[Math.floor(Math.random() * arr.length)], nz = (a, c)=>{ let v = 0; while(v === 0) v = ri(a, c); return v; };
   const sg1S = x=> x < 0 ? '− ' + (-x) : '+ ' + x, lcS = (c, v)=> c === 1 ? v : c === -1 ? '−' + v : c + v;
   const frSS = (n, d)=>{ const g = M.gcd(Math.abs(n), Math.abs(d)) || 1; n /= g; d /= g; if(d < 0){ n = -n; d = -d; } return d === 1 ? String(n) : n + '/' + d; };
@@ -23108,9 +23446,28 @@ if(typeof module !== 'undefined') module.exports = M;
   }
   const pickQ = ()=>{ const pool = TOPICS.filter(t=> (PC.level === 'all' || t[1] === PC.level) && (PC.topic === 'any' || t[0] === PC.topic)); const t = pk(pool.length ? pool : TOPICS); const q = GEN[t[0]](); q.topic = t[0]; return q; };
   const saveStats = ()=> store.set('prac', PC.stats);
+  /* ---- motivation: XP, levels, daily goal, badges ---- */
+  const LVL = [0, 30, 80, 150, 250, 400, 600, 900, 1300, 1800, 2500];
+  const LVN = [['مبتدئ', 'Beginner'], ['متعلّم', 'Learner'], ['مجتهد', 'Hard worker'], ['متقدّم', 'Advanced'], ['بارع', 'Skilled'], ['محترف', 'Pro'], ['خبير', 'Expert'], ['عبقري', 'Genius'], ['أستاذ', 'Master'], ['أسطورة', 'Legend'], ['أسطورة الرياضيات', 'Maths legend']];
+  const lvlOf = xp=>{ let l = 0; while(l + 1 < LVL.length && xp >= LVL[l + 1]) l++; return l; };
+  const dayKey = ()=> new Date().toISOString().slice(0, 10);
+  const BADGES = [['first', '🌱', 'أول إجابة صحيحة', 'First correct answer', s=> s.right >= 1], ['str5', '🔥', '5 متتالية', '5 in a row', s=> s.best >= 5], ['str10', '⚡', '10 متتالية', '10 in a row', s=> s.best >= 10], ['r25', '⭐', '25 إجابة صحيحة', '25 correct', s=> s.right >= 25], ['r100', '🏆', '100 إجابة صحيحة', '100 correct', s=> s.right >= 100], ['goal', '🎯', 'أنجزت هدف اليوم', 'Hit the daily goal', s=> (s.days[dayKey()] || 0) >= 10], ['all', '🧭', '5 مواضيع مختلفة', '5 different topics', s=> Object.keys(s.by).filter(k=> s.by[k].r > 0).length >= 5]];
+  const GOAL = 10;
+  function gainXp(topic, tries){
+    const s = PC.stats; const before = lvlOf(s.xp); const g = tries ? 5 : 10 + Math.min(s.streak, 10); s.xp += g; s.days[dayKey()] = (s.days[dayKey()] || 0) + 1;
+    const keys = Object.keys(s.days).sort(); if(keys.length > 60) keys.slice(0, keys.length - 60).forEach(k=> delete s.days[k]);
+    const nb = []; BADGES.forEach(bd=>{ if(!s.badges.includes(bd[0]) && bd[4](s)){ s.badges.push(bd[0]); nb.push(bd); } });
+    const up = lvlOf(s.xp) > before; let m = `<div class="mt-xpmsg">✨ +${g} XP`;
+    if(s.streak >= 3) m += ` · 🔥 ${B('تسلسل', 'streak')} ${s.streak}`; if(up) m += `<br>🎉 <b>${B('ارتقيت إلى مستوى ', 'Level up! ')}${esc(B(LVN[lvlOf(s.xp)][0], LVN[lvlOf(s.xp)][1]))}</b>`;
+    nb.forEach(bd=>{ m += `<br>${bd[1]} <b>${B('شارة جديدة: ', 'New badge: ')}${esc(B(bd[2], bd[3]))}</b>`; }); return m + '</div>';
+  }
+  function motivHtml(){
+    const s = PC.stats; const l = lvlOf(s.xp); const lo = LVL[l], hi = LVL[l + 1] || lo + 1; const pct = l + 1 >= LVL.length ? 100 : Math.round((s.xp - lo) / (hi - lo) * 100); const today = Math.min(s.days[dayKey()] || 0, GOAL);
+    return `<div class="mt-motiv"><div class="mt-lv"><b>${B('المستوى ', 'Level ')}${l + 1}</b> — ${esc(B(LVN[l][0], LVN[l][1]))} <span class="mt-xpn">${s.xp} XP</span></div><div class="mt-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><div class="mt-lv">🎯 ${B('هدف اليوم', 'Daily goal')}: <b>${today}/${GOAL}</b></div><div class="mt-bar goal"><i style="width:${today / GOAL * 100}%"></i></div><div class="mt-bdg">${BADGES.map(bd=> `<span class="${s.badges.includes(bd[0]) ? 'on' : ''}" title="${esc(B(bd[2], bd[3]))}">${bd[1]}</span>`).join('')}</div></div>`;
+  }
   function pracRender(){
     const box = $('mt-pq'); if(!box) return; const q = PC.cur; const s = PC.stats; const acc = s.total ? Math.round(s.right / s.total * 100) : 0;
-    $('mt-pq-score').innerHTML = `<span>${B('الصحيح', 'Correct')}: <b>${s.right}</b> / ${s.total}</span><span>${B('الدقة', 'Accuracy')}: <b>${acc}%</b></span><span>${B('التسلسل الحالي', 'Current streak')}: <b>${s.streak}</b></span><span>${B('أفضل تسلسل', 'Best streak')}: <b>${s.best}</b></span>`;
+    $('mt-pq-score').innerHTML = `<span>${B('الصحيح', 'Correct')}: <b>${s.right}</b> / ${s.total}</span><span>${B('الدقة', 'Accuracy')}: <b>${acc}%</b></span><span>${B('التسلسل الحالي', 'Current streak')}: <b>${s.streak}</b></span><span>${B('أفضل تسلسل', 'Best streak')}: <b>${s.best}</b></span>` + motivHtml();
     if(!q){ box.innerHTML = ''; return; }
     const hint = q.kind === 'multi' ? B('اكتب الجذور مفصولة بفاصلة', 'Write the answers separated by commas') : q.kind === 'pair' ? B('اكتب x ثم y مفصولين بفاصلة', 'Write x then y separated by a comma') : q.kind === 'expr' ? B('اكتب العبارة مثل (x+1)(x-2) أو 6x^2+2x', 'Write an expression such as (x+1)(x-2) or 6x^2+2x') : B('اكتب عدداً أو كسراً (مثل 3/4) أو √2', 'Write a number, a fraction (e.g. 3/4) or √2');
     box.innerHTML = `<div class="mt-qcard"><div class="mt-qtag">${esc(B(TOPICS.find(t=> t[0] === q.topic)[2], TOPICS.find(t=> t[0] === q.topic)[3]))}</div><div class="mt-qtxt" dir="auto">${esc(B(q.q[0], q.q[1]))}</div><div class="row"><div class="field"><label for="mt-pq-a">${B('إجابتك', 'Your answer')}</label><input id="mt-pq-a" type="text" dir="ltr" autocomplete="off" spellcheck="false" ${PC.answered ? 'disabled' : ''} value="${esc(PC.lastAns || '')}" placeholder="${esc(hint)}"></div></div><div class="fz-btns"><button type="button" class="btn" id="mt-pq-chk" ${PC.answered ? 'disabled' : ''}>${B('تحقّق', 'Check')}</button><button type="button" class="btn secondary" id="mt-pq-show">${B('أرني الحل', 'Show solution')}</button><button type="button" class="btn secondary" id="mt-pq-next">${B('سؤال جديد', 'New question')}</button></div><div id="mt-pq-fb">${PC.fb || ''}</div></div>`;
@@ -23120,7 +23477,7 @@ if(typeof module !== 'undefined') module.exports = M;
   function pracCheck(){
     const q = PC.cur; if(!q || PC.answered) return; const a = $('mt-pq-a').value; const ok = checkAns(q, a); if(ok === null){ $('mt-pq-fb').innerHTML = err(B('اكتب إجابتك أولاً.', 'Type your answer first.')); return; }
     PC.lastAns = a; const s = PC.stats; s.total++; const bt = s.by[q.topic] || (s.by[q.topic] = { r:0, t:0 }); bt.t++;
-    if(ok){ s.right++; bt.r++; s.streak++; s.best = Math.max(s.best, s.streak); PC.answered = true; PC.fb = `<div class="mt-ok">✔ ${B('أحسنت! إجابة صحيحة.', 'Well done! Correct.')}</div>` + solHtml(q); } else { s.streak = 0; PC.fb = `<div class="ch-err">✖ ${B('ليست صحيحة. راجع حلّك وحاول مرة أخرى، أو اضغط «أرني الحل».', 'Not correct. Check your work and try again, or press “Show solution”.')}</div>`; PC.tries = (PC.tries || 0) + 1; }
+    if(ok){ s.right++; bt.r++; s.streak++; s.best = Math.max(s.best, s.streak); PC.answered = true; const cheer = pk([['أحسنت! 🎉', 'Well done! 🎉'], ['ممتاز! 👏', 'Excellent! 👏'], ['رائع! 🌟', 'Brilliant! 🌟'], ['إجابة صحيحة 💪', 'Correct 💪']]); PC.fb = `<div class="mt-ok">✔ ${B(cheer[0], cheer[1])}</div>` + gainXp(q.topic, PC.tries) + solHtml(q); } else { s.streak = 0; PC.fb = `<div class="ch-err">✖ ${B('ليست صحيحة. راجع حلّك وحاول مرة أخرى، أو اضغط «أرني الحل».', 'Not correct. Check your work and try again, or press “Show solution”.')}</div>`; PC.tries = (PC.tries || 0) + 1; }
     saveStats(); pracRender();
   }
   function pracShow(){ const q = PC.cur; if(!q) return; if(!PC.answered){ PC.answered = true; const s = PC.stats; if(!PC.fb || PC.fb.indexOf('mt-ok') < 0){ s.streak = 0; } saveStats(); } PC.fb = solHtml(q); PC.lastAns = $('mt-pq-a') ? $('mt-pq-a').value : ''; pracRender(); }
@@ -23136,7 +23493,7 @@ if(typeof module !== 'undefined') module.exports = M;
       <div class="mt-score" id="mt-pq-score"></div><div id="mt-pq"></div><div class="fz-btns"><button type="button" class="btn secondary" id="mt-pq-reset">${b('تصفير النتيجة', 'Reset score')}</button></div><div id="mt-pq-weak"></div>`,
     init(){
       $('mt-pq-level').addEventListener('change', ()=>{ PC.level = val('pq-level'); PC.topic = 'any'; pracTopics(); pracNew(); }); $('mt-pq-topic').addEventListener('change', ()=>{ PC.topic = val('pq-topic'); pracNew(); });
-      $('mt-pq-reset').addEventListener('click', ()=>{ PC.stats = { right:0, total:0, streak:0, best:0, by:{} }; saveStats(); pracRender(); pracWeak(); });
+      $('mt-pq-reset').addEventListener('click', ()=>{ PC.stats = { right:0, total:0, streak:0, best:0, by:{}, xp:0, days:{}, badges:[] }; saveStats(); pracRender(); pracWeak(); });
     },
     open(){ pracTopics(); if(!PC.cur) pracNew(); else pracRender(); pracWeak(); },
     relang(){ pracTopics(); pracRender(); pracWeak(); }, theme(){}
@@ -23146,6 +23503,40 @@ if(typeof module !== 'undefined') module.exports = M;
     o.innerHTML = rows.length ? `<div class="mt-st mt-say">${B('مواضيع تحتاج مراجعة: ', 'Topics to review: ')}${rows.map(x=>{ const t = TOPICS.find(z=> z[0] === x.k); return `<b>${esc(B(t[2], t[3]))}</b> (${x.r}/${x.t})`; }).join('، ')}</div>` : '';
   }
 
+  /* ======================= TEACHER WORKSHEET ======================= */
+  const TW = { qs:[] };
+  function twGen(){
+    const lvl = val('ws-lv'), tp = val('ws-tp'), n = Math.max(1, Math.min(40, Math.round(numv('ws-n')) || 10));
+    const pool = TOPICS.filter(t=> (lvl === 'all' || t[1] === lvl) && (tp === 'any' || t[0] === tp)); if(!pool.length) return [];
+    const qs = [], seen = new Set(); let guard = 0, i = 0;
+    while(qs.length < n && guard++ < n * 40){ const t = pool[i++ % pool.length]; const q = GEN[t[0]](); q.topic = t[0]; const key = q.q[0]; if(seen.has(key)) continue; seen.add(key); qs.push(q); }
+    return qs;
+  }
+  function twTopics(){ const lvl = val('ws-lv'); const sel2 = $('mt-ws-tp'); const cur = sel2.value; const list = TOPICS.filter(t=> lvl === 'all' || t[1] === lvl); sel2.innerHTML = `<option value="any">${esc(B('كل مواضيع المرحلة (مختلط)', 'All topics of the level (mixed)'))}</option>` + list.map(t=> `<option value="${t[0]}">${esc(B(t[2], t[3]))}</option>`).join(''); sel2.value = list.some(t=> t[0] === cur) ? cur : 'any'; }
+  const twLang = ()=> lang() === 'en' ? 'en' : 'ar';
+  function twShow(){
+    TW.qs = twGen(); const L = twLang(); const k = L === 'ar' ? 0 : 1;
+    $('mt-ws-out').innerHTML = !TW.qs.length ? err(B('لا توجد أسئلة.', 'No questions.')) : `<div class="mt-ws">` + TW.qs.map((q, i)=> `<div class="mt-wsq" dir="auto"><b>${i + 1}.</b> ${esc(vx(q.q[k]))}</div>`).join('') + `</div>` + `<details class="mt-st"><summary>${B('مفتاح الإجابات (للمعلم)', 'Answer key (teacher)')}</summary>` + TW.qs.map((q, i)=> `<div dir="auto"><b>${i + 1}.</b> <span dir="ltr">${esc(vx(q.shown))}</span></div>`).join('') + `</details>`;
+  }
+  function twPrint(withKey){
+    if(!TW.qs.length) twShow(); const L = twLang(), k = L === 'ar' ? 0 : 1; const ttl = ($('mt-ws-t').value || '').trim() || (L === 'ar' ? 'ورقة عمل رياضيات' : 'Maths worksheet');
+    const e = s=> String(s).replace(/[&<>"]/g, c=> ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+    const head = `<div class="hd"><h1>${e(ttl)}</h1><div class="ln"><span>${L === 'ar' ? 'الاسم:' : 'Name:'} ____________________</span><span>${L === 'ar' ? 'الصف:' : 'Class:'} __________</span><span>${L === 'ar' ? 'التاريخ:' : 'Date:'} __________</span></div></div>`;
+    const qs = TW.qs.map((q, i)=> `<div class="q"><b>${i + 1}.</b> ${e(vx(q.q[k]))}<div class="sp"></div></div>`).join('');
+    const key = TW.qs.map((q, i)=> `<div class="a"><b>${i + 1}.</b> <span dir="ltr">${e(vx(q.shown))}</span></div>`).join('');
+    const html = `<!doctype html><html lang="${L}" dir="${L === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>${e(ttl)}</title><style>body{font-family:system-ui,Tahoma,Arial,sans-serif;margin:24px;color:#111}h1{font-size:22px;margin:0 0 8px}.ln{display:flex;gap:24px;flex-wrap:wrap;margin-bottom:14px;font-size:14px}.q{padding:8px 0;font-size:16px;break-inside:avoid}.sp{height:64px;border-bottom:1px dotted #999}.a{padding:4px 0;font-size:15px}.pb{break-before:page}.bar{margin-bottom:12px}@media print{.bar{display:none}}</style></head><body><div class="bar"><button onclick="print()">${L === 'ar' ? 'طباعة' : 'Print'}</button></div>${head}${qs}${withKey ? `<div class="pb"></div><h1>${L === 'ar' ? 'مفتاح الإجابات' : 'Answer key'} — ${e(ttl)}</h1>${key}` : ''}</body></html>`;
+    const w = window.open('', '_blank'); if(w){ w.document.open(); w.document.write(html); w.document.close(); }
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type:'text/html' })); a.download = 'worksheet.html'; document.body.appendChild(a); a.click(); a.remove(); }
+  }
+  reg('teach', 'ورقة عمل للمعلم', 'Teacher worksheet', '🧑‍🏫', {
+    html: ()=> `<p class="hint">${b('للمعلمين: اختر المرحلة والموضوع وعدد الأسئلة، ثم أنشئ ورقة عمل جديدة في كل مرة مع مفتاح إجابات، واطبعها أو احفظها PDF.', 'For teachers: pick the level, topic and number of questions, generate a fresh worksheet every time with an answer key, then print it or save it as PDF.')}</p>
+      <div class="row">${sel('ws-lv', 'المرحلة', 'Level', [['all', 'الكل', 'All'], ['m', 'المتوسطة', 'Middle school'], ['s', 'الثانوية', 'High school']], 'm')}<div class="field"><label for="mt-ws-tp">${b('الموضوع', 'Topic')}</label><select id="mt-ws-tp"></select></div>${fld('ws-n', 'عدد الأسئلة', 'Number of questions', '10')}</div>
+      <div class="row"><div class="field mt-wide"><label for="mt-ws-t">${b('عنوان الورقة (اختياري)', 'Worksheet title (optional)')}</label><input id="mt-ws-t" type="text" autocomplete="off"></div></div>
+      <div class="fz-btns">${btn('ws-go', 'أنشئ ورقة جديدة', 'Generate worksheet')}<button type="button" class="btn secondary" id="mt-ws-p1">${b('طباعة الأسئلة', 'Print questions')}</button><button type="button" class="btn secondary" id="mt-ws-p2">${b('طباعة مع مفتاح الإجابات', 'Print with answer key')}</button></div><div id="mt-ws-out"></div>`,
+    init(){ twTopics(); $('mt-ws-lv').addEventListener('change', ()=>{ twTopics(); twShow(); }); $('mt-ws-tp').addEventListener('change', twShow); $('mt-ws-go').addEventListener('click', twShow); $('mt-ws-p1').addEventListener('click', ()=> twPrint(false)); $('mt-ws-p2').addEventListener('click', ()=> twPrint(true)); },
+    open(){ if(!TW.qs.length) twShow(); }, relang(){ twTopics(); if(TW.qs.length) twShowKeep(); }, theme(){}
+  });
+  function twShowKeep(){ const k = twLang() === 'ar' ? 0 : 1; const w = $('mt-ws-out'); if(!w) return; w.querySelectorAll('.mt-wsq').forEach((d, i)=>{ if(TW.qs[i]) d.innerHTML = `<b>${i + 1}.</b> ${esc(vx(TW.qs[i].q[k]))}`; }); }
 
   /* ======================= 13) REFERENCE SHEET ======================= */
   const RF = { cat:'alg', q:'' };
