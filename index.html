@@ -21565,7 +21565,7 @@ if(typeof module !== 'undefined') module.exports = M;
 
   /* ----- small builders ----- */
   /* Arabic textbook letters (س ص ع) instead of x y z in the printed maths, when the user wants them */
-  const AL = { on:store.get('arletters', true) };
+  const AL = { on:store.get('arletters-v2', false) };   /* default: English unknowns x, y, z */
   const PROT = new Set(['exp', 'sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'sqrt', 'abs', 'log', 'ln', 'asin', 'acos', 'atan', 'sinh', 'cosh', 'tanh', 'floor', 'ceil', 'sign', 'max', 'min', 'fact']);
   const vx = s=> AL.on && lang() === 'ar' ? String(s).replace(/[A-Za-z]+/g, w=> PROT.has(w) ? w : w.replace(/[xyz]/g, c=> ({ x:'س', y:'ص', z:'ع' }[c]))) : String(s);
   const ltrA = s=> String(s).replace(/(?<![\u0600-\u06FF])([سصع])(?![\u0600-\u06FF\u200E])/g, '$1\u200E');   /* LRM after Arabic letters keeps numbers in order inside LTR maths */
@@ -23982,7 +23982,7 @@ if(typeof module !== 'undefined') module.exports = M;
     const root = $('mt-root'); if(!root || root.dataset.ready) return; root.dataset.ready = '1';
     root.innerHTML = shell();
     ORDER.forEach(id=>{ try{ SEC[id].init && SEC[id].init(); }catch(e){ console.error('math section ' + id, e); } });
-    $('mt-arl').addEventListener('change', ()=>{ AL.on = $('mt-arl').checked; store.set('arletters', AL.on); Object.keys(LAST).forEach(k=>{ try{ LAST[k](); }catch(e){} }); ORDER.forEach(id=>{ if(SEC[id].relang) try{ SEC[id].relang(); }catch(e){} }); });
+    $('mt-arl').addEventListener('change', ()=>{ AL.on = $('mt-arl').checked; store.set('arletters-v2', AL.on); Object.keys(LAST).forEach(k=>{ try{ LAST[k](); }catch(e){} }); ORDER.forEach(id=>{ if(SEC[id].relang) try{ SEC[id].relang(); }catch(e){} }); });
     $('mt-modes').addEventListener('click', e=>{ const c = e.target.closest('.img-chip'); if(c) setMode(c.dataset.m); });
     setMode(ST.mode);
     new MutationObserver(()=> setTimeout(relang, 20)).observe(document.documentElement, { attributes:true, attributeFilter:['lang'] });
