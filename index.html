@@ -21568,7 +21568,8 @@ if(typeof module !== 'undefined') module.exports = M;
   const AL = { on:store.get('arletters', true) };
   const PROT = new Set(['exp', 'sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'sqrt', 'abs', 'log', 'ln', 'asin', 'acos', 'atan', 'sinh', 'cosh', 'tanh', 'floor', 'ceil', 'sign', 'max', 'min', 'fact']);
   const vx = s=> AL.on && lang() === 'ar' ? String(s).replace(/[A-Za-z]+/g, w=> PROT.has(w) ? w : w.replace(/[xyz]/g, c=> ({ x:'س', y:'ص', z:'ع' }[c]))) : String(s);
-  const mm = s=> `<span class="mt-m" dir="ltr">${esc(vx(s))}</span>`;
+  const ltrA = s=> String(s).replace(/(?<![\u0600-\u06FF])([سصع])(?![\u0600-\u06FF\u200E])/g, '$1\u200E');   /* LRM after Arabic letters keeps numbers in order inside LTR maths */
+  const mm = s=> `<span class="mt-m" dir="ltr">${esc(ltrA(vx(s)))}</span>`;
   const fld = (id, ar, en, val, o)=>{ o = o || {}; return `<div class="field ${o.cls || ''}"><label for="mt-${id}">${b(ar, en)}</label><input id="mt-${id}" type="text" ${o.area ? '' : ''} inputmode="${o.mode || 'decimal'}" dir="ltr" autocomplete="off" spellcheck="false" value="${esc(val == null ? '' : val)}" ${o.ph ? `placeholder="${esc(o.ph)}"` : ''}></div>`; };
   const area = (id, ar, en, val, rows)=> `<div class="field"><label for="mt-${id}">${b(ar, en)}</label><textarea id="mt-${id}" rows="${rows || 3}" dir="ltr" spellcheck="false" class="mt-ta">${esc(val == null ? '' : val)}</textarea></div>`;
   const sel = (id, ar, en, opts, cur)=> `<div class="field"><label for="mt-${id}">${b(ar, en)}</label><select id="mt-${id}">${opts.map(o=> `<option value="${o[0]}" data-ar="${esc(o[1])}" data-en="${esc(o[2])}" ${String(o[0]) === String(cur) ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select></div>`;
@@ -21582,10 +21583,10 @@ if(typeof module !== 'undefined') module.exports = M;
   const allOk = a=> a.every(x=> isFinite(x));
   const err = m=> `<div class="ch-err">${m}</div>`;
   const note = (m, cls)=> `<div class="ch-note ${cls || ''}">${m}</div>`;
-  const res = (t, v, u, hi)=> `<div class="ch-res ${hi === false ? '' : 'hi'}"><span>${vx(t)}</span><b dir="ltr">${vx(v)}</b><small>${u || ''}</small></div>`;
+  const res = (t, v, u, hi)=> `<div class="ch-res ${hi === false ? '' : 'hi'}"><span>${vx(t)}</span><b dir="ltr">${ltrA(vx(v))}</b><small>${u || ''}</small></div>`;
   const grid = a=> `<div class="ch-resgrid">${a.join('')}</div>`;
   /* step lines: S(label, math) = a labelled math line; T(text) = a sentence */
-  const S = (lab, math)=> `<div class="mt-st"><span>${lab}</span><code dir="ltr">${esc(vx(math))}</code></div>`;
+  const S = (lab, math)=> `<div class="mt-st"><span>${lab}</span><code dir="ltr">${esc(ltrA(vx(math)))}</code></div>`;
   const T = html=> `<div class="mt-st mt-say">${html}</div>`;
   const steps = (arr, title)=> `<div class="fz-steps mt-steps">${title ? `<div class="mt-sh">${title}</div>` : ''}${arr.join('')}</div>`;
   const box = (title, inner)=> `<details class="mt-box" open><summary>${title}</summary>${inner}</details>`;
@@ -21989,6 +21990,300 @@ if(typeof module !== 'undefined') module.exports = M;
       $('mt-wp-k').addEventListener('change', wpBuild);
     },
     open(){ if(!LAST['fn2-bal']) $('mt-bl-go').click(); }, relang(){}, theme(){}
+  });
+
+  /* ======================= LINEAR EQUATIONS: 1, 2, 3+ unknowns ======================= */
+  const SV = (lab, m)=> S(vx(String(lab)), m);
+  const TT = html=> T('<p style="margin:0">' + html + '</p>');
+  const LQ = { s1:'solve', s2:'solve', s3:'solve', draw:{}, pq:{} };
+  const gcdI = (a, c)=> c ? gcdI(c, a % c) : Math.abs(a);
+  const lcmI = (a, c)=> a / gcdI(a, c) * c;
+  const denOf = x=>{ const f = M.frac(x, 1000); return f ? f[1] : 1; };
+  const VORD = ['x', 'y', 'z', 'w', 't', 'u', 'v', 'a', 'b', 'c', 'd', 'm', 'n', 'k'];
+  const sortVars = l=> l.slice().sort((p, q)=>{ const i = VORD.indexOf(p), j = VORD.indexOf(q); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || (p < q ? -1 : 1); });
+  const fq2 = x=> fq(Math.abs(x) < 1e-12 ? 0 : x, 1000);
+  const parq = x=> x < 0 ? '(' + fq2(x) + ')' : fq2(x);
+  /* a·v written nicely: 3x, −x, 1/2x */
+  const lterm = (a, v, first)=>{ if(Math.abs(a) < 1e-12) return ''; const m = Math.abs(a); const body = (Math.abs(m - 1) < 1e-12 ? '' : (denOf(m) > 1 ? '(' + fq2(m) + ')' : fq2(m))) + v; return (a < 0 ? (first ? '−' : ' − ') : (first ? '' : ' + ')) + body; };
+  const lexpr = (cs, names, c)=>{ let t = ''; cs.forEach((a, i)=>{ t += lterm(a, names[i], t === ''); }); c = c || 0; if(Math.abs(c) > 1e-12 || t === '') t += t === '' ? fq2(c) : (c < 0 ? ' − ' : ' + ') + fq2(Math.abs(c)); return t; };
+  const eqTxt = (r, names)=> lexpr(r.slice(0, names.length), names) + ' = ' + fq2(r[names.length]);
+  const clean = x=> Math.abs(x - Math.round(x)) < 1e-9 ? Math.round(x) : x;
+  const ansCard = (v, x)=> res(v, rootTxt(x), denOf(x) > 1 ? '≈ ' + fx(x, 5) : '');
+  const rnd = (a, c)=> a + Math.floor(Math.random() * (c - a + 1));
+  const rndNZ = (a, c)=>{ let x = 0; while(x === 0) x = rnd(a, c); return x; };
+  function readVars(eqs){ const s = new Set(); eqs.forEach(e=>{ M.varsOf(e.l).forEach(v=> s.add(v)); M.varsOf(e.r).forEach(v=> s.add(v)); }); return sortVars([...s]); }
+
+  /* ---------- 1) one unknown ---------- */
+  function lin1Core(txt){
+    if(!String(txt).trim()) return err(B('اكتب معادلة أولاً.', 'Type an equation first.'));
+    if(M.norm(txt).indexOf('=') < 0) return err(B('المعادلة تحتاج علامة = بين طرفين، مثل: 3x + 5 = 20', 'An equation needs an = sign between two sides, e.g. 3x + 5 = 20'));
+    const e = M.parseEq(txt); const vs = readVars([e]);
+    if(!vs.length) return err(B('لا يوجد متغير في المعادلة.', 'There is no unknown in the equation.'));
+    if(vs.length > 1) return err(B('في المعادلة أكثر من متغير (' + vs.map(v=> vx(v)).join('، ') + '). استخدم «معادلات بمتغيرين» أو «بثلاثة متغيرات فأكثر».', 'The equation has more than one unknown (' + vs.join(', ') + '). Use “two unknowns” or “three or more unknowns”.'));
+    const v = vs[0]; const L = linForm(e.l, [v]), R = linForm(e.r, [v]);
+    if(!L || !R) return err(B('هذه ليست معادلة من الدرجة الأولى (فيها أُسّ أو المتغير في المقام أو دالة). حلّها من قسم «المعادلات».', 'This is not a first-degree equation (it has a power, the unknown in a denominator, or a function). Solve it in the “Equations” section.'));
+    let aL = L.co[0], bL = -L.c, aR = R.co[0], bR = -R.c; const out = []; let n = 1;
+    const st = (ar, en, m)=> out.push(SV(n++ + ') ' + B(ar, en), m));
+    out.push(SV(B('المعادلة', 'Equation'), M.str(e.l) + ' = ' + M.str(e.r)));
+    const sideTxt = ()=> lexpr([aL], [v], bL) + ' = ' + lexpr([aR], [v], bR);
+    const orig = (M.str(e.l) + '=' + M.str(e.r)).replace(/[\s*·]/g, ''), simp = sideTxt();
+    if(simp.replace(/[\s()]/g, '') !== orig.replace(/[()]/g, '')) st('نفكّ الأقواس ونجمع الحدود المتشابهة في كل طرف', 'Expand brackets and collect like terms on each side', simp);
+    const L0 = [aL, bL, aR, bR].map(denOf).reduce((p, q)=> lcmI(p, q), 1);
+    if(L0 > 1 && L0 <= 10000){ aL = clean(aL * L0); bL = clean(bL * L0); aR = clean(aR * L0); bR = clean(bR * L0); st('نضرب الطرفين في ' + L0 + ' (المضاعف المشترك الأصغر للمقامات) لنتخلّص من الكسور', 'Multiply both sides by ' + L0 + ' (the LCM of the denominators) to clear the fractions', sideTxt()); }
+    if(Math.abs(aR) > 1e-12){
+      const tm = lterm(Math.abs(aR), v, true); st(aR > 0 ? 'نطرح ' + tm + ' من الطرفين لنجمع حدود المتغير في الطرف الأيسر' : 'نضيف ' + tm + ' للطرفين لنجمع حدود المتغير في الطرف الأيسر', aR > 0 ? 'Subtract ' + tm + ' from both sides to gather the unknown on the left' : 'Add ' + tm + ' to both sides to gather the unknown on the left', lexpr([aL - aR], [v], bL) + ' = ' + fq2(bR));
+      aL = clean(aL - aR); aR = 0;
+    }
+    if(Math.abs(bL) > 1e-12){
+      st((bL > 0 ? 'نطرح ' + fq2(bL) + ' من الطرفين' : 'نضيف ' + fq2(-bL) + ' للطرفين') + ' لنعزل الحد الذي فيه المتغير', (bL > 0 ? 'Subtract ' + fq2(bL) + ' from both sides' : 'Add ' + fq2(-bL) + ' to both sides') + ' to isolate the unknown term', lexpr([aL], [v], 0) + ' = ' + fq2(bR - bL));
+      bR = clean(bR - bL); bL = 0;
+    }
+    if(Math.abs(aL) < 1e-12){
+      const ident = Math.abs(bR) < 1e-12;
+      out.push(TT(ident ? B('اختفى المتغير وبقيت عبارة صحيحة دائماً (0 = 0) ← <b>عدد لا نهائي من الحلول</b>: أي عدد حقيقي يحقق المعادلة (معادلة متطابقة).', 'The unknown cancelled and a statement that is always true remains (0 = 0) → <b>infinitely many solutions</b>: every real number works (an identity).') : B('اختفى المتغير وبقيت عبارة خاطئة (0 = ' + fq2(bR) + ') ← <b>لا يوجد حل</b> (مجموعة الحل خالية ∅).', 'The unknown cancelled and a false statement remains (0 = ' + fq2(bR) + ') → <b>no solution</b> (empty solution set ∅).')));
+      return `<div class="mt-kind">${B('معادلة من الدرجة الأولى بمتغير واحد', 'First-degree equation in one unknown')}</div>` + note(ident ? B('عدد لا نهائي من الحلول', 'Infinitely many solutions') : B('لا يوجد حل ∅', 'No solution ∅'), ident ? 'ok' : 'bad') + steps(out, B('خطوات الحل', 'Solution steps'));
+    }
+    const x = bR / aL;
+    if(Math.abs(aL - 1) > 1e-12) st('نقسم الطرفين على معامل ' + vx(v) + ' وهو ' + fq2(aL), 'Divide both sides by the coefficient of ' + v + ', which is ' + fq2(aL), v + ' = ' + fq2(bR) + ' ÷ ' + parq(aL) + ' = ' + rootTxt(x));
+    const lv = M.evalAst(e.l, { [v]:x }), rv = M.evalAst(e.r, { [v]:x });
+    out.push(SV(B('التحقق: نعوّض ', 'Check: substitute ') + v + ' = ' + rootTxt(x) + B(' في المعادلة الأصلية (الطرف الأيسر = الطرف الأيمن)', ' into the original (left side = right side)'), fx(lv, 6) + ' = ' + fx(rv, 6) + (Math.abs(lv - rv) < 1e-7 * Math.max(1, Math.abs(lv)) ? '  ✓' : '  ✗')));
+    out.push(TT(B('مجموعة الحل: { ' + esc(vx(rootTxt(x))) + ' }', 'Solution set: { ' + esc(rootTxt(x)) + ' }')));
+    return `<div class="mt-kind">${B('معادلة من الدرجة الأولى بمتغير واحد', 'First-degree equation in one unknown')}</div>` + grid([ansCard(v, x)]) + `<div class="mt-nlw">${numLine([], [x], [x])}</div>` + steps(out, B('خطوات الحل', 'Solution steps'));
+  }
+
+  /* ---------- 2) two unknowns ---------- */
+  function lin2Draw(cvId, rows, names, sol){
+    const cv = $(cvId); if(!cv) return;
+    const fns = [], vl = [];
+    rows.forEach((r, i)=>{ const [a, c, k] = r; if(Math.abs(c) > 1e-12) fns.push({ f:x=> (k - a * x) / c, col:PAL[i ? 2 : 1] }); else if(Math.abs(a) > 1e-12) vl.push(k / a); });
+    let cx = 0, cy = 0; if(sol){ cx = sol[0]; cy = sol[1]; }
+    const half = Math.max(6, Math.abs(cx) * 0.6 + 4, Math.abs(cy) * 0.6 + 4), ratio = 960 / 600;
+    plotFn(cv, fns, { x0:cx - half * ratio, x1:cx + half * ratio, y0:cy - half, y1:cy + half, vlines:vl, pts:sol ? [{ x:sol[0], y:sol[1], label:'(' + rootTxt(sol[0]) + ', ' + rootTxt(sol[1]) + ')' }] : [] });
+  }
+  function lin2Core(t1, t2, meth, cvId){
+    if(!String(t1).trim() || !String(t2).trim()) return err(B('اكتب المعادلتين.', 'Type both equations.'));
+    if(M.norm(t1).indexOf('=') < 0 || M.norm(t2).indexOf('=') < 0) return err(B('كل معادلة تحتاج علامة =', 'Each equation needs an = sign'));
+    const eqs = [M.parseEq(t1), M.parseEq(t2)]; const names = readVars(eqs);
+    if(names.length !== 2) return err(B('النظام يجب أن يحتوي متغيرين بالضبط (الموجود: ' + (names.map(v=> vx(v)).join('، ') || '—') + ').', 'The system must contain exactly two unknowns (found: ' + (names.join(', ') || '—') + ').'));
+    const rows = []; for(const e of eqs){ const lf = linForm(M.SUB(e.l, e.r), names); if(!lf) return err(B('المعادلات يجب أن تكون من الدرجة الأولى (لا أُسس ولا ضرب متغير في متغير).', 'The equations must be first-degree (no powers, no product of unknowns).')); rows.push(lf.co.map(clean).concat([clean(lf.c)])); }
+    const [x, y] = names, [a1, b1, k1] = rows[0], [a2, b2, k2] = rows[1];
+    const out = [TT(B('نرتّب كل معادلة على الصورة القياسية a' + x + ' + b' + y + ' = c :', 'Write each equation in standard form a' + x + ' + b' + y + ' = c :'))];
+    out.push(SV('(1)', eqTxt(rows[0], names)), S('(2)', eqTxt(rows[1], names)));
+    const D = clean(a1 * b2 - a2 * b1); let sol = null;
+    if(Math.abs(D) < 1e-12){
+      const incons = rows.some(r=> Math.abs(r[0]) < 1e-12 && Math.abs(r[1]) < 1e-12 && Math.abs(r[2]) > 1e-12) || (Math.abs(a1 * k2 - a2 * k1) > 1e-9 || Math.abs(b1 * k2 - b2 * k1) > 1e-9);
+      out.push(SV(B('نقارن المعاملات', 'Compare the coefficients'), 'a₁b₂ − a₂b₁ = ' + fq2(a1) + '×' + parq(b2) + ' − ' + parq(a2) + '×' + parq(b1) + ' = 0'));
+      out.push(TT(incons ? B('المستقيمان <b>متوازيان</b> (نفس الميل ومقطع مختلف) فلا يتقاطعان ← <b>لا يوجد حل</b> (النظام غير متّسق).', 'The two lines are <b>parallel</b> (same slope, different intercept) so they never meet → <b>no solution</b> (inconsistent).') : B('المعادلتان تمثّلان <b>المستقيم نفسه</b> (إحداهما مضاعف الأخرى) ← <b>عدد لا نهائي من الحلول</b>: كل نقطة على المستقيم حل.', 'Both equations describe <b>the same line</b> (one is a multiple of the other) → <b>infinitely many solutions</b>: every point on the line works.')));
+      const cv0 = `<canvas id="${cvId}" class="mt-cv" width="960" height="600"></canvas>`; LQ.draw[cvId] = ()=> lin2Draw(cvId, rows, names, null); setTimeout(LQ.draw[cvId], 0);
+      return note(incons ? B('لا يوجد حل ∅', 'No solution ∅') : B('عدد لا نهائي من الحلول', 'Infinitely many solutions'), incons ? 'bad' : 'ok') + steps(out, B('خطوات الحل', 'Solution steps')) + cv0;
+    }
+    const X = (k1 * b2 - k2 * b1) / D, Y = (a1 * k2 - a2 * k1) / D; sol = [X, Y];
+    const single = rows.findIndex(r=> Math.abs(r[0]) < 1e-12 || Math.abs(r[1]) < 1e-12);
+    if(single >= 0 && meth !== 'cram' && meth !== 'graph'){
+      const r = rows[single], jj = Math.abs(r[0]) < 1e-12 ? 1 : 0, v = names[jj], w = names[1 - jj], q = rows[1 - single]; const vv = jj === 0 ? X : Y, wv = jj === 0 ? Y : X;
+      out.push(TT(B('المعادلة (' + (single + 1) + ') فيها متغير واحد فقط، فنحلها مباشرة ثم نعوّض في الأخرى.', 'Equation (' + (single + 1) + ') has only one unknown, so solve it directly and substitute into the other.')));
+      out.push(SV('1) ' + B('من المعادلة (', 'From equation (') + (single + 1) + ')', v + ' = ' + fq2(r[2]) + ' ÷ ' + parq(r[jj]) + ' = ' + rootTxt(vv)));
+      out.push(SV('2) ' + B('نعوّض في المعادلة (', 'Substitute into equation (') + (2 - single) + ')', (Math.abs(q[jj]) > 1e-12 ? fq2(q[jj]) + '×' + parq(clean(vv)) + ' ' + (q[1 - jj] < 0 ? '− ' : '+ ') + (Math.abs(Math.abs(q[1 - jj]) - 1) < 1e-12 ? '' : fq2(Math.abs(q[1 - jj]))) + w : lterm(q[1 - jj], w, true)) + ' = ' + fq2(q[2]) + '   →   ' + w + ' = ' + rootTxt(wv)));
+    }else if(meth === 'sub'){
+      /* pick the coefficient easiest to isolate (±1 first) */
+      let best = null; [[0, 0], [0, 1], [1, 0], [1, 1]].forEach(([i, j])=>{ const c = rows[i][j]; if(Math.abs(c) < 1e-12) return; const sc = Math.abs(Math.abs(c) - 1) < 1e-12 ? 0 : M.isInt(c) ? 1 + Math.abs(c) / 100 : 5; if(!best || sc < best.sc) best = { i, j, sc }; });
+      const { i, j } = best, o = 1 - j, r = rows[i], q = rows[1 - i]; const v = names[j], w = names[o];
+      const p0 = r[2] / r[j], p1 = -r[o] / r[j];   /* v = p0 + p1·w */
+      out.push(TT(B('<b>طريقة التعويض:</b> نعزل متغيراً في إحدى المعادلتين، ثم نعوّضه في الأخرى فتصبح بمتغير واحد.', '<b>Substitution method:</b> isolate one unknown in one equation, then substitute it into the other to get a single-unknown equation.')));
+      out.push(SV(B('1) من المعادلة (' + (i + 1) + ') نعزل ', '1) From equation (' + (i + 1) + ') isolate ') + v, v + ' = ' + lexpr([p1], [w], p0)));
+      out.push(SV(B('2) نعوّض في المعادلة (' + (2 - i) + ')', '2) Substitute into equation (' + (2 - i) + ')'), (Math.abs(q[o]) > 1e-12 ? lterm(q[o], w, true) + ' ' : '') + (q[j] < 0 ? '− ' : (Math.abs(q[o]) > 1e-12 ? '+ ' : '')) + (Math.abs(Math.abs(q[j]) - 1) < 1e-12 ? '' : fq2(Math.abs(q[j]))) + '(' + lexpr([p1], [w], p0) + ') = ' + fq2(q[2])));
+      const cw = clean(q[o] + q[j] * p1), cc = clean(q[j] * p0);
+      out.push(SV(B('3) نفكّ القوس ونجمع الحدود', '3) Expand and collect'), lexpr([cw], [w], cc) + ' = ' + fq2(q[2])));
+      const wv = o === 0 ? X : Y, vv = j === 0 ? X : Y;
+      out.push(SV(B('4) نحل المعادلة بمتغير واحد', '4) Solve the one-unknown equation'), lterm(cw, w, true) + ' = ' + fq2(q[2]) + ' − ' + parq(cc) + ' = ' + fq2(clean(q[2] - cc)) + '   →   ' + w + ' = ' + rootTxt(wv)));
+      out.push(SV(B('5) نعوّض قيمة ', '5) Put ') + w + B(' في المعادلة المعزولة', ' back into the isolated equation'), v + ' = ' + fq2(p0) + (p1 < 0 ? ' − ' : ' + ') + fq2(Math.abs(p1)) + '×' + parq(clean(wv)) + ' = ' + rootTxt(vv)));
+    }else if(meth === 'cram'){
+      const Dx = clean(k1 * b2 - k2 * b1), Dy = clean(a1 * k2 - a2 * k1);
+      out.push(TT(B('<b>طريقة كرامر (المحددات):</b>', '<b>Cramer’s rule (determinants):</b>')));
+      out.push(SV('D = a₁b₂ − a₂b₁', fq2(a1) + '×' + parq(b2) + ' − ' + parq(a2) + '×' + parq(b1) + ' = ' + fq2(D)));
+      out.push(SV('D' + x + ' = c₁b₂ − c₂b₁', fq2(k1) + '×' + parq(b2) + ' − ' + parq(k2) + '×' + parq(b1) + ' = ' + fq2(Dx)));
+      out.push(SV('D' + y + ' = a₁c₂ − a₂c₁', fq2(a1) + '×' + parq(k2) + ' − ' + parq(a2) + '×' + parq(k1) + ' = ' + fq2(Dy)));
+      out.push(SV(B('القسمة', 'Divide'), x + ' = D' + x + '/D = ' + rootTxt(X) + '    ' + y + ' = D' + y + '/D = ' + rootTxt(Y)));
+    }else if(meth === 'graph'){
+      out.push(TT(B('<b>طريقة الرسم البياني:</b> نكتب كل معادلة على صورة ' + y + ' = m' + x + ' + b ونرسم المستقيمين؛ نقطة التقاطع هي الحل.', '<b>Graphing method:</b> write each equation as ' + y + ' = m' + x + ' + b and draw both lines; the intersection point is the solution.')));
+      rows.forEach((r, i)=>{ if(Math.abs(r[1]) > 1e-12) out.push(SV('(' + (i + 1) + ') ' + B('الميل m = ', 'slope m = ') + fq2(-r[0] / r[1]), y + ' = ' + lexpr([-r[0] / r[1]], [x], r[2] / r[1]))); else out.push(SV('(' + (i + 1) + ') ' + B('مستقيم رأسي', 'vertical line'), x + ' = ' + fq2(r[2] / r[0]))); });
+      out.push(TT(B('الميلان مختلفان ← المستقيمان يتقاطعان في نقطة واحدة.', 'The slopes differ → the lines cross at exactly one point.')));
+      out.push(SV(B('نقطة التقاطع', 'Intersection point'), '(' + rootTxt(X) + ' , ' + rootTxt(Y) + ')'));
+    }else{
+      /* elimination: remove the unknown whose coefficients are easiest */
+      const elimCost = j=>{ const p = rows[0][j], q = rows[1][j]; if(!M.isInt(p) || !M.isInt(q)) return 1e9; return lcmI(Math.abs(p), Math.abs(q)); };
+      const j = elimCost(1) <= elimCost(0) ? 1 : 0, o = 1 - j, v = names[j], w = names[o];
+      out.push(TT(B('<b>طريقة الحذف:</b> نجعل معاملي أحد المتغيرين متساويين (أو متعاكسين)، ثم نجمع أو نطرح المعادلتين فيختفي.', '<b>Elimination method:</b> make the coefficients of one unknown equal (or opposite), then add or subtract the equations so it disappears.')));
+      let m1 = 1, m2 = 1; const p = rows[0][j], q = rows[1][j];
+      if(M.isInt(p) && M.isInt(q)){ const L = lcmI(Math.abs(p), Math.abs(q)); m1 = L / Math.abs(p); m2 = L / Math.abs(q); } else { m1 = Math.abs(q); m2 = Math.abs(p); }
+      const R1 = rows[0].map(c=> clean(c * m1)), R2 = rows[1].map(c=> clean(c * m2));
+      let k = 1;
+      if(m1 !== 1 || m2 !== 1){ out.push(SV(k++ + ') ' + B('نضرب لنساوي معاملي ', 'Multiply to match the coefficients of ') + v + (m1 !== 1 ? '  (1)×' + fq2(m1) : '') + (m2 !== 1 ? '  (2)×' + fq2(m2) : ''), eqTxt(R1, names) + '\n' + eqTxt(R2, names))); }
+      const add = Math.sign(R1[j]) !== Math.sign(R2[j]); const Rs = R1.map((c, t)=> clean(add ? c + R2[t] : c - R2[t]));
+      out.push(SV(k++ + ') ' + (add ? B('المعاملان متعاكسان ← <b>نجمع</b> المعادلتين', 'Opposite coefficients → <b>add</b> the equations') : B('المعاملان متساويان ← <b>نطرح</b> المعادلتين', 'Equal coefficients → <b>subtract</b> the equations')).replace(/<\/?b>/g, '') + B(' فيُحذف ', ' and ') + v + B('', ' cancels'), lexpr([Rs[o]], [w], 0) + ' = ' + fq2(Rs[2])));
+      const wv = o === 0 ? X : Y, vv = j === 0 ? X : Y;
+      out.push(SV(k++ + ') ' + B('نقسم على ', 'Divide by ') + fq2(Rs[o]), w + ' = ' + fq2(Rs[2]) + ' ÷ ' + parq(Rs[o]) + ' = ' + rootTxt(wv)));
+      const r = Math.abs(rows[0][j]) > 1e-12 ? 0 : 1, rr = rows[r];
+      const lft = Math.abs(rr[o]) > 1e-12 ? (rr[o] < 0 ? '−' : '') + (Math.abs(Math.abs(rr[o]) - 1) < 1e-12 ? '' : fq2(Math.abs(rr[o])) + '×') + parq(clean(wv)) : '';
+      out.push(SV(k++ + ') ' + B('نعوّض ', 'Substitute ') + w + ' = ' + rootTxt(wv) + B(' في المعادلة (', ' into equation (') + (r + 1) + ')', lft + lterm(rr[j], v, lft === '') + ' = ' + fq2(rr[2]) + '   →   ' + v + ' = ' + rootTxt(vv)));
+    }
+    out.push(SV(B('التحقق في المعادلتين', 'Check in both equations'), rows.map(r=> fq2(clean(r[0] * X + r[1] * Y)) + ' = ' + fq2(r[2])).join('   |   ') + '  ✓'));
+    out.push(TT(B('الحل هو الزوج المرتب (' + esc(vx(rootTxt(X))) + ' ، ' + esc(vx(rootTxt(Y))) + ') — وهو نقطة تقاطع المستقيمين.', 'The solution is the ordered pair (' + esc(rootTxt(X)) + ', ' + esc(rootTxt(Y)) + ') — the point where the two lines cross.')));
+    LQ.draw[cvId] = ()=> lin2Draw(cvId, rows, names, sol); setTimeout(LQ.draw[cvId], 0);
+    return grid([ansCard(x, X), ansCard(y, Y)]) + steps(out, B('خطوات الحل', 'Solution steps')) + `<canvas id="${cvId}" class="mt-cv" width="960" height="600"></canvas>`;
+  }
+
+  /* ---------- 3) three or more unknowns (Gaussian elimination + back substitution) ---------- */
+  function linNCore(text){
+    const lines = String(text).split(/\n|;/).map(s=> s.trim()).filter(Boolean);
+    if(lines.length < 2) return err(B('اكتب معادلتين على الأقل، كل معادلة في سطر.', 'Enter at least two equations, one per line.'));
+    if(lines.length > 6) return err(B('الحد الأقصى 6 معادلات.', 'At most 6 equations.'));
+    if(lines.some(l=> M.norm(l).indexOf('=') < 0)) return err(B('كل سطر يجب أن يكون معادلة فيها علامة =', 'Every line must be an equation with an = sign'));
+    const eqs = lines.map(l=> M.parseEq(l)); const names = readVars(eqs), n = names.length, m = eqs.length;
+    if(n < 2) return err(B('يجب أن يحتوي النظام متغيرين على الأقل.', 'The system needs at least two unknowns.'));
+    const A = []; for(const e of eqs){ const lf = linForm(M.SUB(e.l, e.r), names); if(!lf) return err(B('المعادلات يجب أن تكون من الدرجة الأولى (لا أُسس ولا ضرب متغير في متغير).', 'The equations must be first-degree (no powers, no product of unknowns).')); A.push(lf.co.map(clean).concat([clean(lf.c)])); }
+    const out = [TT(B('النظام فيه ' + m + ' معادلات و ' + n + ' متغيرات (' + names.map(v=> esc(vx(v))).join('، ') + '). نرقّم المعادلات ونرتّبها:', 'The system has ' + m + ' equations and ' + n + ' unknowns (' + names.join(', ') + '). Number and arrange them:'))];
+    A.forEach((r, i)=> out.push(SV('(' + (i + 1) + ')', eqTxt(r, names))));
+    if(m < n) out.push(TT(B('⚠ عدد المعادلات أقل من عدد المتغيرات، فغالباً يكون للنظام عدد لا نهائي من الحلول.', '⚠ Fewer equations than unknowns, so the system usually has infinitely many solutions.')));
+    out.push(TT(B('<b>طريقة الحذف (جاوس):</b> نحذف المتغير الأول من كل المعادلات تحته، ثم الثاني… حتى يبقى في آخر معادلة متغير واحد، ثم نعوّض للخلف.', '<b>Elimination (Gauss):</b> remove the first unknown from every equation below it, then the second… until the last equation has one unknown, then back-substitute.')));
+    const G = A.map(r=> r.slice()); const piv = []; let row = 0, k = 1;
+    for(let c = 0; c < n && row < m; c++){
+      let pv = -1; for(let r = row; r < m; r++) if(Math.abs(G[r][c]) > 1e-10 && (pv < 0 || (Math.abs(Math.abs(G[r][c]) - 1) < 1e-12 && Math.abs(Math.abs(G[pv][c]) - 1) > 1e-12))) pv = r;
+      if(pv < 0) continue;
+      if(pv !== row){ [G[pv], G[row]] = [G[row], G[pv]]; out.push(SV(k++ + ') ' + B('نبدّل المعادلتين ', 'Swap equations ') + '(' + (row + 1) + ') ⇄ (' + (pv + 1) + ')', G.map((r, i)=> '(' + (i + 1) + ')  ' + eqTxt(r, names)).join('\n'))); }
+      const changed = [];
+      for(let r = row + 1; r < m; r++){
+        if(Math.abs(G[r][c]) < 1e-12) continue;
+        const p = G[row][c], q = G[r][c];
+        let f1, f2; if(M.isInt(p) && M.isInt(q)){ const L = lcmI(Math.abs(p), Math.abs(q)); f1 = L / Math.abs(q); f2 = L / Math.abs(p) * Math.sign(p) * Math.sign(q); } else { f1 = 1; f2 = q / p; }
+        G[r] = G[r].map((x, j)=> clean(f1 * x - f2 * G[row][j]));
+        const g = G[r].every(x=> M.isInt(x)) ? G[r].reduce((s, x)=> gcdI(s, Math.abs(x)), 0) : 1; if(g > 1) G[r] = G[r].map(x=> clean(x / g));
+        changed.push('(' + (r + 1) + ') ← ' + (f1 === 1 ? '' : fq2(f1) + '×') + '(' + (r + 1) + ')' + (f2 < 0 ? ' + ' : ' − ') + (Math.abs(Math.abs(f2) - 1) < 1e-12 ? '' : fq2(Math.abs(f2)) + '×') + '(' + (row + 1) + ')' + (g > 1 ? '  ÷ ' + g : '') + ' :   ' + eqTxt(G[r], names));
+      }
+      if(changed.length) out.push(SV(k++ + ') ' + B('نحذف ', 'Eliminate ') + names[c] + B(' من المعادلات تحت (', ' from the equations below (') + (row + 1) + ')', changed.join('\n')));
+      piv.push([row, c]); row++;
+    }
+    out.push(SV(B('النظام بعد الحذف (صورة مثلثية)', 'The system after elimination (triangular form)'), G.map((r, i)=> '(' + (i + 1) + ')  ' + eqTxt(r, names)).join('\n')));
+    const bad = G.some(r=> r.slice(0, n).every(c=> Math.abs(c) < 1e-9) && Math.abs(r[n]) > 1e-9);
+    if(bad){ out.push(TT(B('ظهرت معادلة على الصورة 0 = عدد غير صفري، وهي عبارة خاطئة ← <b>لا يوجد حل</b> (النظام غير متّسق).', 'An equation of the form 0 = non-zero appeared, a false statement → <b>no solution</b> (inconsistent).'))); return note(B('لا يوجد حل ∅', 'No solution ∅'), 'bad') + steps(out, B('خطوات الحل', 'Solution steps')); }
+    if(piv.length < n){ const free = names.filter((v, c)=> !piv.some(p=> p[1] === c)); out.push(TT(B('عدد المعادلات المستقلة (' + piv.length + ') أقل من عدد المتغيرات (' + n + ')، فيبقى متغير حر (' + free.map(v=> esc(vx(v))).join('، ') + ') ← <b>عدد لا نهائي من الحلول</b>.', 'There are fewer independent equations (' + piv.length + ') than unknowns (' + n + '), leaving free unknown(s) (' + free.join(', ') + ') → <b>infinitely many solutions</b>.'))); return note(B('عدد لا نهائي من الحلول', 'Infinitely many solutions'), 'ok') + steps(out, B('خطوات الحل', 'Solution steps')); }
+    /* back substitution */
+    const sol = new Array(n).fill(0); const bs = [];
+    for(let t = piv.length - 1; t >= 0; t--){
+      const [r, c] = piv[t], R = G[r]; let rhs = R[n]; const known = [];
+      for(let j = c + 1; j < n; j++){ if(Math.abs(R[j]) > 1e-12){ rhs -= R[j] * sol[j]; known.push(fq2(R[j]) + '×' + parq(clean(sol[j]))); } }
+      sol[c] = rhs / R[c];
+      bs.push(names[c] + ' = (' + fq2(R[n]) + (known.length ? ' − (' + known.join(' + ') + ')' : '') + ') ÷ ' + parq(R[c]) + ' = ' + rootTxt(sol[c]));
+    }
+    out.push(SV(k++ + ') ' + B('التعويض للخلف: نبدأ من آخر معادلة', 'Back-substitution: start from the last equation'), bs.join('\n')));
+    out.push(SV(B('التحقق في المعادلات الأصلية', 'Check in the original equations'), A.map(r=> fq2(clean(r.slice(0, n).reduce((s, c, j)=> s + c * sol[j], 0))) + ' = ' + fq2(r[n])).join('   |   ') + '  ✓'));
+    out.push(TT(B('الحل: (' + names.map((v, j)=> esc(vx(v)) + ' = ' + esc(rootTxt(sol[j]))).join(' ، ') + ')', 'Solution: (' + names.map((v, j)=> v + ' = ' + rootTxt(sol[j])).join(', ') + ')')));
+    return grid(names.map((v, j)=> ansCard(v, sol[j]))) + steps(out, B('خطوات الحل', 'Solution steps'));
+  }
+
+  /* ---------- practice generators ---------- */
+  const PG = {
+    l1(lv){ const x = rndNZ(-9, 9);
+      if(lv === 1){ const a = rndNZ(2, 9), b = rnd(-15, 15); return { q:lexpr([a], ['x'], b) + ' = ' + fq2(a * x + b), sol:[x], names:['x'] }; }
+      if(lv === 2){ let a = rndNZ(-6, 9), c = rndNZ(-6, 9); while(c === a) c = rndNZ(-6, 9); const b = rnd(-12, 12), d = a * x + b - c * x; return { q:lexpr([a], ['x'], b) + ' = ' + lexpr([c], ['x'], d), sol:[x], names:['x'] }; }
+      const a = rnd(2, 6), p = rndNZ(-5, 5); let c = rndNZ(-4, 5); while(c === a) c = rndNZ(-4, 5); const d = a * (x + p) - c * x; return { q:a + '(x ' + (p < 0 ? '− ' + -p : '+ ' + p) + ') = ' + lexpr([c], ['x'], d), sol:[x], names:['x'] }; },
+    l2(lv){ const X = rnd(-8, 8), Y = rnd(-8, 8); let r1, r2;
+      do{ const R = lv === 1 ? ()=> rndNZ(-3, 3) : lv === 2 ? ()=> rndNZ(-6, 6) : ()=> rndNZ(-9, 9); r1 = [lv === 1 ? 1 : R(), R()]; r2 = [R(), lv === 1 ? rndNZ(-1, 1) : R()]; }while(r1[0] * r2[1] - r2[0] * r1[1] === 0);
+      return { q:[lexpr(r1, ['x', 'y'], 0) + ' = ' + fq2(r1[0] * X + r1[1] * Y), lexpr(r2, ['x', 'y'], 0) + ' = ' + fq2(r2[0] * X + r2[1] * Y)], sol:[X, Y], names:['x', 'y'] }; },
+    l3(lv){ const n = lv === 3 ? 4 : 3, names = ['x', 'y', 'z', 'w'].slice(0, n), S0 = names.map(()=> rnd(-6, 6)); const det3 = M2=>{ const G = M2.map(r=> r.slice()); let d = 1; for(let c = 0; c < n; c++){ let p = c; while(p < n && Math.abs(G[p][c]) < 1e-12) p++; if(p === n) return 0; if(p !== c){ [G[p], G[c]] = [G[c], G[p]]; d = -d; } d *= G[c][c]; for(let r = c + 1; r < n; r++){ const f = G[r][c] / G[c][c]; for(let j = c; j < n; j++) G[r][j] -= f * G[c][j]; } } return d; };
+      let Mx; do{ Mx = names.map(()=> names.map(()=> lv === 1 ? rnd(-1, 2) || 1 : rnd(-5, 5))); }while(Math.abs(det3(Mx)) < 0.5);
+      return { q:Mx.map(r=> lexpr(r, names, 0) + ' = ' + fq2(r.reduce((s, c, j)=> s + c * S0[j], 0))), sol:S0, names }; }
+  };
+  function pracHtml(id){ return `<p class="hint">${b('حل السؤال في دفترك، ثم اكتب الجواب واضغط «تحقّق». يمكنك كتابة كسر مثل 3/4.', 'Solve it on paper, type your answer and press “Check”. Fractions like 3/4 are fine.')}</p><div class="row">${sel(id + '-lv', 'المستوى', 'Level', [['1', 'سهل', 'Easy'], ['2', 'متوسط', 'Medium'], ['3', 'صعب', 'Hard']], '1')}</div><div class="fz-btns">${btn(id + '-new', 'سؤال جديد', 'New question', 'secondary')}</div><div id="mt-${id}-q"></div><div class="row" id="mt-${id}-ans"></div><div class="fz-btns">${btn(id + '-chk', 'تحقّق', 'Check')}${btn(id + '-sol', 'اعرض الحل', 'Show solution', 'secondary')}</div><div id="mt-${id}-score" class="hint"></div><div id="mt-${id}-fb"></div>`; }
+  function pracBind(id, gen, solve){
+    const P0 = LQ.pq[id] = { cur:null, ok:0, tot:0, answered:false };
+    const paintQ = ()=>{ const c = P0.cur; if(!c) return; const qs = Array.isArray(c.q) ? c.q : [c.q]; $('mt-' + id + '-q').innerHTML = `<div class="mt-wpans" dir="ltr" style="text-align:center;line-height:1.9">${qs.map(s=> esc(ltrA(vx(s)))).join('<br>')}</div>`; };
+    const nq = ()=>{ P0.cur = gen(+val(id + '-lv')); P0.answered = false; paintQ(); $('mt-' + id + '-ans').innerHTML = P0.cur.names.map((v, i)=> fld(id + '-a' + i, vx(v) + ' =', v + ' =', '')).join(''); $('mt-' + id + '-fb').innerHTML = ''; onEnter(P0.cur.names.map((v, i)=> id + '-a' + i), chk); };
+    const chk = ()=>{ const c = P0.cur; if(!c) return; const vals = c.names.map((v, i)=> numv(id + '-a' + i)); if(!allOk(vals)){ $('mt-' + id + '-fb').innerHTML = err(B('اكتب قيمة لكل متغير.', 'Enter a value for every unknown.')); return; }
+      const good = vals.every((x, i)=> Math.abs(x - c.sol[i]) < 1e-6); if(!P0.answered){ P0.tot++; if(good) P0.ok++; P0.answered = true; }
+      $('mt-' + id + '-fb').innerHTML = good ? note(B('✅ إجابة صحيحة! أحسنت.', '✅ Correct! Well done.'), 'ok') : note(B('❌ ليست صحيحة. راجع خطواتك أو اضغط «اعرض الحل».', '❌ Not quite. Check your steps or press “Show solution”.'), 'bad');
+      $('mt-' + id + '-score').innerHTML = esc(B('نتيجتك: ' + P0.ok + ' من ' + P0.tot, 'Score: ' + P0.ok + ' / ' + P0.tot)); };
+    $('mt-' + id + '-new').addEventListener('click', nq); $('mt-' + id + '-lv').addEventListener('change', nq); $('mt-' + id + '-chk').addEventListener('click', chk);
+    $('mt-' + id + '-sol').addEventListener('click', ()=>{ if(!P0.cur) return; if(!P0.answered){ P0.tot++; P0.answered = true; $('mt-' + id + '-score').innerHTML = esc(B('نتيجتك: ' + P0.ok + ' من ' + P0.tot, 'Score: ' + P0.ok + ' / ' + P0.tot)); } run('pq-' + id, 'mt-' + id + '-fb', ()=> solve(P0.cur.q)); });
+    P0.nq = nq; P0.paint = paintQ; return P0;
+  }
+  const subShow = (sec, chipId, key, k)=>{ LQ[key] = k; document.querySelectorAll('#mt-' + chipId + ' .img-chip').forEach(c=> c.classList.toggle('active', c.dataset.k === k)); document.querySelectorAll('#sec-' + sec + ' .mt-sub').forEach(d=> d.style.display = d.dataset.s === k ? '' : 'none'); };
+  const learnBox = (list, title)=> steps(list.map(x=> TT(x)), title);
+
+  reg('lin1', 'معادلات الدرجة الأولى بمتغير واحد', 'Linear equations: one unknown', '1️⃣', {
+    html: ()=> `<p class="hint">${b('اكتب معادلة من الدرجة الأولى بمتغير واحد (مثل 3س + 5 = 20) وستُحلّ خطوة بخطوة مع التحقق. يمكنك استخدام الأقواس والكسور.', 'Type a first-degree equation in one unknown (like 3x + 5 = 20) and it is solved step by step with a check. Brackets and fractions are fine.')}</p>
+      ${chips('l1-sub', [['solve', '✏️ حلّ معادلة', '✏️ Solve'], ['learn', '📘 الطريقة', '📘 Method'], ['prac', '🎯 تدرّب', '🎯 Practice']], LQ.s1)}
+      <div class="mt-sub" data-s="solve">${fld('l1-in', 'المعادلة', 'Equation', '3x + 5 = 20', { mode:'text' })}
+        ${exs('l1-ex', ['3x+5=20', '2x-7=x+4', '5(x-2)=3x+6', 'x/4+3=7', '(2x+1)/3=(x-2)/2', '0.5x+1.2=3.7', '7-2x=3(x+4)', '3(x+2)=3x+6', '2x+1=2x+5'])}
+        <div class="fz-btns">${btn('l1-go', 'حلّ المعادلة', 'Solve')}</div><div id="mt-l1-out"></div></div>
+      <div class="mt-sub" data-s="learn" style="display:none"><div id="mt-l1-learn"></div></div>
+      <div class="mt-sub" data-s="prac" style="display:none">${pracHtml('p1')}</div>`,
+    init(){
+      $('mt-l1-sub').addEventListener('click', e=>{ const c = e.target.closest('.img-chip'); if(!c) return; subShow('lin1', 'l1-sub', 's1', c.dataset.k); if(c.dataset.k === 'prac' && !LQ.pq.p1.cur) LQ.pq.p1.nq(); });
+      const g = ()=> run('l1', 'mt-l1-out', ()=> lin1Core(val('l1-in'))); $('mt-l1-go').addEventListener('click', g); onEnter(['l1-in'], g); bindEx('l1-ex', 'l1-in', g);
+      pracBind('p1', PG.l1, q=> lin1Core(q)); this.relang();
+    },
+    open(){ if(!LAST.l1) $('mt-l1-go').click(); },
+    relang(){ const el = $('mt-l1-learn'); if(el) el.innerHTML = learnBox([
+      B('<b>المعادلة من الدرجة الأولى بمتغير واحد</b> صورتها العامة: a' + vx('x') + ' + b = 0 حيث a ≠ 0، ولها حل وحيد هو ' + vx('x') + ' = −b/a.', '<b>A first-degree equation in one unknown</b> has the form ax + b = 0 with a ≠ 0, and its single solution is x = −b/a.'),
+      B('<b>الفكرة:</b> المعادلة مثل الميزان؛ أي عملية نجريها على طرف نجريها على الطرف الآخر حتى يبقى متوازناً.', '<b>Idea:</b> an equation is like a balance; whatever we do to one side we do to the other.'),
+      B('<b>1)</b> نفكّ الأقواس (خاصية التوزيع) ونجمع الحدود المتشابهة في كل طرف.', '<b>1)</b> Expand brackets (distributive property) and collect like terms on each side.'),
+      B('<b>2)</b> إذا وُجدت كسور نضرب الطرفين في المضاعف المشترك الأصغر للمقامات.', '<b>2)</b> If there are fractions, multiply both sides by the LCM of the denominators.'),
+      B('<b>3)</b> ننقل حدود المتغير إلى طرف والأعداد إلى الطرف الآخر (بالجمع أو الطرح للطرفين).', '<b>3)</b> Move the unknown terms to one side and the numbers to the other (add/subtract on both sides).'),
+      B('<b>4)</b> نقسم الطرفين على معامل المتغير.', '<b>4)</b> Divide both sides by the coefficient of the unknown.'),
+      B('<b>5)</b> نتحقق بالتعويض في المعادلة الأصلية.', '<b>5)</b> Check by substituting into the original equation.'),
+      B('<b>حالات خاصة:</b> إذا اختفى المتغير وبقي 0 = 0 فللمعادلة عدد لا نهائي من الحلول، وإذا بقي 0 = عدد غير صفري فلا يوجد حل.', '<b>Special cases:</b> if the unknown cancels leaving 0 = 0 there are infinitely many solutions; if 0 = non-zero, there is no solution.')], B('كيف نحل معادلة من الدرجة الأولى؟', 'How to solve a first-degree equation')); if(LQ.pq.p1 && LQ.pq.p1.cur) LQ.pq.p1.paint(); }
+  });
+
+  reg('lin2', 'معادلات الدرجة الأولى بمتغيرين', 'Linear equations: two unknowns', '2️⃣', {
+    html: ()=> `<p class="hint">${b('اكتب معادلتين بمتغيرين (س، ص) واختر طريقة الحل: الحذف أو التعويض أو كرامر أو الرسم البياني. يظهر الحل خطوة بخطوة مع رسم المستقيمين ونقطة تقاطعهما.', 'Type two equations in two unknowns (x, y) and pick a method: elimination, substitution, Cramer or graphing. The solution is shown step by step with both lines drawn and their intersection.')}</p>
+      ${chips('l2-sub', [['solve', '✏️ حلّ نظام', '✏️ Solve'], ['learn', '📘 الطرق', '📘 Methods'], ['prac', '🎯 تدرّب', '🎯 Practice']], LQ.s2)}
+      <div class="mt-sub" data-s="solve"><div class="row">${fld('l2-e1', 'المعادلة الأولى', 'First equation', '2x + 3y = 12', { mode:'text' })}${fld('l2-e2', 'المعادلة الثانية', 'Second equation', 'x - y = 1', { mode:'text' })}</div>
+        ${sel('l2-m', 'طريقة الحل', 'Method', [['elim', 'الحذف', 'Elimination'], ['sub', 'التعويض', 'Substitution'], ['cram', 'كرامر (المحددات)', 'Cramer (determinants)'], ['graph', 'الرسم البياني', 'Graphing']], 'elim')}
+        ${exs('l2-ex', ['x+y=10;x-y=4', '2x+3y=12;x-y=1', '3x-2y=4;5x+4y=14', 'y=2x+1;y=-x+7', 'x/2+y/3=4;x-y=3', '2x+4y=8;x+2y=4', 'x+y=3;x+y=5'])}
+        <div class="fz-btns">${btn('l2-go', 'حلّ النظام', 'Solve system')}</div><div id="mt-l2-out"></div></div>
+      <div class="mt-sub" data-s="learn" style="display:none"><div id="mt-l2-learn"></div></div>
+      <div class="mt-sub" data-s="prac" style="display:none">${pracHtml('p2')}</div>`,
+    init(){
+      $('mt-l2-sub').addEventListener('click', e=>{ const c = e.target.closest('.img-chip'); if(!c) return; subShow('lin2', 'l2-sub', 's2', c.dataset.k); if(c.dataset.k === 'prac' && !LQ.pq.p2.cur) LQ.pq.p2.nq(); });
+      const g = ()=> run('l2', 'mt-l2-out', ()=> lin2Core(val('l2-e1'), val('l2-e2'), val('l2-m'), 'mt-l2-cv')); $('mt-l2-go').addEventListener('click', g); onEnter(['l2-e1', 'l2-e2'], g); $('mt-l2-m').addEventListener('change', g);
+      $('mt-l2-ex').addEventListener('click', ev=>{ const x = ev.target.closest('.mt-ex'); if(!x) return; const p = x.dataset.v.split(';'); $('mt-l2-e1').value = p[0]; $('mt-l2-e2').value = p[1]; g(); });
+      pracBind('p2', PG.l2, q=> lin2Core(q[0], q[1], val('l2-m'), 'mt-p2-cv')); this.relang();
+    },
+    open(){ if(!LAST.l2) $('mt-l2-go').click(); },
+    relang(){ const X = vx('x'), Y = vx('y'); const el = $('mt-l2-learn'); if(el) el.innerHTML = learnBox([
+      B('<b>المعادلة من الدرجة الأولى بمتغيرين</b> صورتها a' + X + ' + b' + Y + ' = c، وتمثيلها البياني <b>خط مستقيم</b>. حل نظام من معادلتين هو الزوج المرتب (' + X + '، ' + Y + ') الذي يحقق المعادلتين معاً.', '<b>A first-degree equation in two unknowns</b> has the form ax + by = c and its graph is a <b>straight line</b>. Solving a system of two such equations means finding the ordered pair (x, y) that satisfies both.'),
+      B('<b>طريقة الحذف:</b> نضرب المعادلتين في أعداد مناسبة ليصبح معاملا أحد المتغيرين متساويين أو متعاكسين، ثم نطرح أو نجمع فيُحذف، ونحل الناتج ثم نعوّض.', '<b>Elimination:</b> multiply the equations so one unknown has equal or opposite coefficients, then subtract or add to remove it, solve, then substitute back.'),
+      B('<b>طريقة التعويض:</b> نعزل متغيراً من إحدى المعادلتين (يُفضّل الذي معامله 1)، ونعوّضه في الأخرى فتصبح بمتغير واحد.', '<b>Substitution:</b> isolate one unknown from one equation (preferably one with coefficient 1) and substitute it into the other.'),
+      B('<b>طريقة كرامر:</b> D = a₁b₂ − a₂b₁ ، ثم ' + X + ' = D' + X + '/D و ' + Y + ' = D' + Y + '/D.', '<b>Cramer:</b> D = a₁b₂ − a₂b₁, then x = Dx/D and y = Dy/D.'),
+      B('<b>الرسم البياني:</b> نرسم المستقيمين؛ نقطة تقاطعهما هي الحل.', '<b>Graphing:</b> draw both lines; their intersection is the solution.'),
+      B('<b>عدد الحلول:</b> مستقيمان متقاطعان ← حل وحيد. متوازيان ← لا يوجد حل. منطبقان ← عدد لا نهائي من الحلول.', '<b>Number of solutions:</b> intersecting lines → one solution; parallel → none; coincident → infinitely many.')], B('طرق حل نظام معادلتين', 'Methods for solving two equations')); if(LQ.pq.p2 && LQ.pq.p2.cur) LQ.pq.p2.paint(); },
+    theme(){ Object.keys(LQ.draw).forEach(k=>{ try{ LQ.draw[k](); }catch(e){} }); }
+  });
+
+  reg('lin3', 'معادلات الدرجة الأولى بثلاثة متغيرات فأكثر', 'Linear equations: three or more unknowns', '3️⃣', {
+    html: ()=> `<p class="hint">${b('اكتب كل معادلة في سطر (حتى 6 معادلات بمتغيرات مثل س، ص، ع، w). يُحل النظام بطريقة الحذف (جاوس) ثم التعويض للخلف مع شرح كل خطوة.', 'Type each equation on its own line (up to 6, with unknowns like x, y, z, w). The system is solved by elimination (Gauss) and back-substitution, explaining every step.')}</p>
+      ${chips('l3-sub', [['solve', '✏️ حلّ نظام', '✏️ Solve'], ['learn', '📘 الطريقة', '📘 Method'], ['prac', '🎯 تدرّب', '🎯 Practice']], LQ.s3)}
+      <div class="mt-sub" data-s="solve">${area('l3-in', 'المعادلات (كل معادلة في سطر)', 'Equations (one per line)', 'x + y + z = 6\n2x - y + z = 3\nx + 2y - z = 2', 4)}
+        ${exs('l3-ex', ['x+y+z=6;2x-y+z=3;x+2y-z=2', '2x+y-z=8;-3x-y+2z=-11;-2x+y+2z=-3', 'x+2y+3z=14;2x-y+z=3;3x+y-2z=-1', 'x+y+z+w=10;x-y+z-w=-2;2x+y-z+w=5;x+2y+z-2w=0', 'x+y+z=3;2x+2y+2z=6;x-y=0', 'x+y+z=1;x+y+z=2;x-y+z=0'])}
+        <div class="fz-btns">${btn('l3-go', 'حلّ النظام', 'Solve system')}</div><div id="mt-l3-out"></div></div>
+      <div class="mt-sub" data-s="learn" style="display:none"><div id="mt-l3-learn"></div></div>
+      <div class="mt-sub" data-s="prac" style="display:none">${pracHtml('p3')}</div>`,
+    init(){
+      $('mt-l3-sub').addEventListener('click', e=>{ const c = e.target.closest('.img-chip'); if(!c) return; subShow('lin3', 'l3-sub', 's3', c.dataset.k); if(c.dataset.k === 'prac' && !LQ.pq.p3.cur) LQ.pq.p3.nq(); });
+      const g = ()=> run('l3', 'mt-l3-out', ()=> linNCore(val('l3-in'))); $('mt-l3-go').addEventListener('click', g);
+      bindEx('l3-ex', 'l3-in', ()=>{ $('mt-l3-in').value = $('mt-l3-in').value.replace(/;/g, '\n'); g(); });
+      pracBind('p3', PG.l3, q=> linNCore(q.join('\n'))); this.relang();
+    },
+    open(){ if(!LAST.l3) $('mt-l3-go').click(); },
+    relang(){ const el = $('mt-l3-learn'); if(el) el.innerHTML = learnBox([
+      B('<b>المعادلة من الدرجة الأولى بثلاثة متغيرات</b> صورتها a' + vx('x') + ' + b' + vx('y') + ' + c' + vx('z') + ' = d، وتمثّل <b>مستوى</b> في الفضاء. حل النظام هو الثلاثي المرتب الذي يحقق كل المعادلات.', '<b>A first-degree equation in three unknowns</b> has the form ax + by + cz = d and represents a <b>plane</b> in space. The solution is the ordered triple satisfying every equation.'),
+      B('<b>1)</b> نختار معادلة ونستخدمها لحذف المتغير الأول من باقي المعادلات (بالضرب ثم الطرح أو الجمع).', '<b>1)</b> Use one equation to remove the first unknown from the others (multiply, then subtract or add).'),
+      B('<b>2)</b> يتبقى نظام أصغر بمتغير أقل؛ نكرر الحذف حتى تبقى معادلة بمتغير واحد.', '<b>2)</b> A smaller system with one fewer unknown remains; repeat until one equation has a single unknown.'),
+      B('<b>3)</b> نحل آخر معادلة، ثم <b>نعوّض للخلف</b> لإيجاد بقية المتغيرات.', '<b>3)</b> Solve the last equation, then <b>back-substitute</b> to find the others.'),
+      B('<b>4)</b> نتحقق بالتعويض في كل المعادلات الأصلية.', '<b>4)</b> Check in every original equation.'),
+      B('<b>نفس الطريقة تعمل لأربعة متغيرات أو أكثر</b>: نحتاج عادةً عدد معادلات مستقلة يساوي عدد المتغيرات.', '<b>The same method works for four or more unknowns</b>: normally you need as many independent equations as unknowns.'),
+      B('<b>حالات خاصة:</b> ظهور 0 = عدد غير صفري ← لا يوجد حل. ظهور 0 = 0 (معادلة تابعة) ← عدد لا نهائي من الحلول.', '<b>Special cases:</b> 0 = non-zero → no solution; 0 = 0 (dependent equation) → infinitely many solutions.')], B('طريقة الحذف والتعويض للخلف', 'Elimination and back-substitution')); if(LQ.pq.p3 && LQ.pq.p3.cur) LQ.pq.p3.paint(); }
   });
 
   /* ======================= 2) ALGEBRA ======================= */
@@ -22423,8 +22718,9 @@ if(typeof module !== 'undefined') module.exports = M;
 
   /* ----- triangle solver ----- */
   const rad = d=> d * Math.PI / 180, dg = r=> r * 180 / Math.PI;
-  function triSolve(){
-    const keys = ['a', 'b', 'c', 'A', 'B', 'C']; const v = {}; keys.forEach(k=>{ const t = val('tr-' + k).trim(); v[k] = t === '' ? null : M.num(t); }); const given = keys.filter(k=> v[k] !== null);
+  function triSolve(pf){
+    pf = typeof pf === 'string' ? pf : 'tr';
+    const keys = ['a', 'b', 'c', 'A', 'B', 'C']; const v = {}; keys.forEach(k=>{ const t = val(pf + '-' + k).trim(); v[k] = t === '' ? null : M.num(t); }); const given = keys.filter(k=> v[k] !== null);
     if(given.some(k=> !isFinite(v[k]) || v[k] <= 0)) return err(B('كل القيم الموجبة فقط.', 'Positive values only.'));
     if(given.length !== 3 || !given.some(k=> k === k.toLowerCase())) return err(B('أدخل ثلاث قيم بالضبط (ضلع واحد على الأقل) واترك الباقي فارغاً.', 'Enter exactly three values (at least one side) and leave the rest empty.'));
     const sd = given.filter(k=> k === k.toLowerCase()), an = given.filter(k=> k !== k.toLowerCase());
@@ -22470,7 +22766,7 @@ if(typeof module !== 'undefined') module.exports = M;
       const area = 0.5 * s.a * s.b * Math.sin(rad(s.C)), per = s.a + s.b + s.c, r = ((s.A + s.B + s.C) | 0);
       html += (sols.length > 1 ? `<div class="mt-kind">${B('الحل ', 'Solution ')}${i + 1}</div>` : '') + grid(['a', 'b', 'c'].map(k=> res(B('الضلع ', 'Side ') + k, fx(s[k], 5))).concat(['A', 'B', 'C'].map(k=> res(B('الزاوية ', 'Angle ') + k, fx(s[k], 4) + '°')), [res(B('المساحة', 'Area'), fx(area, 5)), res(B('المحيط', 'Perimeter'), fx(per, 5))])) + `<div class="mt-nlw">${triSvg(s)}</div>`;
     });
-    const type = (()=>{ const s = sols[0]; const ang = [s.A, s.B, s.C]; const sides = [s.a, s.b, s.c].map(x=> +x.toFixed(6)); const eq = new Set(sides).size; return (ang.some(x=> Math.abs(x - 90) < 1e-6) ? B('قائم الزاوية', 'right') + ' — ' : ang.some(x=> x > 90 + 1e-6) ? B('منفرج الزاوية', 'obtuse') + ' — ' : B('حاد الزوايا', 'acute') + ' — ') + (eq === 1 ? B('متساوي الأضلاع', 'equilateral') : eq === 2 ? B('متساوي الساقين', 'isosceles') : B('مختلف الأضلاع', 'scalene')); })();
+    const type = (()=>{ const s = sols[0]; const ang = [s.A, s.B, s.C]; const sides = [s.a, s.b, s.c].map(x=> +x.toFixed(6)); const eq = new Set(sides).size; return (ang.some(x=> Math.abs(x - 90) < 1e-6) ? B('قائم الزاوية', 'right') + ' — ' : ang.some(x=> x > 90 + 1e-6) ? B('منفرج الزاوية', 'obtuse') + ' — ' : B('حاد الزوايا', 'acute') + ' — ') + (eq === 1 ? B('متساوي الأضلاع', 'equilateral') : eq === 2 ? B('متطابق الضلعين', 'isosceles') : B('مختلف الأضلاع', 'scalene')); })();
     return `<div class="mt-kind">${type}</div>` + html + steps(out, B('خطوات الحل', 'Solution steps')) + note(B('مساحة المثلث = ½·a·b·sin C. الأطوال بأي وحدة موحّدة والزوايا بالدرجات.', 'Area = ½·a·b·sin C. Lengths in any consistent unit, angles in degrees.'));
   }
   function triSvg(s){
@@ -22516,7 +22812,7 @@ if(typeof module !== 'undefined') module.exports = M;
     const area2 = A[0] * (Bq[1] - Cq[1]) + Bq[0] * (Cq[1] - A[1]) + Cq[0] * (A[1] - Bq[1]); const area = Math.abs(area2) / 2;
     const out = [S(B('الأضلاع بصيغة المسافة', 'Sides by the distance formula'), 'AB = ' + fx(c, 5) + '   BC = ' + fx(a, 5) + '   CA = ' + fx(b, 5)), S(B('المساحة بقانون الحذاء (Shoelace)', 'Area by the shoelace formula'), 'A = ½ |x₁(y₂−y₃) + x₂(y₃−y₁) + x₃(y₁−y₂)| = ½ |' + fx(area2) + '| = ' + fx(area, 6)), S(B('المحيط', 'Perimeter'), fx(a + b + c, 5)), S(B('مركز الثقل', 'Centroid'), '(' + rootTxt((A[0] + Bq[0] + Cq[0]) / 3) + ' , ' + rootTxt((A[1] + Bq[1] + Cq[1]) / 3) + ')')];
     if(area < 1e-12) out.push(T(B('المساحة صفر: النقاط الثلاث على استقامة واحدة.', 'Area is zero: the three points are collinear.')));
-    const sq = [a * a, b * b, c * c].sort((x, y)=> x - y); out.push(T(B('نوع المثلث: ', 'Triangle type: ') + (Math.abs(sq[0] + sq[1] - sq[2]) < 1e-9 * Math.max(1, sq[2]) ? B('قائم الزاوية (يحقق فيثاغورس)', 'right-angled (satisfies Pythagoras)') : sq[0] + sq[1] < sq[2] ? B('منفرج الزاوية', 'obtuse') : B('حاد الزوايا', 'acute')) + ' — ' + (Math.abs(a - b) < 1e-9 && Math.abs(b - c) < 1e-9 ? B('متساوي الأضلاع', 'equilateral') : Math.abs(a - b) < 1e-9 || Math.abs(b - c) < 1e-9 || Math.abs(a - c) < 1e-9 ? B('متساوي الساقين', 'isosceles') : B('مختلف الأضلاع', 'scalene'))));
+    const sq = [a * a, b * b, c * c].sort((x, y)=> x - y); out.push(T(B('نوع المثلث: ', 'Triangle type: ') + (Math.abs(sq[0] + sq[1] - sq[2]) < 1e-9 * Math.max(1, sq[2]) ? B('قائم الزاوية (يحقق فيثاغورس)', 'right-angled (satisfies Pythagoras)') : sq[0] + sq[1] < sq[2] ? B('منفرج الزاوية', 'obtuse') : B('حاد الزوايا', 'acute')) + ' — ' + (Math.abs(a - b) < 1e-9 && Math.abs(b - c) < 1e-9 ? B('متساوي الأضلاع', 'equilateral') : Math.abs(a - b) < 1e-9 || Math.abs(b - c) < 1e-9 || Math.abs(a - c) < 1e-9 ? B('متطابق الضلعين', 'isosceles') : B('مختلف الأضلاع', 'scalene'))));
     return grid([res(B('المساحة', 'Area'), fx(area, 6)), res(B('المحيط', 'Perimeter'), fx(a + b + c, 5))]) + steps(out, B('خطوات الحل', 'Solution steps'));
   }
   function circleCalc(){
@@ -22587,9 +22883,9 @@ if(typeof module !== 'undefined') module.exports = M;
     if(byAngle === 'right' && bySide === 'isosceles') special = 'isoright'; else if(byAngle === 'right' && Math.abs(ang[0] - 30) < 1e-4 && Math.abs(ang[1] - 60) < 1e-4) special = '306090';
     return { bySide, byAngle, special, sq, d };
   }
-  const SIDE_N = { equilateral:['متساوي الأضلاع', 'Equilateral'], isosceles:['متساوي الساقين', 'Isosceles'], scalene:['مختلف الأضلاع', 'Scalene'] };
+  const SIDE_N = { equilateral:['متساوي الأضلاع', 'Equilateral'], isosceles:['متطابق الضلعين', 'Isosceles'], scalene:['مختلف الأضلاع', 'Scalene'] };
   const ANG_N = { acute:['حادّ الزوايا', 'Acute'], right:['قائم الزاوية', 'Right'], obtuse:['منفرج الزاوية', 'Obtuse'] };
-  const SPEC_N = { isoright:['قائم الزاوية ومتساوي الساقين (45°-45°-90°)', 'Isosceles right triangle (45°-45°-90°)'], '306090':['مثلث 30°-60°-90°', '30°-60°-90° triangle'] };
+  const SPEC_N = { isoright:['قائم الزاوية ومتطابق الضلعين (45°-45°-90°)', 'Isosceles right triangle (45°-45°-90°)'], '306090':['مثلث 30°-60°-90°', '30°-60°-90° triangle'] };
   const TCOL = { equilateral:'#3c8a5a', isosceles:'#2f7fb0', scalene:'#9b59b6', acute:'#d08a2e', right:'#c0504d', obtuse:'#7a6a55' };
   /* nice drawing with tick marks, angle marks and labels */
   function triSvgX(t, o){
@@ -22619,7 +22915,7 @@ if(typeof module !== 'undefined') module.exports = M;
   function triReport(t, why){
     const cs = classifyTri(t); const s = (t.a + t.b + t.c) / 2, K = Math.sqrt(Math.max(0, s * (s - t.a) * (s - t.b) * (s - t.c))); const out = [];
     out.push(S(B('نقارن الأضلاع', 'Compare the sides'), 'a = ' + fx(t.a, 4) + '   b = ' + fx(t.b, 4) + '   c = ' + fx(t.c, 4)));
-    out.push(T(B('التصنيف حسب <b>الأضلاع</b>: ', 'By <b>sides</b>: ') + (cs.bySide === 'equilateral' ? B('الأضلاع الثلاثة متساوية ← <b>متساوي الأضلاع</b> (وزواياه كلها 60°).', 'all three sides are equal → <b>equilateral</b> (all angles are 60°).') : cs.bySide === 'isosceles' ? B('ضلعان متساويان ← <b>متساوي الساقين</b> (والزاويتان المقابلتان لهما متساويتان).', 'two sides are equal → <b>isosceles</b> (the angles opposite them are equal).') : B('كل الأضلاع مختلفة ← <b>مختلف الأضلاع</b> (وكل زواياه مختلفة).', 'all sides differ → <b>scalene</b> (all angles differ).'))));
+    out.push(T(B('التصنيف حسب <b>الأضلاع</b>: ', 'By <b>sides</b>: ') + (cs.bySide === 'equilateral' ? B('الأضلاع الثلاثة متساوية ← <b>متساوي الأضلاع</b> (وزواياه كلها 60°).', 'all three sides are equal → <b>equilateral</b> (all angles are 60°).') : cs.bySide === 'isosceles' ? B('ضلعان متساويان ← <b>متطابق الضلعين</b> (والزاويتان المقابلتان لهما متساويتان).', 'two sides are equal → <b>isosceles</b> (the angles opposite them are equal).') : B('كل الأضلاع مختلفة ← <b>مختلف الأضلاع</b> (وكل زواياه مختلفة).', 'all sides differ → <b>scalene</b> (all angles differ).'))));
     out.push(S(B('الزوايا', 'Angles'), 'A = ' + fx(t.A, 3) + '°   B = ' + fx(t.B, 3) + '°   C = ' + fx(t.C, 3) + '°   (Σ = ' + fx(t.A + t.B + t.C, 2) + '°)'));
     const [x, y, z] = cs.sq.map(v=> fx(v, 4)); out.push(S(B('اختبار فيثاغورس على أطول ضلع', 'Pythagoras test on the longest side'), 'a² + b² (' + B('الأصغران', 'the two smaller') + ') = ' + x + ' + ' + y + ' = ' + fx(cs.sq[0] + cs.sq[1], 4) + '   ' + B('مقابل', 'vs') + '   c² = ' + z));
     out.push(T(B('التصنيف حسب <b>الزوايا</b>: ', 'By <b>angles</b>: ') + (cs.byAngle === 'right' ? B('المجموع = مربع الأطول ← <b>قائم الزاوية</b> (إحدى زواياه 90°).', 'the sum equals the square of the longest side → <b>right</b> (one angle is 90°).') : cs.byAngle === 'acute' ? B('المجموع أكبر من مربع الأطول ← <b>حادّ الزوايا</b> (كل زواياه أقل من 90°).', 'the sum is greater than the square of the longest side → <b>acute</b> (every angle is under 90°).') : B('المجموع أصغر من مربع الأطول ← <b>منفرج الزاوية</b> (إحدى زواياه أكبر من 90°).', 'the sum is less than the square of the longest side → <b>obtuse</b> (one angle is over 90°).'))));
@@ -22644,16 +22940,16 @@ if(typeof module !== 'undefined') module.exports = M;
   /* ---------- gallery ---------- */
   const GAL = [
     { id:'equilateral', ar:'متساوي الأضلاع', en:'Equilateral', t:triFromSides(6, 6, 6), ex:['sides', 6, 6, 6], pa:['الأضلاع الثلاثة متساوية.', 'الزوايا الثلاث كلها 60°.', 'له 3 محاور تماثل.', 'المساحة = (√3/4)·a²  ،  الارتفاع = (√3/2)·a', 'المتوسطات والارتفاعات والمنصّفات تنطبق على بعضها.'], pe:['All three sides are equal.', 'All three angles are 60°.', 'It has 3 lines of symmetry.', 'Area = (√3/4)·a²,  height = (√3/2)·a', 'Medians, altitudes and bisectors coincide.'] },
-    { id:'isosceles', ar:'متساوي الساقين', en:'Isosceles', t:triFromSides(5, 5, 8), ex:['sides', 5, 5, 8], pa:['ضلعان (الساقان) متساويان.', 'زاويتا القاعدة متساويتان.', 'الارتفاع على القاعدة ينصّفها وينصّف زاوية الرأس.', 'الارتفاع h = √(a² − (b/2)²)  ،  المساحة = ½·b·h'], pe:['Two sides (the legs) are equal.', 'The base angles are equal.', 'The altitude to the base bisects the base and the apex angle.', 'Height h = √(a² − (b/2)²),  area = ½·b·h'] },
+    { id:'isosceles', ar:'متطابق الضلعين', en:'Isosceles', t:triFromSides(5, 5, 8), ex:['sides', 5, 5, 8], pa:['ضلعان متطابقان (متساويان في الطول).', 'زاويتا القاعدة متساويتان.', 'الارتفاع على القاعدة ينصّفها وينصّف زاوية الرأس.', 'الارتفاع h = √(a² − (b/2)²)  ،  المساحة = ½·b·h'], pe:['Two sides (the legs) are equal.', 'The base angles are equal.', 'The altitude to the base bisects the base and the apex angle.', 'Height h = √(a² − (b/2)²),  area = ½·b·h'] },
     { id:'scalene', ar:'مختلف الأضلاع', en:'Scalene', t:triFromSides(6, 7, 9), ex:['sides', 6, 7, 9], pa:['كل الأضلاع مختلفة وكل الزوايا مختلفة.', 'الضلع الأكبر يقابل الزاوية الأكبر.', 'لا يوجد له محور تماثل.', 'المساحة بقانون هيرون أو ½·a·b·sin C'], pe:['All sides and all angles are different.', 'The longest side is opposite the largest angle.', 'It has no line of symmetry.', 'Area by Heron’s formula or ½·a·b·sin C'] },
     { id:'acute', ar:'حادّ الزوايا', en:'Acute', t:triFromSides(6, 7, 8), ex:['sides', 6, 7, 8], pa:['كل زواياه أقل من 90°.', 'a² + b² > c² حيث c أطول ضلع.', 'مركز الدائرة المارة برؤوسه داخل المثلث.'], pe:['Every angle is less than 90°.', 'a² + b² > c² where c is the longest side.', 'The circumcentre lies inside the triangle.'] },
     { id:'right', ar:'قائم الزاوية', en:'Right', t:triFromSides(3, 4, 5), ex:['sides', 3, 4, 5], pa:['إحدى زواياه 90° (يُرمز لها بمربع صغير).', 'فيثاغورس: a² + b² = c² (الوتر c هو الأطول).', 'المساحة = ½·a·b  ،  مركز الدائرة المحيطة منتصف الوتر.', 'sin = المقابل/الوتر ، cos = المجاور/الوتر ، tan = المقابل/المجاور', 'ثلاثيات شهيرة: 3-4-5 ، 5-12-13 ، 8-15-17 ، 7-24-25'], pe:['One angle is 90° (marked with a small square).', 'Pythagoras: a² + b² = c² (the hypotenuse c is the longest side).', 'Area = ½·a·b; the circumcentre is the midpoint of the hypotenuse.', 'sin = opposite/hypotenuse, cos = adjacent/hypotenuse, tan = opposite/adjacent', 'Famous triples: 3-4-5, 5-12-13, 8-15-17, 7-24-25'] },
     { id:'obtuse', ar:'منفرج الزاوية', en:'Obtuse', t:triFromSides(4, 5, 8), ex:['sides', 4, 5, 8], pa:['إحدى زواياه أكبر من 90° والاثنتان الأخريان حادّتان.', 'a² + b² < c² حيث c أطول ضلع.', 'مركز الدائرة المحيطة خارج المثلث.', 'لا يمكن أن يحوي أكثر من زاوية منفرجة واحدة.'], pe:['One angle is greater than 90° and the other two are acute.', 'a² + b² < c² where c is the longest side.', 'The circumcentre lies outside the triangle.', 'A triangle cannot have more than one obtuse angle.'] },
-    { id:'isoright', ar:'قائم متساوي الساقين (45°-45°-90°)', en:'Isosceles right (45°-45°-90°)', t:triFromAngles(45, 45, 90), ex:['angles', 45, 45, 90], pa:['نصف مربع مقطوع بقطره.', 'النسبة بين الأضلاع 1 : 1 : √2.', 'الوتر = الضلع × √2.'], pe:['Half of a square cut along its diagonal.', 'Sides are in the ratio 1 : 1 : √2.', 'Hypotenuse = leg × √2.'] },
+    { id:'isoright', ar:'قائم متطابق الضلعين (45°-45°-90°)', en:'Isosceles right (45°-45°-90°)', t:triFromAngles(45, 45, 90), ex:['angles', 45, 45, 90], pa:['نصف مربع مقطوع بقطره.', 'النسبة بين الأضلاع 1 : 1 : √2.', 'الوتر = الضلع × √2.'], pe:['Half of a square cut along its diagonal.', 'Sides are in the ratio 1 : 1 : √2.', 'Hypotenuse = leg × √2.'] },
     { id:'306090', ar:'مثلث 30°-60°-90°', en:'30°-60°-90° triangle', t:triFromAngles(30, 60, 90), ex:['angles', 30, 60, 90], pa:['نصف مثلث متساوي الأضلاع مقطوع بارتفاعه.', 'النسبة بين الأضلاع 1 : √3 : 2.', 'الضلع المقابل لـ 30° = نصف الوتر.'], pe:['Half of an equilateral triangle cut along its altitude.', 'Sides are in the ratio 1 : √3 : 2.', 'The side opposite 30° is half the hypotenuse.'] }
   ];
   function galHtml(){
-    return `<div class="mt-gal">${GAL.map((g, i)=> `<div class="mt-gc"><h4>${esc(B(g.ar, g.en))}</h4><div class="mt-nlw">${triSvgX(g.t, { w:300, h:190, lens:false, angles:false })}</div><ul>${(lang() === 'en' ? g.pe : g.pa).map(x=> `<li>${esc(x)}</li>`).join('')}</ul><button type="button" class="btn secondary mt-gtry" data-i="${i}">${B('جرّبه في المصنّف', 'Try it in the classifier')}</button></div>`).join('')}</div>` + `<div class="fz-steps mt-steps"><div class="mt-sh">${B('ملخّص سريع', 'Quick summary')}</div>${T(B('<b>حسب الأضلاع:</b> متساوي الأضلاع (3 متساوية) ، متساوي الساقين (2 متساويان) ، مختلف الأضلاع (لا شيء متساوٍ).', '<b>By sides:</b> equilateral (3 equal), isosceles (2 equal), scalene (none equal).'))}${T(B('<b>حسب الزوايا:</b> حادّ (كلها < 90°) ، قائم (زاوية = 90°) ، منفرج (زاوية > 90°).', '<b>By angles:</b> acute (all < 90°), right (one = 90°), obtuse (one > 90°).'))}${T(B('يمكن الجمع بين التصنيفين، مثل: قائم الزاوية ومتساوي الساقين، أو منفرج ومتساوي الساقين. أما متساوي الأضلاع فهو دائماً حادّ الزوايا.', 'The two classifications combine, e.g. right isosceles or obtuse isosceles. An equilateral triangle is always acute.'))}</div>`;
+    return `<div class="mt-gal">${GAL.map((g, i)=> `<div class="mt-gc"><h4>${esc(B(g.ar, g.en))}</h4><div class="mt-nlw">${triSvgX(g.t, { w:300, h:190, lens:false, angles:false })}</div><ul>${(lang() === 'en' ? g.pe : g.pa).map(x=> `<li>${esc(x)}</li>`).join('')}</ul><button type="button" class="btn secondary mt-gtry" data-i="${i}">${B('جرّبه في المصنّف', 'Try it in the classifier')}</button></div>`).join('')}</div>` + `<div class="fz-steps mt-steps"><div class="mt-sh">${B('ملخّص سريع', 'Quick summary')}</div>${T(B('<b>حسب الأضلاع:</b> متساوي الأضلاع (3 متساوية) ، متطابق الضلعين (2 متساويان) ، مختلف الأضلاع (لا شيء متساوٍ).', '<b>By sides:</b> equilateral (3 equal), isosceles (2 equal), scalene (none equal).'))}${T(B('<b>حسب الزوايا:</b> حادّ (كلها < 90°) ، قائم (زاوية = 90°) ، منفرج (زاوية > 90°).', '<b>By angles:</b> acute (all < 90°), right (one = 90°), obtuse (one > 90°).'))}${T(B('يمكن الجمع بين التصنيفين، مثل: قائم الزاوية ومتطابق الضلعين، أو منفرج ومتطابق الضلعين. أما متساوي الأضلاع فهو دائماً حادّ الزوايا.', 'The two classifications combine, e.g. right isosceles or obtuse isosceles. An equilateral triangle is always acute.'))}</div>`;
   }
   /* ---------- centres & special lines ---------- */
   function cenCalc(){
@@ -22696,23 +22992,102 @@ if(typeof module !== 'undefined') module.exports = M;
     T(B('⚠ لا تكفي: (ض ض ز SSA) غير المحصورة، ولا (ز ز ز AAA) فهي تعطي تشابهاً فقط.', '⚠ Not enough: SSA (non-included angle), nor AAA, which only gives similarity.')),
     T(B('<b>حالات التشابه:</b> زاويتان متساويتان (AA) ، أو ثلاثة أضلاع متناسبة ، أو ضلعان متناسبان وزاوية محصورة متساوية.', '<b>Similarity criteria:</b> two equal angles (AA), or three proportional sides, or two proportional sides with equal included angle.'))], B('قواعد مهمة', 'Key rules'));
 
+  /* ---------- calculate angles & sides ---------- */
+  const TS_M = [['ang3', 'الزاوية الثالثة (مجموع الزوايا 180°)', 'Third angle (angles sum to 180°)'], ['pyth', 'قائم الزاوية: ضلعان ← الضلع الثالث والزوايا (فيثاغورس)', 'Right triangle: two sides → third side & angles (Pythagoras)'], ['rt', 'قائم الزاوية: زاوية وضلع ← بقية الأضلاع (جا، جتا، ظا)', 'Right triangle: angle and side → other sides (sin, cos, tan)'], ['iso', 'متطابق الضلعين: زاوية ← بقية الزوايا', 'Isosceles: one angle → the others'], ['gen', 'أي مثلث: ثلاثة معطيات (قانون الجيب وجيب التمام)', 'Any triangle: three values (laws of sines & cosines)']];
+  const tsWrap = (t, cards, out, title)=> grid(cards) + (t ? typeBadges(classifyTri(t)) + `<div class="mt-nlw">${triSvgX(t)}</div>` : '') + steps(out, title || B('خطوات الحل', 'Solution steps'));
+  const RTNOTE = ()=> note(B('الرموز: الزاوية القائمة عند C، والوتر c (أطول ضلع ويقابل القائمة)، والضلع a يقابل الزاوية A، والضلع b يجاورها.', 'Notation: the right angle is at C, the hypotenuse c is the longest side (opposite the right angle), side a is opposite angle A and side b is adjacent to it.'));
+  function tsCalc(){
+    const m = val('ts-m'); const out = [];
+    if(m === 'ang3'){
+      const [A, Bq] = nums('ts-qA', 'ts-qB'); if(!allOk([A, Bq]) || A <= 0 || Bq <= 0) return err(B('أدخل زاويتين موجبتين.', 'Enter two positive angles.'));
+      if(A + Bq >= 180) return err(B('مجموع الزاويتين (' + fx(A + Bq, 3) + '°) يجب أن يكون أقل من 180°.', 'The two angles (' + fx(A + Bq, 3) + '°) must sum to less than 180°.'));
+      const C = 180 - A - Bq;
+      out.push(TT(B('مجموع قياسات زوايا المثلث الداخلية = <b>180°</b>.', 'The interior angles of a triangle add up to <b>180°</b>.')));
+      out.push(S(B('نجمع الزاويتين المعلومتين', 'Add the two known angles'), 'A + B = ' + fx(A, 4) + '° + ' + fx(Bq, 4) + '° = ' + fx(A + Bq, 4) + '°'));
+      out.push(S(B('نطرح من 180°', 'Subtract from 180°'), 'C = 180° − ' + fx(A + Bq, 4) + '° = ' + fx(C, 4) + '°'));
+      out.push(S(B('الزوايا الخارجية (الخارجية = مجموع الداخليتين البعيدتين)', 'Exterior angles (exterior = sum of the two remote interior angles)'), 'A: ' + fx(Bq + C, 4) + '°   B: ' + fx(A + C, 4) + '°   C: ' + fx(A + Bq, 4) + '°'));
+      const t = triFromAngles(A, Bq, C); const cs = classifyTri(t);
+      out.push(TT(B('أكبر زاوية ' + fx(Math.max(A, Bq, C), 3) + '° ← المثلث <b>' + ANG_N[cs.byAngle][0] + '</b>.', 'The largest angle is ' + fx(Math.max(A, Bq, C), 3) + '° → the triangle is <b>' + ANG_N[cs.byAngle][1].toLowerCase() + '</b>.')));
+      return grid([res(B('الزاوية C', 'Angle C'), fx(C, 4) + '°'), res(B('الزاوية الخارجية عند C', 'Exterior angle at C'), fx(A + Bq, 4) + '°', '', false)]) + typeBadges(cs) + `<div class="mt-nlw">${triSvgX(t, { lens:false })}</div>` + steps(out, B('خطوات الحل', 'Solution steps')) + note(B('الأطوال في الرسم توضيحية؛ الزوايا وحدها لا تحدد حجم المثلث بل شكله فقط.', 'Lengths in the drawing are illustrative: angles alone fix the shape of a triangle, not its size.'));
+    }
+    if(m === 'pyth'){
+      const g = id=>{ const s = val(id).trim(); return s === '' ? null : M.num(s); };
+      let a = g('ts-pa'), b2 = g('ts-pb'), c = g('ts-pc'); const known = [a, b2, c].filter(x=> x !== null);
+      if(known.length !== 2) return err(B('أدخل ضلعين فقط واترك الضلع المجهول فارغاً.', 'Enter exactly two sides and leave the unknown one empty.'));
+      if(known.some(x=> !isFinite(x) || x <= 0)) return err(B('الأطوال يجب أن تكون أعداداً موجبة.', 'Lengths must be positive numbers.'));
+      out.push(TT(B('نظرية فيثاغورس: في المثلث القائم، <b>مربع الوتر = مجموع مربعي الضلعين الآخرين</b>: c² = a² + b²', 'Pythagoras: in a right triangle, <b>the square of the hypotenuse equals the sum of the squares of the other two sides</b>: c² = a² + b²')));
+      if(c === null){ c = Math.sqrt(a * a + b2 * b2); out.push(S(B('المجهول هو الوتر', 'The unknown is the hypotenuse'), 'c² = ' + fx(a) + '² + ' + fx(b2) + '² = ' + fx(a * a, 6) + ' + ' + fx(b2 * b2, 6) + ' = ' + fx(a * a + b2 * b2, 6))); out.push(S(B('نأخذ الجذر التربيعي', 'Take the square root'), 'c = √' + fx(a * a + b2 * b2, 6) + ' = ' + (M.isInt(a * a + b2 * b2) ? radTxt(Math.round(a * a + b2 * b2)) + (M.isInt(c) ? '' : ' ≈ ' + fx(c, 5)) : fx(c, 5)))); }
+      else {
+        const leg = a === null ? b2 : a, nm = a === null ? 'a' : 'b', other = a === null ? 'b' : 'a';
+        if(c <= leg) return err(B('الوتر يجب أن يكون أطول من الضلع القائم.', 'The hypotenuse must be longer than the leg.'));
+        const x = Math.sqrt(c * c - leg * leg); if(a === null) a = x; else b2 = x;
+        out.push(S(B('المجهول ضلع قائم: نطرح', 'The unknown is a leg: subtract'), nm + '² = c² − ' + other + '² = ' + fx(c) + '² − ' + fx(leg) + '² = ' + fx(c * c, 6) + ' − ' + fx(leg * leg, 6) + ' = ' + fx(c * c - leg * leg, 6)));
+        out.push(S(B('نأخذ الجذر التربيعي', 'Take the square root'), nm + ' = √' + fx(c * c - leg * leg, 6) + ' = ' + (M.isInt(c * c - leg * leg) ? radTxt(Math.round(c * c - leg * leg)) + (M.isInt(x) ? '' : ' ≈ ' + fx(x, 5)) : fx(x, 5))));
+      }
+      const A = dg(Math.atan2(a, b2)), Bq = 90 - A;
+      out.push(S(B('نوجد الزاوية A بالظل (ظا = المقابل ÷ المجاور)', 'Find angle A with tan (opposite ÷ adjacent)'), 'tan A = a / b = ' + fx(a, 5) + ' / ' + fx(b2, 5) + ' = ' + fx(a / b2, 6) + '   →   A = tan⁻¹(' + fx(a / b2, 6) + ') = ' + fx(A, 4) + '°'));
+      out.push(S(B('الزاوية B تتمم A (مجموعهما 90°)', 'Angle B complements A (they add to 90°)'), 'B = 90° − ' + fx(A, 4) + '° = ' + fx(Bq, 4) + '°'));
+      out.push(S(B('المساحة = ½ × a × b', 'Area = ½ × a × b'), '½ × ' + fx(a, 5) + ' × ' + fx(b2, 5) + ' = ' + fx(a * b2 / 2, 5)), S(B('المحيط = a + b + c', 'Perimeter = a + b + c'), fx(a + b2 + c, 5)));
+      const t = triFromSides(a, b2, c);
+      return RTNOTE() + tsWrap(t, [res('a', fx(a, 5)), res('b', fx(b2, 5)), res(B('الوتر c', 'Hypotenuse c'), fx(c, 5)), res('A', fx(A, 4) + '°', '', false), res('B', fx(Bq, 4) + '°', '', false), res('C', '90°', '', false)], out);
+    }
+    if(m === 'rt'){
+      const [th, sv] = nums('ts-th', 'ts-sv'), k = val('ts-sk');
+      if(!allOk([th, sv]) || th <= 0 || th >= 90) return err(B('الزاوية A يجب أن تكون بين 0° و 90°.', 'Angle A must be between 0° and 90°.'));
+      if(sv <= 0) return err(B('طول الضلع يجب أن يكون موجباً.', 'The side length must be positive.'));
+      const s = Math.sin(rad(th)), co = Math.cos(rad(th)), tn = Math.tan(rad(th)); let a, b2, c;
+      out.push(TT(B('في المثلث القائم: جا A (sin) = المقابل ÷ الوتر ، جتا A (cos) = المجاور ÷ الوتر ، ظا A (tan) = المقابل ÷ المجاور.', 'In a right triangle: sin A = opposite ÷ hypotenuse, cos A = adjacent ÷ hypotenuse, tan A = opposite ÷ adjacent.')));
+      if(k === 'hyp'){ c = sv; a = c * s; b2 = c * co; out.push(S(B('المقابل a باستخدام جا', 'Opposite a using sin'), 'a = c · sin A = ' + fx(c) + ' × sin ' + fx(th) + '° = ' + fx(c) + ' × ' + fx(s, 5) + ' = ' + fx(a, 5)), S(B('المجاور b باستخدام جتا', 'Adjacent b using cos'), 'b = c · cos A = ' + fx(c) + ' × ' + fx(co, 5) + ' = ' + fx(b2, 5))); }
+      else if(k === 'opp'){ a = sv; c = a / s; b2 = a / tn; out.push(S(B('الوتر c باستخدام جا', 'Hypotenuse c using sin'), 'c = a ÷ sin A = ' + fx(a) + ' ÷ ' + fx(s, 5) + ' = ' + fx(c, 5)), S(B('المجاور b باستخدام ظا', 'Adjacent b using tan'), 'b = a ÷ tan A = ' + fx(a) + ' ÷ ' + fx(tn, 5) + ' = ' + fx(b2, 5))); }
+      else { b2 = sv; c = b2 / co; a = b2 * tn; out.push(S(B('الوتر c باستخدام جتا', 'Hypotenuse c using cos'), 'c = b ÷ cos A = ' + fx(b2) + ' ÷ ' + fx(co, 5) + ' = ' + fx(c, 5)), S(B('المقابل a باستخدام ظا', 'Opposite a using tan'), 'a = b · tan A = ' + fx(b2) + ' × ' + fx(tn, 5) + ' = ' + fx(a, 5))); }
+      out.push(S(B('الزاوية الثالثة B', 'The third angle B'), 'B = 90° − ' + fx(th, 4) + '° = ' + fx(90 - th, 4) + '°'));
+      out.push(S(B('تحقق بفيثاغورس', 'Check with Pythagoras'), 'a² + b² = ' + fx(a * a + b2 * b2, 5) + '   c² = ' + fx(c * c, 5) + '  ✓'));
+      out.push(S(B('المساحة = ½ × a × b', 'Area = ½ × a × b'), '½ × ' + fx(a, 5) + ' × ' + fx(b2, 5) + ' = ' + fx(a * b2 / 2, 5)), S(B('المحيط = a + b + c', 'Perimeter = a + b + c'), fx(a + b2 + c, 5)));
+      return RTNOTE() + tsWrap(triFromSides(a, b2, c), [res('a', fx(a, 5)), res('b', fx(b2, 5)), res(B('الوتر c', 'Hypotenuse c'), fx(c, 5)), res('B', fx(90 - th, 4) + '°', '', false)], out);
+    }
+    if(m === 'iso'){
+      const k = val('ts-ik'), an = numv('ts-iv'), Ls = val('ts-il').trim(), L = Ls === '' ? null : M.num(Ls);
+      if(!isFinite(an) || an <= 0) return err(B('أدخل زاوية موجبة.', 'Enter a positive angle.'));
+      if(L !== null && (!isFinite(L) || L <= 0)) return err(B('طول الضلع يجب أن يكون موجباً.', 'The side length must be positive.'));
+      let apex, base;
+      out.push(TT(B('في المثلث <b>متطابق الضلعين</b>: الزاويتان المقابلتان للضلعين المتطابقين (زاويتا القاعدة) <b>متطابقتان</b>.', 'In an <b>isosceles</b> triangle the two base angles (opposite the equal sides) are <b>equal</b>.')));
+      if(k === 'apex'){ if(an >= 180) return err(B('زاوية الرأس يجب أن تكون أقل من 180°.', 'The apex angle must be under 180°.')); apex = an; base = (180 - an) / 2; out.push(S(B('كل زاوية من زاويتي القاعدة', 'Each base angle'), '(180° − ' + fx(an, 4) + '°) ÷ 2 = ' + fx(base, 4) + '°')); }
+      else { if(an >= 90) return err(B('زاوية القاعدة يجب أن تكون أقل من 90°.', 'A base angle must be under 90°.')); base = an; apex = 180 - 2 * an; out.push(S(B('زاوية الرأس', 'Apex angle'), '180° − 2 × ' + fx(an, 4) + '° = ' + fx(apex, 4) + '°')); }
+      const Lr = L === null ? 6 : L; const t = triFromSAS(Lr, Lr, apex); const cards = [res(B('زاوية الرأس', 'Apex angle'), fx(apex, 4) + '°'), res(B('كل زاوية قاعدة', 'Each base angle'), fx(base, 4) + '°')];
+      if(L !== null){ const bs = 2 * L * Math.sin(rad(apex / 2)), h = L * Math.cos(rad(apex / 2));
+        out.push(S(B('طول القاعدة = 2 × الضلع × sin(نصف زاوية الرأس) — لأن الارتفاع ينصّف القاعدة وزاوية الرأس', 'Base = 2 × side × sin(half the apex) — the height bisects the base and the apex'), '2 × ' + fx(L) + ' × sin(' + fx(apex / 2, 4) + '°) = ' + fx(bs, 5)), S(B('الارتفاع', 'Height'), 'h = ' + fx(L) + ' × cos(' + fx(apex / 2, 4) + '°) = ' + fx(h, 5)), S(B('المساحة', 'Area'), '½ × ' + fx(bs, 5) + ' × ' + fx(h, 5) + ' = ' + fx(bs * h / 2, 5)));
+        cards.push(res(B('القاعدة', 'Base'), fx(bs, 5), '', false), res(B('الارتفاع', 'Height'), fx(h, 5), '', false), res(B('المساحة', 'Area'), fx(bs * h / 2, 5), '', false)); }
+      return tsWrap(t, cards, out);
+    }
+    return triSolve('ts');
+  }
+
   reg('tri', 'أنواع المثلثات', 'Triangle types', '🔺', {
     html: ()=> `<p class="hint">${b('تعلّم كل أنواع المثلثات: حرّك المنزلقات وشاهد المثلث يتغيّر ونوعه يظهر فوراً، أو أدخل أضلاعك أو زواياك ليخبرك التطبيق بنوع المثلث ولماذا.', 'Learn every kind of triangle: drag the sliders and watch the triangle and its type change instantly, or enter your own sides or angles and the tool tells you the type and why.')}</p>
-      ${chips('ty-sub', [['play', '🎮 جرّب بنفسك', '🎮 Play with it'], ['cls', 'صنّف مثلثي', 'Classify mine'], ['gal', '📚 كل الأنواع', '📚 All types'], ['cen', 'المراكز والخطوط', 'Centres & lines'], ['cmp', 'تطابق وتشابه', 'Congruence & similarity']], TY.sub)}
-      <div class="mt-sub" data-s="play"><div class="row">${rng('tp-b', b('الضلع b', 'Side b'), 2, 20, 1, 7)}${rng('tp-c', b('الضلع c', 'Side c'), 2, 20, 1, 9)}${rng('tp-A', b('الزاوية بينهما A (°)', 'Angle between them A (°)'), 10, 170, 1, 60)}</div><div class="mt-exs" id="mt-tp-ex"><span class="mt-exl">${b('جرّب:', 'Try:')}</span><button type="button" class="mt-ex" data-k="eq">${b('متساوي الأضلاع', 'Equilateral')}</button><button type="button" class="mt-ex" data-k="is">${b('متساوي الساقين', 'Isosceles')}</button><button type="button" class="mt-ex" data-k="rt">${b('قائم الزاوية', 'Right')}</button><button type="button" class="mt-ex" data-k="ob">${b('منفرج الزاوية', 'Obtuse')}</button><button type="button" class="mt-ex" data-k="ac">${b('حادّ مختلف الأضلاع', 'Acute scalene')}</button></div><div id="mt-tp-out"></div></div>
+      ${chips('ty-sub', [['play', '🎮 جرّب بنفسك', '🎮 Play with it'], ['cls', 'صنّف مثلثي', 'Classify mine'], ['sol', '📏 حساب الزوايا والأضلاع', '📏 Angles & sides'], ['gal', '📚 كل الأنواع', '📚 All types'], ['cen', 'المراكز والخطوط', 'Centres & lines'], ['cmp', 'تطابق وتشابه', 'Congruence & similarity']], TY.sub)}
+      <div class="mt-sub" data-s="play"><div class="row">${rng('tp-b', b('الضلع b', 'Side b'), 2, 20, 1, 7)}${rng('tp-c', b('الضلع c', 'Side c'), 2, 20, 1, 9)}${rng('tp-A', b('الزاوية بينهما A (°)', 'Angle between them A (°)'), 10, 170, 1, 60)}</div><div class="mt-exs" id="mt-tp-ex"><span class="mt-exl">${b('جرّب:', 'Try:')}</span><button type="button" class="mt-ex" data-k="eq">${b('متساوي الأضلاع', 'Equilateral')}</button><button type="button" class="mt-ex" data-k="is">${b('متطابق الضلعين', 'Isosceles')}</button><button type="button" class="mt-ex" data-k="rt">${b('قائم الزاوية', 'Right')}</button><button type="button" class="mt-ex" data-k="ob">${b('منفرج الزاوية', 'Obtuse')}</button><button type="button" class="mt-ex" data-k="ac">${b('حادّ مختلف الأضلاع', 'Acute scalene')}</button></div><div id="mt-tp-out"></div></div>
       <div class="mt-sub" data-s="cls" style="display:none">${sel('tk-m', 'لديّ', 'I have', [['sides', 'ثلاثة أضلاع', 'Three sides'], ['angles', 'زوايا المثلث', 'The angles'], ['sas', 'ضلعان والزاوية بينهما', 'Two sides and the angle between']], 'sides')}
         <div class="row" id="mt-tk-sides">${fld('tk-a', 'a', 'a', '3')}${fld('tk-b', 'b', 'b', '4')}${fld('tk-c', 'c', 'c', '5')}</div><div class="row" id="mt-tk-angles" style="display:none">${fld('tk-A', 'A°', 'A°', '50')}${fld('tk-B', 'B°', 'B°', '60')}${fld('tk-C', 'C° (اختياري)', 'C° (optional)', '')}</div><div class="row" id="mt-tk-sas" style="display:none">${fld('tk-sb', 'b', 'b', '6')}${fld('tk-sc', 'c', 'c', '6')}${fld('tk-sA', 'الزاوية A°', 'Angle A°', '100')}</div>
         <div class="fz-btns">${btn('tk-go', 'صنّف المثلث', 'Classify')}</div><div id="mt-tk-out"></div></div>
+      <div class="mt-sub" data-s="sol" style="display:none"><p class="hint">${b('اختر ما لديك من معطيات، وسيحسب لك المجهول من الزوايا والأضلاع مع شرح القانون المستخدم خطوة بخطوة.', 'Choose what you know and the missing angles and sides are calculated, explaining each formula step by step.')}</p>${sel('ts-m', 'المعطيات', 'What I know', TS_M, 'ang3')}
+        <div class="row mt-tsf" data-m="ang3">${fld('ts-qA', 'الزاوية A°', 'Angle A°', '50')}${fld('ts-qB', 'الزاوية B°', 'Angle B°', '70')}</div>
+        <div class="row mt-tsf" data-m="pyth" style="display:none">${fld('ts-pa', 'الضلع القائم a', 'Leg a', '6')}${fld('ts-pb', 'الضلع القائم b', 'Leg b', '8')}${fld('ts-pc', 'الوتر c (اتركه فارغاً إن كان مجهولاً)', 'Hypotenuse c (leave empty if unknown)', '')}</div>
+        <div class="row mt-tsf" data-m="rt" style="display:none">${fld('ts-th', 'الزاوية الحادة A°', 'Acute angle A°', '35')}${fld('ts-sv', 'طول الضلع المعلوم', 'Known side length', '10')}${sel('ts-sk', 'الضلع المعلوم هو', 'The known side is', [['hyp', 'الوتر c', 'Hypotenuse c'], ['opp', 'المقابل للزاوية a', 'Opposite a'], ['adj', 'المجاور للزاوية b', 'Adjacent b']], 'hyp')}</div>
+        <div class="row mt-tsf" data-m="iso" style="display:none">${sel('ts-ik', 'الزاوية المعلومة', 'Known angle', [['apex', 'زاوية الرأس', 'Apex angle'], ['base', 'إحدى زاويتي القاعدة', 'A base angle']], 'apex')}${fld('ts-iv', 'قياسها °', 'Its size °', '40')}${fld('ts-il', 'طول أحد الضلعين المتطابقين (اختياري)', 'Length of an equal side (optional)', '')}</div>
+        <div class="mt-tsf" data-m="gen" style="display:none"><p class="hint">${b('أدخل ثلاث قيم بالضبط (ضلع واحد على الأقل) واترك الباقي فارغاً.', 'Enter exactly three values (at least one side) and leave the rest empty.')}</p><div class="row">${fld('ts-a', 'a', 'a', '7')}${fld('ts-b', 'b', 'b', '9')}${fld('ts-c', 'c', 'c', '')}</div><div class="row">${fld('ts-A', 'A°', 'A°', '')}${fld('ts-B', 'B°', 'B°', '')}${fld('ts-C', 'C°', 'C°', '50')}</div></div>
+        <div class="fz-btns">${btn('ts-go', 'احسب', 'Calculate')}</div><div id="mt-ts-out"></div></div>
       <div class="mt-sub" data-s="gal" style="display:none"><div id="mt-gal-out"></div></div>
       <div class="mt-sub" data-s="cen" style="display:none"><div class="row">${fld('tn-a', 'a', 'a', '7')}${fld('tn-b', 'b', 'b', '8')}${fld('tn-c', 'c', 'c', '9')}</div><label class="mt-chk"><input type="checkbox" id="mt-tn-i" checked> ${b('الدائرة الداخلية', 'Incircle')}</label><label class="mt-chk"><input type="checkbox" id="mt-tn-o" checked> ${b('الدائرة المحيطة', 'Circumcircle')}</label><div class="fz-btns">${btn('tn-go', 'احسب', 'Calculate')}</div><div id="mt-tn-out"></div></div>
       <div class="mt-sub" data-s="cmp" style="display:none"><p class="hint">${b('أدخل أضلاع المثلث الأول والثاني.', 'Enter the sides of the first and second triangle.')}</p><div class="row">${fld('tg-a1', 'a₁', 'a₁', '3')}${fld('tg-b1', 'b₁', 'b₁', '4')}${fld('tg-c1', 'c₁', 'c₁', '5')}</div><div class="row">${fld('tg-a2', 'a₂', 'a₂', '6')}${fld('tg-b2', 'b₂', 'b₂', '8')}${fld('tg-c2', 'c₂', 'c₂', '10')}</div><div class="fz-btns">${btn('tg-go', 'قارن', 'Compare')}</div><div id="mt-tg-out"></div><div id="mt-tg-crit"></div></div>`,
     init(){
-      const subs = { play:'tp', cls:'tk', gal:'gal', cen:'tn', cmp:'tg' };
+      const subs = { play:'tp', cls:'tk', sol:'ts', gal:'gal', cen:'tn', cmp:'tg' };
       const show = k=>{ TY.sub = k; document.querySelectorAll('#mt-ty-sub .img-chip').forEach(c=> c.classList.toggle('active', c.dataset.k === k)); document.querySelectorAll('#sec-tri .mt-sub').forEach(d=> d.style.display = d.dataset.s === k ? '' : 'none'); if(k === 'gal') galPaint(); else { const id = subs[k]; if(!LAST['ty-' + id]) $('mt-' + id + '-go') ? $('mt-' + id + '-go').click() : 0; } };
       TY.show = show; $('mt-ty-sub').addEventListener('click', e=>{ const c = e.target.closest('.img-chip'); if(c) show(c.dataset.k); });
       const go1 = ()=> run('ty-tp', 'mt-tp-out', playCalc); ['tp-b', 'tp-c', 'tp-A'].forEach(i=> $('mt-' + i).addEventListener('input', go1)); TY.play = go1;
       const set = (k, fn)=>{ const go = ()=> run('ty-' + k, 'mt-' + k + '-out', fn); $('mt-' + k + '-go').addEventListener('click', go); return go; };
-      const g2 = set('tk', clsCalc), g4 = set('tn', cenCalc), g5 = set('tg', cmpCalc); onEnter(['tk-a', 'tk-b', 'tk-c', 'tk-A', 'tk-B', 'tk-C', 'tk-sb', 'tk-sc', 'tk-sA'], g2); onEnter(['tn-a', 'tn-b', 'tn-c'], g4); onEnter(['tg-a1', 'tg-b1', 'tg-c1', 'tg-a2', 'tg-b2', 'tg-c2'], g5);
+      const g2 = set('tk', clsCalc), g4 = set('tn', cenCalc), g5 = set('tg', cmpCalc);
+      const g6 = set('ts', tsCalc); onEnter(['ts-qA', 'ts-qB', 'ts-pa', 'ts-pb', 'ts-pc', 'ts-th', 'ts-sv', 'ts-iv', 'ts-il', 'ts-a', 'ts-b', 'ts-c', 'ts-A', 'ts-B', 'ts-C'], g6);
+      $('mt-ts-m').addEventListener('change', ()=>{ const m = val('ts-m'); document.querySelectorAll('#sec-tri .mt-tsf').forEach(d=> d.style.display = d.dataset.m === m ? '' : 'none'); g6(); }); $('mt-ts-sk').addEventListener('change', g6); $('mt-ts-ik').addEventListener('change', g6); onEnter(['tk-a', 'tk-b', 'tk-c', 'tk-A', 'tk-B', 'tk-C', 'tk-sb', 'tk-sc', 'tk-sA'], g2); onEnter(['tn-a', 'tn-b', 'tn-c'], g4); onEnter(['tg-a1', 'tg-b1', 'tg-c1', 'tg-a2', 'tg-b2', 'tg-c2'], g5);
       $('mt-tn-i').addEventListener('change', g4); $('mt-tn-o').addEventListener('change', g4);
       $('mt-tk-m').addEventListener('change', ()=>{ const m = val('tk-m'); ['sides', 'angles', 'sas'].forEach(x=> $('mt-tk-' + x).style.display = x === m ? '' : 'none'); g2(); });
       const galPaint = ()=>{ $('mt-gal-out').innerHTML = galHtml(); };
