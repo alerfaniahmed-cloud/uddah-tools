@@ -722,6 +722,20 @@
   .ocr-x{flex:0 0 28px;height:28px;margin-top:6px;border:0;border-radius:6px;background:transparent;color:var(--bone-dim);font-size:1.1rem;cursor:pointer;}
   .ocr-x:hover{background:rgba(176,90,50,.15);color:#B05A32;}
   @media (max-width:560px){ .ocr-two{grid-template-columns:1fr;} .ocr-fr{flex-wrap:wrap;} }
+  .ocr-mode{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px;}
+  .ocr-sbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;}
+  .ocr-sbar .btn{width:auto;margin:0;padding:6px 12px;font-size:.82rem;min-height:38px;}
+  .ocr-sbar label{font-size:.82rem;display:flex;align-items:center;gap:6px;}
+  .ocr-sstat{font-size:.82rem;color:var(--brass-light);min-height:1.1em;margin-bottom:4px;}
+  .ocr-sscroll{overflow:auto;max-height:78vh;border:1px solid var(--border);border-radius:10px;background:var(--bg-elev-2);padding:10px;}
+  .ocr-sheet{position:relative;width:100%;margin:0 auto;background:#fff;color:#111;box-shadow:0 2px 14px rgba(0,0,0,.25);overflow:hidden;direction:ltr;--ss:1;}
+  .ocr-sheet.adding{cursor:crosshair;}
+  .ocr-sheet .ocr-orig{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;opacity:0;}
+  .ocr-sheet .sl{position:absolute;white-space:pre;line-height:1.25;outline:none;border-radius:2px;cursor:text;font-family:'IBM Plex Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif;}
+  .ocr-sheet .sl:hover{outline:1px dashed rgba(184,134,59,.9);}
+  .ocr-sheet .sl:focus{outline:2px solid #b8863b;background:rgba(255,248,225,.92);}
+  .ocr-sheet .sl.lw{background:rgba(245,166,35,.32);}
+  .ocr-sheet.adding .sl{cursor:crosshair;}
   /* page organizer */
   .pt-bar{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;}
   .pt-bar .btn{width:auto;flex:1 1 auto;margin:0;padding:8px 12px;font-size:.85rem;min-height:40px;}
@@ -19435,12 +19449,20 @@ const CV_TPLS = [
     ocrxHint:['اضغط على أي كلمة لتراها على الصورة، أو اضغط المربع على الصورة للانتقال إلى كلمته. Enter يقسم السطر وBackspace في أوله يدمجه مع السابق.','Tap a word to see it on the image, or tap a box on the image to jump to its word. Enter splits a line; Backspace at the start joins it to the previous one.'],
     ocrxPdfNote:['PDF صفحته صورة الأصل مع نص مخفي للبحث والنسخ. للنص العربي: جرّب النسخ منه في القارئ الذي تستخدمه، فبعض القارئات تعرض ترتيبه بشكل مختلف.','The PDF keeps the page image with a hidden text layer for search and copy. For Arabic, test copying in your own reader, as some readers order the text differently.'],
     ocrxReview:['القراءة الضوئية قد تخطئ في كلمة أو رقم، فراجع النتيجة قبل أي استخدام رسمي.','OCR can misread a word or a number, so review the result before any official use.'],
-    ocrxDelLine:['حذف السطر','Delete line'], ocrxNew:['ملفات جديدة','New files']
+    ocrxDelLine:['حذف السطر','Delete line'], ocrxNew:['ملفات جديدة','New files'],
+    ocrxSheetTab:['📄 الورقة (مثل الأصل)','📄 Page (like the original)'], ocrxLinesTab:['☰ قائمة الأسطر','☰ Line list'],
+    ocrxSheetHint:['هذه الورقة مُعاد بناؤها من النصوص والأرقام فقط، في أماكنها الأصلية وبدون الشعار أو الصور. اضغط على أي نص لتعدّله مباشرة. النص المظلّل بالبرتقالي مشكوك فيه فراجعه.','This page is rebuilt from the texts and numbers only, in their original places and without the logo or pictures. Tap any text to edit it in place. Orange-shaded text is doubtful, so check it.'],
+    ocrxAddText:['➕ إضافة نص','➕ Add text'], ocrxAddHint:['اضغط على المكان الذي تريد إضافة النص فيه.','Tap where you want the new text.'], ocrxNewText:['نص جديد','New text'],
+    ocrxDelSel:['🗑 حذف النص المحدد','🗑 Delete selected text'], ocrxNoSel:['اضغط على نص أولاً ثم احذفه.','Tap a text first, then delete it.'],
+    ocrxOrig:['الأصل خلف النص (للمقارنة)','Original behind the text (to compare)'],
+    ocrxPrintSheet:['🖨 طباعة / حفظ PDF بنفس الورقة','🖨 Print / save PDF as the same page'], ocrxPngSheet:['🖼 تنزيل صورة PNG','🖼 Download PNG image'], ocrxHtmlSheet:['💾 تنزيل HTML قابل للتعديل','💾 Download editable HTML'],
+    ocrxPrintNote:['عدّل النص مباشرة ثم اضغط «طباعة» واختر «حفظ كـ PDF».','Edit the text directly, then press “Print” and choose “Save as PDF”.'], ocrxPrintBtn:['طباعة','Print'],
+    ocrxPopup:['منع المتصفح النافذة المنبثقة، فنزّلت لك ملف HTML بدلاً منها.','The browser blocked the pop-up, so the HTML file was downloaded instead.']
   };
   Object.keys(OT).forEach(k=>{ I18N.ar[k] = OT[k][0]; I18N.en[k] = OT[k][1]; });
   const tf = (k, o)=>{ let s = t(k); Object.keys(o || {}).forEach(x=>{ s = s.split('{' + x + '}').join(o[x]); }); return s; };
   const OCR_LOW = 70, OCR_MAXPAGES = 40;
-  const ocr = { pages:[], cur:0, dir:'auto', zoom:1, showAll:false, focus:null, running:false };
+  const ocr = { pages:[], cur:0, dir:'auto', zoom:1, showAll:false, focus:null, running:false, mode:'sheet', szoom:1, orig:0, sadd:false, sfocus:null };
   const OCR_MARKS = /[‎‏‪-‮⁦-⁩﻿]/g;
   const ocrClean = s=> String(s == null ? '' : s).replace(OCR_MARKS, '').replace(/\s+/g, ' ').trim();
   const ocrIsRtl = s=>{ const a = (String(s).match(/[؀-ۿݐ-ݿ]/g) || []).length, l = (String(s).match(/[A-Za-z]/g) || []).length; return a > 0 && a >= l * 0.4; };
@@ -19456,15 +19478,27 @@ const CV_TPLS = [
     <div id="ocr-out" class="ocr-out" style="display:none">
       <div class="ocr-tabs" id="ocr-tabs"></div>
       <div class="ocr-bar"><b id="ocr-stats"></b><span id="ocr-low" class="ocr-lowc"></span><button type="button" class="btn secondary" id="ocr-next" data-i18n="ocrxNext"></button></div>
-      <div class="ocr-grid">
+      <div class="ocr-fr"><input type="text" id="ocr-find" data-i18n-ph="ocrxFind"><input type="text" id="ocr-repl" data-i18n-ph="ocrxRepl"><button type="button" class="btn secondary" id="ocr-replgo" data-i18n="ocrxReplAll"></button></div>
+      <div id="ocr-frmsg" class="ocr-frmsg"></div>
+      <div class="ocr-mode" id="ocr-mode"><button type="button" class="img-chip active" data-m="sheet" data-i18n="ocrxSheetTab"></button><button type="button" class="img-chip" data-m="lines" data-i18n="ocrxLinesTab"></button></div>
+      <div id="ocr-sheetwrap">
+        <div class="ocr-sbar">
+          <button type="button" class="btn secondary" id="ocr-sadd" data-i18n="ocrxAddText"></button><button type="button" class="btn secondary" id="ocr-sdel" data-i18n="ocrxDelSel"></button>
+          <button type="button" class="btn secondary" id="ocr-szout" data-i18n="ocrxZout"></button><button type="button" class="btn secondary" id="ocr-szin" data-i18n="ocrxZin"></button><button type="button" class="btn secondary" id="ocr-szfit" data-i18n="ocrxZfit"></button>
+          <label><span data-i18n="ocrxOrig"></span><input type="range" id="ocr-orig" min="0" max="60" value="0"></label>
+        </div>
+        <div class="ocr-sstat" id="ocr-sstat"></div>
+        <div class="ocr-sscroll"><div class="ocr-sheet" id="ocr-sheet"></div></div>
+        <p class="hint" data-i18n="ocrxSheetHint"></p>
+        <div class="img-btnrow"><button type="button" class="btn" id="ocr-sprint" data-i18n="ocrxPrintSheet"></button><button type="button" class="btn secondary" id="ocr-spng" data-i18n="ocrxPngSheet"></button><button type="button" class="btn secondary" id="ocr-shtml" data-i18n="ocrxHtmlSheet"></button></div>
+      </div>
+      <div class="ocr-grid" id="ocr-linesview" style="display:none">
         <div class="ocr-viewcol">
           <div class="ocr-tools"><button type="button" class="btn secondary" id="ocr-zout" data-i18n="ocrxZout"></button><button type="button" class="btn secondary" id="ocr-zin" data-i18n="ocrxZin"></button><button type="button" class="btn secondary" id="ocr-zfit" data-i18n="ocrxZfit"></button></div>
           ${chk('ocr-allbox', 'ocrxAllBoxes', false)}
           <div class="ocr-view" id="ocr-view"><div class="ocr-stage" id="ocr-stage"><img id="ocr-img" alt=""><div id="ocr-boxes"></div></div></div>
         </div>
         <div class="ocr-editcol">
-          <div class="ocr-fr"><input type="text" id="ocr-find" data-i18n-ph="ocrxFind"><input type="text" id="ocr-repl" data-i18n-ph="ocrxRepl"><button type="button" class="btn secondary" id="ocr-replgo" data-i18n="ocrxReplAll"></button></div>
-          <div id="ocr-frmsg" class="ocr-frmsg"></div>
           <div class="ocr-lines" id="ocr-lines"></div>
         </div>
       </div>
@@ -19621,6 +19655,7 @@ const CV_TPLS = [
       const del = ocrEl('button', 'ocr-x', '×'); del.type = 'button'; del.title = t('ocrxDelLine'); del.setAttribute('aria-label', t('ocrxDelLine')); row.appendChild(del);
       host.appendChild(row);
     });
+    ocrSheet();
   }
   function ocrBoxes(){
     const pg = ocrPg(), host = $('ocr-boxes'); host.innerHTML = '';
@@ -19724,6 +19759,113 @@ const CV_TPLS = [
     });
   }
 
+
+  /* ---- editable page: the sheet rebuilt from text and numbers only, at their original positions (no logo, no pictures) ---- */
+  const OCR_FONT = "'IBM Plex Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif";
+  let ocrMc = null;
+  const ocrTw = (s, px)=>{ if(!ocrMc) ocrMc = document.createElement('canvas').getContext('2d'); ocrMc.font = '400 ' + px + 'px ' + OCR_FONT; return ocrMc.measureText(s).width; };
+  const ocrLnRtl = l=> ocr.dir === 'auto' ? ocrIsRtl(l.text) : ocr.dir === 'rtl';
+  const ocrLineLow = l=> !!(l.words && !l.edited && l.words.some(w=> ocrIsLow(w)));
+  function ocrSheetItems(pg){
+    const out = []; let prev = null, same = 0;
+    pg.lines.forEach((l, li)=>{
+      if(!l.bbox) return;
+      const b = l.bbox, bw = Math.max(1, b.x1 - b.x0), bh = Math.max(1, b.y1 - b.y0);
+      same = prev && prev === b ? same + 1 : 0; prev = b;   /* lines split from one line share its box: stack them */
+      if(l.fs == null){ const w100 = l.text ? ocrTw(l.text, 100) : 0; let fs = w100 > 0 ? bw / w100 * 100 : bh; fs = Math.min(fs, bh * 1.1); l.fs = Math.max(5, fs); }
+      const lh = l.fs * 1.25, y0 = b.y0 + (bh - lh) / 2 + same * bh * 1.15;
+      out.push({ li, l, x0:b.x0, x1:b.x1, y0, fs:l.fs, rtl:ocrLnRtl(l) });
+    });
+    return out;
+  }
+  function ocrSheetFit(){
+    const sh = $('ocr-sheet'); if(!sh || !ocr.pages.length) return; const pg = ocrPg(), w = sh.clientWidth; if(!w) return;
+    sh.style.setProperty('--ss', (w / pg.w).toFixed(5)); sh.style.height = (w * pg.h / pg.w) + 'px';
+  }
+  function ocrSheet(){
+    const sh = $('ocr-sheet'); if(!sh || !ocr.pages.length) return; const pg = ocrPg(); sh.innerHTML = '';
+    const im = ocrEl('img', 'ocr-orig'); im.src = pg.url; im.alt = ''; im.style.opacity = String(ocr.orig); sh.appendChild(im);
+    ocrSheetItems(pg).forEach(it=>{
+      const d = ocrEl('div', 'sl' + (ocrLineLow(it.l) ? ' lw' : '')); d.dataset.li = it.li; d.textContent = it.l.text;
+      d.contentEditable = 'true'; d.spellcheck = false; d.setAttribute('dir', it.rtl ? 'rtl' : 'ltr'); d.setAttribute('role', 'textbox');
+      d.style.top = (it.y0 / pg.h * 100) + '%'; d.style.fontSize = 'calc(var(--ss) * ' + it.fs.toFixed(2) + 'px)';
+      if(it.rtl) d.style.right = ((1 - it.x1 / pg.w) * 100) + '%'; else d.style.left = (it.x0 / pg.w * 100) + '%';
+      sh.appendChild(d);
+    });
+    ocrSheetFit();
+  }
+  function ocrSheetPng(){
+    const pg = ocrPg(), sc = Math.min(1, 3200 / Math.max(pg.w, pg.h)), c = document.createElement('canvas'); c.width = Math.round(pg.w * sc); c.height = Math.round(pg.h * sc);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#111'; x.textBaseline = 'middle';
+    ocrSheetItems(pg).forEach(it=>{
+      if(!it.l.text) return; x.font = '400 ' + (it.fs * sc) + 'px ' + OCR_FONT; x.direction = it.rtl ? 'rtl' : 'ltr'; x.textAlign = it.rtl ? 'right' : 'left';
+      x.fillText(it.l.text, (it.rtl ? it.x1 : it.x0) * sc, (it.y0 + it.fs * 0.625) * sc);
+    });
+    return toBlob(c, 'image/png');
+  }
+  function ocrSheetDoc(){
+    const ar = currentLang !== 'en', e = s=> String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+    let maxW = 0;
+    const pages = ocr.pages.map(pg=>{
+      const k = pg.k, W = pg.w * k, H = pg.h * k; maxW = Math.max(maxW, W);
+      const items = ocrSheetItems(pg).map(it=> '<div class="sl" contenteditable="true" spellcheck="false" dir="' + (it.rtl ? 'rtl' : 'ltr') + '" style="top:' + (it.y0 * k).toFixed(2) + 'pt;font-size:' + (it.fs * k).toFixed(2) + 'pt;' + (it.rtl ? 'right:' + ((pg.w - it.x1) * k).toFixed(2) : 'left:' + (it.x0 * k).toFixed(2)) + 'pt">' + e(it.l.text) + '</div>').join('');
+      return '<section class="pg" style="width:' + W.toFixed(2) + 'pt;height:' + H.toFixed(2) + 'pt">' + items + '</section>';
+    });
+    const p0 = ocr.pages[0], W0 = (p0.w * p0.k).toFixed(2), H0 = (p0.h * p0.k).toFixed(2);
+    return '<!doctype html><html lang="' + (ar ? 'ar' : 'en') + '" dir="' + (ar ? 'rtl' : 'ltr') + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + e((p0.name || 'ocr')) + '</title>'
+      + '<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet"><style>body{margin:0;background:#6b6b6b;font-family:' + OCR_FONT + '}'
+      + '.bar{position:sticky;top:0;z-index:9;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:#222;color:#fff;font:14px sans-serif}.bar button{padding:7px 18px;border:0;border-radius:8px;background:#b8863b;color:#fff;font:600 14px sans-serif;cursor:pointer}'
+      + '.pg{position:relative;background:#fff;color:#111;margin:14px auto;overflow:hidden;page-break-after:always;box-shadow:0 2px 14px rgba(0,0,0,.5)}.pg:last-child{page-break-after:auto}'
+      + '.sl{position:absolute;white-space:pre;line-height:1.25;outline:none;border-radius:2px}.sl:hover{outline:1px dashed #b8863b}.sl:focus{outline:2px solid #b8863b;background:#fff8e1}'
+      + '@page{size:' + W0 + 'pt ' + H0 + 'pt;margin:0}@media print{body{background:#fff}.bar{display:none}#pages{zoom:1!important}.pg{margin:0;box-shadow:none}.sl:hover,.sl:focus{outline:none;background:none}}'
+      + '</style></head><body><div class="bar"><button onclick="print()">' + t('ocrxPrintBtn') + '</button><span>' + t('ocrxPrintNote') + '</span></div><div id="pages">' + pages.join('') + '</div>'
+      + '<script>(function(){var w=' + (maxW * 96 / 72).toFixed(0) + ';function f(){document.getElementById("pages").style.zoom=Math.min(1,(innerWidth-12)/w)}f();addEventListener("resize",f)})()<\/script></body></html>';
+  }
+  function ocrWireSheet(){
+    const sh = $('ocr-sheet'); if(!sh) return;
+    const setMode = m=>{
+      ocr.mode = m; document.querySelectorAll('#ocr-mode .img-chip').forEach(b=> b.classList.toggle('active', b.dataset.m === m));
+      $('ocr-sheetwrap').style.display = m === 'sheet' ? '' : 'none'; $('ocr-linesview').style.display = m === 'lines' ? '' : 'none';
+      if(m === 'sheet') ocrSheet();
+    };
+    $('ocr-mode').addEventListener('click', e=>{ const b = e.target.closest('.img-chip'); if(b) setMode(b.dataset.m); });
+    sh.addEventListener('input', e=>{
+      const d = e.target.closest('.sl'); if(!d) return; const pg = ocrPg(), ln = pg.lines[+d.dataset.li]; if(!ln) return;
+      ln.text = ocrClean(d.textContent); ln.edited = true; d.classList.remove('lw'); ocrUpdateStats();
+    });
+    sh.addEventListener('keydown', e=>{ if(e.key === 'Enter' && e.target.closest && e.target.closest('.sl')){ e.preventDefault(); e.target.blur(); } });
+    sh.addEventListener('paste', e=>{ const d = e.target.closest && e.target.closest('.sl'); if(!d) return; e.preventDefault(); const s = (e.clipboardData || window.clipboardData).getData('text').replace(/\s+/g, ' '); document.execCommand('insertText', false, s); });
+    sh.addEventListener('focusin', e=>{ const d = e.target.closest && e.target.closest('.sl'); ocr.sfocus = d ? +d.dataset.li : null; });
+    const setAdd = on=>{ ocr.sadd = on; sh.classList.toggle('adding', on); $('ocr-sstat').textContent = on ? t('ocrxAddHint') : ''; };
+    $('ocr-sadd').addEventListener('click', ()=> setAdd(!ocr.sadd));
+    sh.addEventListener('click', e=>{
+      if(!ocr.sadd || !(e.target === sh || e.target.classList.contains('ocr-orig'))) return;
+      const pg = ocrPg(), r = sh.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * pg.w, y = (e.clientY - r.top) / r.height * pg.h;
+      const fss = pg.lines.map(l=> l.fs).filter(v=> v).sort((a, b)=> a - b), fs = fss.length ? fss[fss.length >> 1] : 24, txt = t('ocrxNewText');
+      const rtl = ocr.dir === 'auto' ? ocrIsRtl(txt) : ocr.dir === 'rtl', w = Math.max(fs * 3, ocrTw(txt, fs)), b = rtl ? { x0:x - w, x1:x } : { x0:x, x1:x + w };
+      const ln = { text:txt, c:100, words:null, bbox:{ x0:b.x0, x1:b.x1, y0:y - fs * 0.625, y1:y + fs * 0.625 }, edited:true, newPara:true, fs };
+      let at = pg.lines.findIndex(l=> l.bbox && l.bbox.y0 > ln.bbox.y0 + fs * 0.5); if(at < 0) at = pg.lines.length;
+      pg.lines.splice(at, 0, ln); setAdd(false); ocrLines(); ocrUpdateStats();
+      const d = sh.querySelector('.sl[data-li="' + at + '"]'); if(d){ d.focus(); const rg = document.createRange(); rg.selectNodeContents(d); const s = getSelection(); s.removeAllRanges(); s.addRange(rg); }
+    });
+    $('ocr-sdel').addEventListener('click', ()=>{
+      const pg = ocrPg(); if(ocr.sfocus == null || !pg.lines[ocr.sfocus]){ $('ocr-sstat').textContent = t('ocrxNoSel'); return; }
+      pg.lines.splice(ocr.sfocus, 1); ocr.sfocus = null; $('ocr-sstat').textContent = ''; ocrLines(); ocrUpdateStats();
+    });
+    const zoom = f=>{ ocr.szoom = Math.max(0.5, Math.min(3, f)); sh.style.width = (ocr.szoom * 100) + '%'; ocrSheetFit(); };
+    $('ocr-szin').addEventListener('click', ()=> zoom(ocr.szoom * 1.25)); $('ocr-szout').addEventListener('click', ()=> zoom(ocr.szoom / 1.25)); $('ocr-szfit').addEventListener('click', ()=> zoom(1));
+    $('ocr-orig').addEventListener('input', e=>{ ocr.orig = +e.target.value / 100; const im = sh.querySelector('.ocr-orig'); if(im) im.style.opacity = String(ocr.orig); });
+    if(window.ResizeObserver) new ResizeObserver(()=> ocrSheetFit()).observe(sh);
+    const nm = ()=> (ocr.pages[0] && ocr.pages[0].name || 'ocr').replace(/-1$/, '');
+    $('ocr-sprint').addEventListener('click', ()=>{
+      const html = ocrSheetDoc(), w = window.open('', '_blank');
+      if(w){ w.document.open(); w.document.write(html); w.document.close(); }
+      else { downloadBlob(new Blob([html], { type:'text/html;charset=utf-8' }), nm() + '-editable.html'); setStatus('ocr-status', t('ocrxPopup'), 'info'); }
+    });
+    $('ocr-shtml').addEventListener('click', ()=> downloadBlob(new Blob([ocrSheetDoc()], { type:'text/html;charset=utf-8' }), nm() + '-editable.html'));
+    $('ocr-spng').addEventListener('click', async ()=>{ try{ downloadBlob(await ocrSheetPng(), nm() + (ocr.pages.length > 1 ? '-' + (ocr.cur + 1) : '') + '.png'); }catch(err){ setStatus('ocr-status', tf('ocrxFail', { e:err.message }), 'err'); } });
+  }
+
   /* ---- exporting ---- */
   function ocrParas(pg, join){
     if(join === false) return pg.lines.filter(l=> l.text).map(l=>({ lines:[l], text:l.text }));
@@ -19821,9 +19963,9 @@ const CV_TPLS = [
   }
   inits.push(()=>{
     $('ocr-go').addEventListener('click', ocrRun);
-    ocrWireEditor(); ocrWireExports();
+    ocrWireEditor(); ocrWireExports(); ocrWireSheet();
     new MutationObserver(()=>{ if(ocr.pages.length){ ocrUpdateStats(); ocrTabs(); } }).observe(document.documentElement, { attributes:true, attributeFilter:['lang'] });
-    window.__imgOcr = { ocr, ocrPrepare, ocrParse, ocrVisual };
+    window.__imgOcr = { ocr, ocrPrepare, ocrParse, ocrVisual, ocrShow, ocrSheetDoc };
   });
 
   /* ---------- hub, panel and navigation ---------- */
