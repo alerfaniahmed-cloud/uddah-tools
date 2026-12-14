@@ -19765,7 +19765,8 @@ const CV_TPLS = [
   const OCR_FONT = "'IBM Plex Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif";
   let ocrMc = null;
   const ocrTw = (s, px)=>{ if(!ocrMc) ocrMc = document.createElement('canvas').getContext('2d'); ocrMc.font = '400 ' + px + 'px ' + OCR_FONT; return ocrMc.measureText(s).width; };
-  const ocrLnRtl = l=> ocr.dir === 'auto' ? ocrIsRtl(l.text) : ocr.dir === 'rtl';
+  const ocrFirstRtl = s=>{ const m = String(s).match(/[A-Za-z\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/); return m ? !/[A-Za-z]/.test(m[0]) : false; };
+  const ocrLnRtl = l=>{ if(ocr.dir !== 'auto') return ocr.dir === 'rtl'; if(l.rtl == null) l.rtl = ocrFirstRtl(l.text); return l.rtl; };
   const ocrLineLow = l=> !!(l.words && !l.edited && l.words.some(w=> ocrIsLow(w)));
   const ocrLoadImg = url=> new Promise((res, rej)=>{ const i = new Image(); i.onload = ()=> res(i); i.onerror = rej; i.src = url; });
   const ocrPadOf = b=> Math.max(2, (b.y1 - b.y0) * 0.12);
@@ -19797,6 +19798,32 @@ const CV_TPLS = [
     })();
     return pg.bgP;
   }
+  /* the paper behind a text, rebuilt from the rows just above and below it (so no flat rectangle / shadow shows) */
+  function ocrPatch(pg, b){
+    if(b._pt !== undefined) return b._pt; b._pt = null; const c = pg.bgCanvas; if(!c) return null;
+    try{
+      const W = c.width, Hh = c.height, sx = W / pg.w, sy = Hh / pg.h, pad = ocrPadOf(b), cl = (v, m)=> Math.max(0, Math.min(m, v));
+      const X0 = cl(Math.floor((b.x0 - pad) * sx), W - 1), X1 = cl(Math.ceil((b.x1 + pad) * sx), W - 1), Y0 = cl(Math.floor((b.y0 - pad) * sy), Hh - 1), Y1 = cl(Math.ceil((b.y1 + pad) * sy), Hh - 1);
+      const w = X1 - X0 + 1, h = Y1 - Y0 + 1; if(w < 2 || h < 2) return null;
+      const m = 3, ys0 = Math.max(0, Y0 - m), ys1 = Math.min(Hh - 1, Y1 + m), tn = Y0 - ys0, bn = ys1 - Y1, rows = ys1 - ys0 + 1;
+      const d = c.getContext('2d', { willReadFrequently:true }).getImageData(X0, ys0, w, rows).data;
+      const avg = (x, r0, n)=>{ let r = 0, g = 0, bl = 0; for(let k = 0; k < n; k++){ const i = ((r0 + k) * w + x) * 4; r += d[i]; g += d[i + 1]; bl += d[i + 2]; } return [r / n, g / n, bl / n]; };
+      let T = [], B = [];
+      for(let x = 0; x < w; x++){ T.push(tn > 0 ? avg(x, 0, tn) : null); B.push(bn > 0 ? avg(x, rows - bn, bn) : null); }
+      for(let x = 0; x < w; x++){ if(!T[x]) T[x] = B[x]; if(!B[x]) B[x] = T[x]; }
+      if(!T[0]) return null;
+      const sm = A=>{ const R = 8, o = []; for(let x = 0; x < w; x++){ let r = 0, g = 0, bl = 0, n = 0; for(let k = Math.max(0, x - R); k <= Math.min(w - 1, x + R); k++){ r += A[k][0]; g += A[k][1]; bl += A[k][2]; n++; } o.push([r / n, g / n, bl / n]); } return o; };
+      T = sm(T); B = sm(B);
+      const p = document.createElement('canvas'); p.width = w; p.height = h; const px = p.getContext('2d'), im = px.createImageData(w, h);
+      for(let y = 0; y < h; y++){ const t = (y + 0.5) / h; for(let x = 0; x < w; x++){ const i = (y * w + x) * 4; im.data[i] = T[x][0] * (1 - t) + B[x][0] * t; im.data[i + 1] = T[x][1] * (1 - t) + B[x][1] * t; im.data[i + 2] = T[x][2] * (1 - t) + B[x][2] * t; im.data[i + 3] = 255; } }
+      px.putImageData(im, 0, 0); b._pt = { canvas:p, url:p.toDataURL('image/png') }; return b._pt;
+    }catch(e){ return null; }
+  }
+  /* CSS background for a wiped text box: the rebuilt paper, falling back to the flat colour */
+  function ocrWipeCss(pg, l, rtl, wu, hu){
+    const p = ocrPatch(pg, l.bbox), flat = l.bgc || 'transparent'; if(!p) return flat;
+    return 'url("' + p.url + '") ' + (rtl ? 'right' : 'left') + ' top/' + wu + ' ' + hu + ' no-repeat, ' + flat;
+  }
   /* lines that were removed (their original text must be wiped) */
   function ocrGone(pg){
     if(!pg.snap) return []; const live = new Set(pg.lines.map(l=> l.bbox));
@@ -19811,7 +19838,7 @@ const CV_TPLS = [
       const b = l.bbox, bw = Math.max(1, b.x1 - b.x0), bh = Math.max(1, b.y1 - b.y0), pad = ocrPadOf(b);
       same = prev && prev === b ? same + 1 : 0; prev = b;   /* lines split from one line share its box: stack them */
       if(l.fs == null){ const w100 = l.text ? ocrTw(l.text, 100) : 0; let fs = w100 > 0 ? bw / w100 * 100 : bh; fs = Math.min(fs, bh * 1.1); l.fs = Math.max(5, fs); }
-      out.push({ li, l, x0:b.x0 - pad, x1:b.x1 + pad, ty:b.y0 - pad + same * bh * 1.15, w:bw + 2 * pad, h:bh + 2 * pad, fs:l.fs, rtl:ocrLnRtl(l) });
+      out.push({ li, l, same, b, x0:b.x0 - pad, x1:b.x1 + pad, ty:b.y0 - pad + same * bh * 1.15, w:bw + 2 * pad, h:bh + 2 * pad, fs:l.fs, rtl:ocrLnRtl(l) });
     });
     return out;
   }
@@ -19826,12 +19853,14 @@ const CV_TPLS = [
     const bd = ocrEl('img', 'ocr-bd'); bd.alt = ''; bd.src = pg.url; sh.appendChild(bd);
     ocrGone(pg).forEach(l=>{
       const b = l.bbox, pad = ocrPadOf(b), cv = ocrEl('div', 'cv');
-      cv.style.background = l.bgc || '#fff'; cv.style.left = ((b.x0 - pad) / pg.w * 100) + '%'; cv.style.top = ((b.y0 - pad) / pg.h * 100) + '%'; cv.style.width = ((b.x1 - b.x0 + 2 * pad) / pg.w * 100) + '%'; cv.style.height = ((b.y1 - b.y0 + 2 * pad) / pg.h * 100) + '%'; sh.appendChild(cv);
+      cv.style.background = ocrWipeCss(pg, l, false, '100%', '100%') || '#fff'; cv.style.left = ((b.x0 - pad) / pg.w * 100) + '%'; cv.style.top = ((b.y0 - pad) / pg.h * 100) + '%'; cv.style.width = ((b.x1 - b.x0 + 2 * pad) / pg.w * 100) + '%'; cv.style.height = ((b.y1 - b.y0 + 2 * pad) / pg.h * 100) + '%'; sh.appendChild(cv);
     });
     ocrSheetItems(pg).forEach(it=>{
       const d = ocrEl('div', 'sl' + (it.l.edited ? ' ed' : '') + (ocrLineLow(it.l) ? ' lw' : '')); d.dataset.li = it.li; d.textContent = it.l.text;
       d.contentEditable = 'true'; d.spellcheck = false; d.setAttribute('dir', it.rtl ? 'rtl' : 'ltr'); d.setAttribute('role', 'textbox');
       d.style.setProperty('--c', it.l.col || '#111'); d.style.setProperty('--b', it.l.bgc || 'transparent');
+      d._pb = ()=>{ if(it.same || !pg.bgCanvas) return; d.style.setProperty('--b', ocrWipeCss(pg, it.l, it.rtl, 'calc(var(--ss) * ' + it.w.toFixed(1) + 'px)', 'calc(var(--ss) * ' + it.h.toFixed(1) + 'px)')); };
+      if(it.l.edited) d._pb();
       d.style.top = (it.ty / pg.h * 100) + '%'; d.style.fontSize = 'calc(var(--ss) * ' + it.fs.toFixed(2) + 'px)';
       d.style.minWidth = 'calc(var(--ss) * ' + it.w.toFixed(1) + 'px)'; d.style.lineHeight = 'calc(var(--ss) * ' + it.h.toFixed(1) + 'px)'; d.style.height = 'calc(var(--ss) * ' + it.h.toFixed(1) + 'px)';
       if(it.rtl) d.style.right = ((1 - it.x1 / pg.w) * 100) + '%'; else d.style.left = (it.x0 / pg.w * 100) + '%';
@@ -19844,10 +19873,10 @@ const CV_TPLS = [
     const pg = ocrPg(); await ocrBackdrop(pg); if(!pg.bgCanvas) throw new Error('image');
     const sc = Math.min(1, 3200 / Math.max(pg.w, pg.h)), c = document.createElement('canvas'); c.width = Math.round(pg.w * sc); c.height = Math.round(pg.h * sc);
     const x = c.getContext('2d'); x.drawImage(pg.bgCanvas, 0, 0, c.width, c.height); x.textBaseline = 'middle';
-    ocrGone(pg).forEach(l=>{ const b = l.bbox, pad = ocrPadOf(b); x.fillStyle = l.bgc || '#fff'; x.fillRect((b.x0 - pad) * sc, (b.y0 - pad) * sc, (b.x1 - b.x0 + 2 * pad) * sc, (b.y1 - b.y0 + 2 * pad) * sc); });
+    ocrGone(pg).forEach(l=>{ const b = l.bbox, pad = ocrPadOf(b), p = ocrPatch(pg, b); if(p) x.drawImage(p.canvas, (b.x0 - pad) * sc, (b.y0 - pad) * sc, (b.x1 - b.x0 + 2 * pad) * sc, (b.y1 - b.y0 + 2 * pad) * sc); else { x.fillStyle = l.bgc || '#fff'; x.fillRect((b.x0 - pad) * sc, (b.y0 - pad) * sc, (b.x1 - b.x0 + 2 * pad) * sc, (b.y1 - b.y0 + 2 * pad) * sc); } });
     ocrSheetItems(pg).forEach(it=>{
       if(!it.l.edited) return;
-      x.fillStyle = it.l.bgc || 'rgba(0,0,0,0)'; x.fillRect(it.x0 * sc, it.ty * sc, it.w * sc, it.h * sc);
+      const pp = it.same ? null : ocrPatch(pg, it.b); if(pp) x.drawImage(pp.canvas, it.x0 * sc, it.ty * sc, it.w * sc, it.h * sc); else { x.fillStyle = it.l.bgc || 'rgba(0,0,0,0)'; x.fillRect(it.x0 * sc, it.ty * sc, it.w * sc, it.h * sc); }
       if(!it.l.text) return; x.fillStyle = it.l.col || '#111'; x.font = '400 ' + (it.fs * sc) + 'px ' + OCR_FONT; x.direction = it.rtl ? 'rtl' : 'ltr'; x.textAlign = it.rtl ? 'right' : 'left';
       x.fillText(it.l.text, (it.rtl ? it.x1 : it.x0) * sc, (it.ty + it.h / 2) * sc);
     });
@@ -19860,8 +19889,8 @@ const CV_TPLS = [
     const pages = ocr.pages.map(pg=>{
       const k = pg.k, W = pg.w * k, H = pg.h * k; maxW = Math.max(maxW, W);
       const pt = v=> (v * k).toFixed(2) + 'pt';
-      const covers = ocrGone(pg).map(l=>{ const b = l.bbox, pad = ocrPadOf(b); return '<div class="cv" style="background:' + (l.bgc || '#fff') + ';left:' + pt(b.x0 - pad) + ';top:' + pt(b.y0 - pad) + ';width:' + pt(b.x1 - b.x0 + 2 * pad) + ';height:' + pt(b.y1 - b.y0 + 2 * pad) + '"></div>'; }).join('');
-      const items = ocrSheetItems(pg).map(it=> '<div class="sl' + (it.l.edited ? ' ed' : '') + '" contenteditable="true" spellcheck="false" dir="' + (it.rtl ? 'rtl' : 'ltr') + '" style="--c:' + (it.l.col || '#111') + ';--b:' + (it.l.bgc || 'transparent') + ';top:' + pt(it.ty) + ';min-width:' + pt(it.w) + ';height:' + pt(it.h) + ';line-height:' + pt(it.h) + ';font-size:' + pt(it.fs) + ';' + (it.rtl ? 'right:' + pt(pg.w - it.x1) : 'left:' + pt(it.x0)) + '">' + e(it.l.text) + '</div>').join('');
+      const covers = ocrGone(pg).map(l=>{ const b = l.bbox, pad = ocrPadOf(b); return '<div class="cv" style="background:' + ocrWipeCss(pg, l, false, '100%', '100%').replace(/"/g, "'") + ';left:' + pt(b.x0 - pad) + ';top:' + pt(b.y0 - pad) + ';width:' + pt(b.x1 - b.x0 + 2 * pad) + ';height:' + pt(b.y1 - b.y0 + 2 * pad) + '"></div>'; }).join('');
+      const items = ocrSheetItems(pg).map(it=> '<div class="sl' + (it.l.edited ? ' ed' : '') + '" contenteditable="true" spellcheck="false" dir="' + (it.rtl ? 'rtl' : 'ltr') + '" style="--c:' + (it.l.col || '#111') + ';--b:' + (it.same ? (it.l.bgc || 'transparent') : ocrWipeCss(pg, it.l, it.rtl, pt(it.w), pt(it.h))).replace(/"/g, "'") + ';top:' + pt(it.ty) + ';min-width:' + pt(it.w) + ';height:' + pt(it.h) + ';line-height:' + pt(it.h) + ';font-size:' + pt(it.fs) + ';' + (it.rtl ? 'right:' + pt(pg.w - it.x1) : 'left:' + pt(it.x0)) + '">' + e(it.l.text) + '</div>').join('');
       const bgd = pg.bgCanvas ? 'background:#fff url(' + pg.bgCanvas.toDataURL('image/jpeg', 0.9) + ') 0 0/100% 100% no-repeat;' : '';
       return '<section class="pg" style="' + bgd + 'width:' + pt(pg.w) + ';height:' + pt(pg.h) + '">' + covers + items + '</section>';
     });
@@ -19885,11 +19914,11 @@ const CV_TPLS = [
     $('ocr-mode').addEventListener('click', e=>{ const b = e.target.closest('.img-chip'); if(b) setMode(b.dataset.m); });
     sh.addEventListener('input', e=>{
       const d = e.target.closest('.sl'); if(!d) return; const pg = ocrPg(), ln = pg.lines[+d.dataset.li]; if(!ln) return;
-      ln.text = ocrClean(d.textContent); ln.edited = true; d.classList.add('ed'); d.classList.remove('lw'); ocrUpdateStats();
+      ln.text = ocrClean(d.textContent); ln.edited = true; if(!d.classList.contains('ed') && d._pb) d._pb(); d.classList.add('ed'); d.classList.remove('lw'); ocrUpdateStats();
     });
     sh.addEventListener('keydown', e=>{ if(e.key === 'Enter' && e.target.closest && e.target.closest('.sl')){ e.preventDefault(); e.target.blur(); } });
     sh.addEventListener('paste', e=>{ const d = e.target.closest && e.target.closest('.sl'); if(!d) return; e.preventDefault(); const s = (e.clipboardData || window.clipboardData).getData('text').replace(/\s+/g, ' '); document.execCommand('insertText', false, s); });
-    sh.addEventListener('focusin', e=>{ const d = e.target.closest && e.target.closest('.sl'); ocr.sfocus = d ? +d.dataset.li : null; });
+    sh.addEventListener('focusin', e=>{ const d = e.target.closest && e.target.closest('.sl'); ocr.sfocus = d ? +d.dataset.li : null; if(d && d._pb) d._pb(); });
     const setAdd = on=>{ ocr.sadd = on; sh.classList.toggle('adding', on); $('ocr-sstat').textContent = on ? t('ocrxAddHint') : ''; };
     $('ocr-sadd').addEventListener('click', ()=> setAdd(!ocr.sadd));
     sh.addEventListener('click', e=>{
@@ -19897,7 +19926,7 @@ const CV_TPLS = [
       const pg = ocrPg(), r = sh.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * pg.w, y = (e.clientY - r.top) / r.height * pg.h;
       const fss = pg.lines.map(l=> l.fs).filter(v=> v).sort((a, b)=> a - b), fs = fss.length ? fss[fss.length >> 1] : 24, txt = t('ocrxNewText');
       const rtl = ocr.dir === 'auto' ? ocrIsRtl(txt) : ocr.dir === 'rtl', w = Math.max(fs * 3, ocrTw(txt, fs)), b = rtl ? { x0:x - w, x1:x } : { x0:x, x1:x + w };
-      const ln = { text:txt, c:100, words:null, bbox:{ x0:b.x0, x1:b.x1, y0:y - fs * 0.625, y1:y + fs * 0.625 }, edited:true, newPara:true, fs, col:'#111', bgc:'transparent' };
+      const ln = { text:txt, c:100, words:null, bbox:{ x0:b.x0, x1:b.x1, y0:y - fs * 0.625, y1:y + fs * 0.625 }, edited:true, newPara:true, fs, rtl, col:'#111', bgc:'transparent' };
       let at = pg.lines.findIndex(l=> l.bbox && l.bbox.y0 > ln.bbox.y0 + fs * 0.5); if(at < 0) at = pg.lines.length;
       pg.lines.splice(at, 0, ln); setAdd(false); ocrLines(); ocrUpdateStats();
       const d = sh.querySelector('.sl[data-li="' + at + '"]'); if(d){ d.focus(); const rg = document.createRange(); rg.selectNodeContents(d); const s = getSelection(); s.removeAllRanges(); s.addRange(rg); }
