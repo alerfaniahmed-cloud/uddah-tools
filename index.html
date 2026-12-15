@@ -25487,7 +25487,7 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
     const plLon = p=> (p.L0 + p.n * ((Date.now() - 946728000000) / 86400000)) * Math.PI / 180;
     const plPos = p=>{ const L = plLon(p), r = p.a * AUL; return { x:r * (Math.cos(L) * EX.x + Math.sin(L) * EY.x), y:-R0 + r * (Math.cos(L) * EX.y + Math.sin(L) * EY.y) }; };
     function create(cv, onView){
-      const V = { x:0, y:0, s:0.0056, w:0, h:0, tw:null, raf:0, dead:false, ptr:new Map(), armed:false, labels:true, q:1, t:0, play:false, speed:25, last:0, onPlay:null };
+      const V = { x:0, y:0, s:0.0056, w:0, h:0, tw:null, raf:0, dead:false, ptr:new Map(), armed:false, labels:true, q:1, t:0, play:false, speed:25, last:0, onPlay:null, follow:false, onFollow:null };
       const sMin = ()=> Math.min(V.w, V.h) / (2 * HALF) * 1.02, sMax = 4e7;
       const x = cv.getContext('2d');
       function size(){ const full = cv.parentNode.classList.contains('full'), w = full ? window.innerWidth : Math.max(240, Math.min(cv.parentNode.clientWidth || 360, 760)), h = full ? window.innerHeight : Math.round(Math.min(w, 560)), d = Math.min(2, window.devicePixelRatio || 1); if(V.w !== w || V.h !== h || V.d !== d){ V.w = w; V.h = h; V.d = d; cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(w * d); cv.height = Math.round(h * d); } x.setTransform(V.d, 0, 0, V.d, 0, 0); }
@@ -25509,8 +25509,11 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
       { let sd = 12345; const rnd = ()=> (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296; const Ld = 8700, Rm = 56000, e = 1 - Math.exp(-Rm / Ld);
         for(let i = 0; i < NP; i++){ PR[i] = Math.max(1500, -Ld * Math.log(1 - rnd() * e)); PF[i] = rnd() * 6.2832; PS[i] = 0.5 + rnd(); } }
       function lumTable(img){ if(LUM) return LUM; try{ const d = img.getContext('2d').getImageData(0, 0, NI, NI).data; LUM = new Float32Array(NI * NI); for(let i = 0; i < NI * NI; i++) LUM[i] = Math.min(1, (d[i * 4] * 0.3 + d[i * 4 + 1] * 0.5 + d[i * 4 + 2] * 0.2) / 200); }catch(e){ LUM = new Float32Array(NI * NI).fill(0.5); } return LUM; }
+      const sunAt = t=>{ const f = -Math.PI / 2 - OMS * t; return [R0 * Math.cos(f), R0 * Math.sin(f)]; };
       function draw(){
-        if(V.dead) return; size(); const W = V.w, H = V.h, s = V.s;
+        if(V.dead) return; size();
+        if(V.follow){ if(V.s > 0.02 && !V.tw){ V.follow = false; V.onFollow && V.onFollow(false); } else { const p = sunAt(V.t); if(V.tw){ V.tw.b[0] = p[0]; V.tw.b[1] = p[1]; } else { V.x = p[0]; V.y = p[1]; } } }
+        const W = V.w, H = V.h, s = V.s;
         const mv = V.t !== 0 && s < 0.02, TH = OMP * V.t, cT = Math.cos(TH), sT = Math.sin(TH);
         const rotP = (px, py)=> mv ? [px * cT + py * sT, -px * sT + py * cT] : [px, py];
         x.fillStyle = '#000'; x.fillRect(0, 0, W, H); LQ = [];
@@ -25550,9 +25553,15 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
           const img = buildImage(null), lt = img ? lumTable(img) : null, cx0 = sx(0), cy0 = sy(0), sz = Math.max(1.4, Math.min(2.6, 1.1 + s * 160)), cp = Math.cos(TH), sp2 = Math.sin(TH);
           if(lt){ x.fillStyle = '#dbe8ff'; for(let i = 0; i < NP; i++){ const r = PR[i], f = PF[i] - om(r) * V.t, X = r * Math.cos(f), Y = r * Math.sin(f), Xp = X * cp - Y * sp2, Yp = X * sp2 + Y * cp, ix = ((Xp + HALF) / (2 * HALF) * NI) | 0, iy = ((HALF - Yp) / (2 * HALF) * NI) | 0; if(ix < 0 || iy < 0 || ix >= NI || iy >= NI) continue;
               x.globalAlpha = Math.min(1, 0.16 + 1.5 * lt[iy * NI + ix]) * 0.9; const px = cx0 + X * s, py = cy0 - Y * s; if(px < -3 || px > W + 3 || py < -3 || py > H + 3) continue; x.fillRect(px - sz / 2, py - sz / 2, sz * PS[i], sz * PS[i]); } x.globalAlpha = 1; }
-          const fs = -Math.PI / 2 - OMS * V.t, spx = cx0 + R0 * Math.cos(fs) * s, spy = cy0 - R0 * Math.sin(fs) * s;
-          x.strokeStyle = 'rgba(255,214,120,.3)'; x.lineWidth = 1; x.setLineDash([4, 6]); x.beginPath(); x.arc(cx0, cy0, R0 * s, 0, 6.2832); x.stroke(); x.setLineDash([]);
-          x.strokeStyle = 'rgba(255,214,120,.85)'; x.lineWidth = 2; x.beginPath(); x.arc(cx0, cy0, R0 * s, -(fs + 0.7), -fs); x.stroke();
+          const fs = -Math.PI / 2 - OMS * V.t, spx = cx0 + R0 * Math.cos(fs) * s, spy = cy0 - R0 * Math.sin(fs) * s, rr = R0 * s, lap = ((OMS * V.t) % 6.2832);
+          /* the Sun's whole path (faint), the part of the current lap already travelled (bright), and the starting point */
+          x.strokeStyle = 'rgba(255,214,120,.32)'; x.lineWidth = 1.2; x.setLineDash([5, 6]); x.beginPath(); x.arc(cx0, cy0, rr, 0, 6.2832); x.stroke(); x.setLineDash([]);
+          x.strokeStyle = 'rgba(255,214,120,.55)'; x.lineWidth = 3; x.beginPath(); x.arc(cx0, cy0, rr, -(-Math.PI / 2 + 0.0001), -(fs)); x.stroke();
+          for(let q = 0; q < 4; q++){ x.strokeStyle = 'rgba(255,230,150,' + (0.95 - q * 0.22) + ')'; x.lineWidth = 4 - q * 0.7; x.beginPath(); x.arc(cx0, cy0, rr, -(fs + 0.28 * (q + 1)), -(fs + 0.28 * q)); x.stroke(); }
+          { const bx = cx0, by = cy0 + rr; x.strokeStyle = 'rgba(255,214,120,.8)'; x.lineWidth = 1.5; x.beginPath(); x.arc(bx, by, 5, 0, 6.2832); x.stroke(); if(lap > 0.5 || V.t * OMS > 6.3) label(B('نقطة البداية', 'Start'), bx, by + 18, 10.5, 'rgba(255,224,150,.9)', 'center', 60); }
+          /* direction of travel */
+          { const dx = Math.sin(fs), dy = Math.cos(fs), ax = spx + dx * 40, ay = spy + dy * 40; x.strokeStyle = '#ffe28a'; x.fillStyle = '#ffe28a'; x.lineWidth = 2.2; x.beginPath(); x.moveTo(spx + dx * 14, spy + dy * 14); x.lineTo(ax, ay); x.stroke(); x.beginPath(); x.moveTo(ax + dx * 8, ay + dy * 8); x.lineTo(ax - dy * 5, ay + dx * 5); x.lineTo(ax + dy * 5, ay - dx * 5); x.closePath(); x.fill();
+            label(B('220 كم/ث ← نحو كوكبة الدجاجة', '220 km/s → toward Cygnus'), ax + dx * 14, ay + dy * 14 + 4, 10.5, '#ffe28a', 'center', 140); }
           const g = x.createRadialGradient(spx, spy, 0, spx, spy, 16); g.addColorStop(0, 'rgba(255,224,120,1)'); g.addColorStop(0.3, 'rgba(255,200,80,.6)'); g.addColorStop(1, 'rgba(255,190,60,0)'); x.fillStyle = g; x.beginPath(); x.arc(spx, spy, 16, 0, 6.2832); x.fill(); x.fillStyle = '#fff3c0'; x.beginPath(); x.arc(spx, spy, 2.6, 0, 6.2832); x.fill();
           label('☀ ' + B('الشمس (نحن)', 'The Sun (us)'), spx, spy + 22, 12.5, '#ffe28a', 'center', 150);
           label(B('الزمن: +', 'Time: +') + nf(V.t, V.t < 100 ? 1 : 0) + B(' مليون سنة', ' million years'), W - 14, H - 46, 12.5, '#cfe0ff', 'right', 400);
@@ -25601,14 +25610,14 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
       function goTo(wx, wy, ss){ const sb = clamp(ss, sMin(), sMax), dur = Math.min(5200, 1400 + 420 * Math.max(0, Math.log10(Math.max(sb / V.s, V.s / sb)))); V.tw = { t0:performance.now(), dur, a:[V.x, V.y, V.s], b:[wx, wy, clamp(ss, sMin(), sMax)] }; kick(); }
       cv.addEventListener('pointerdown', e=>{ try{ cv.setPointerCapture(e.pointerId); }catch(_){} V.ptr.set(e.pointerId, { x:e.clientX, y:e.clientY }); V.armed = true; V.tw = null; });
       cv.addEventListener('pointermove', e=>{ const p = V.ptr.get(e.pointerId); if(!p) return;
-        if(V.ptr.size === 1){ V.x -= (e.clientX - p.x) / V.s; V.y += (e.clientY - p.y) / V.s; p.x = e.clientX; p.y = e.clientY; clampView(); kick(); }
+        if(V.ptr.size === 1){ if(V.follow){ V.follow = false; V.onFollow && V.onFollow(false); } V.x -= (e.clientX - p.x) / V.s; V.y += (e.clientY - p.y) / V.s; p.x = e.clientX; p.y = e.clientY; clampView(); kick(); }
         else if(V.ptr.size === 2){ const ids = [...V.ptr.keys()], a = V.ptr.get(ids[0]), b = V.ptr.get(ids[1]), d0 = Math.hypot(a.x - b.x, a.y - b.y); p.x = e.clientX; p.y = e.clientY; const d1 = Math.hypot(a.x - b.x, a.y - b.y), r = cv.getBoundingClientRect(); if(d0 > 5 && d1 > 5) zoomAt(d1 / d0, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); } });
       const up = e=>{ V.ptr.delete(e.pointerId); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', e=>{ if(e.pointerType === 'mouse') V.armed = false; });
       cv.addEventListener('wheel', e=>{ if(!(V.armed || e.ctrlKey)) return; e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0016), e.clientX - r.left, e.clientY - r.top); }, { passive:false });
       cv.addEventListener('dblclick', e=>{ const r = cv.getBoundingClientRect(); zoomAt(2.2, e.clientX - r.left, e.clientY - r.top); });
       size(); V.s = sMin(); return {
         V, draw:()=>{ kick(); }, redraw:draw, zoomBy:f=> zoomAt(f, V.w / 2, V.h / 2), setT:t=>{ V.tw = null; V.s = Math.exp(lerp(Math.log(sMin()), Math.log(sMax), t)); clampView(); kick(); }, tOf:()=> (Math.log(V.s) - Math.log(sMin())) / (Math.log(sMax) - Math.log(sMin())),
-        goTo, home:()=> goTo(0, 0, sMin()), play:on=>{ V.play = on; V.last = performance.now(); if(on && V.s > 0.02) goTo(0, 0, sMin()); V.onPlay && V.onPlay(on); kick(); }, setSpeed:v=>{ V.speed = v; }, resetTime:()=>{ V.t = 0; V.play = false; V.onPlay && V.onPlay(false); kick(); }, planet:id=>{ const p = PLN.find(q=> q.id === id); if(!p) return; const w = plPos(p); goTo(w.x, w.y, 0.34 * Math.min(V.w, V.h) / (p.a * AUL)); }, system:()=> goTo(0, -R0, 0.44 * Math.min(V.w, V.h) / (42 * AUL)), sun:(ss)=> goTo(0, -R0, ss), labels:on=>{ V.labels = on; kick(); }, dispose:()=>{ V.dead = true; if(V.raf) cancelAnimationFrame(V.raf); }
+        goTo, home:()=> goTo(0, 0, sMin()), follow:on=>{ V.follow = on; if(on){ V.play || (V.play = true, V.last = performance.now(), V.onPlay && V.onPlay(true)); const p = sunAt(V.t); goTo(p[0], p[1], 0.016); } V.onFollow && V.onFollow(on); kick(); }, play:on=>{ V.play = on; V.last = performance.now(); if(on && V.s > 0.02) goTo(0, 0, sMin()); V.onPlay && V.onPlay(on); kick(); }, setSpeed:v=>{ V.speed = v; }, resetTime:()=>{ V.t = 0; V.play = false; V.onPlay && V.onPlay(false); kick(); }, planet:id=>{ const p = PLN.find(q=> q.id === id); if(!p) return; const w = plPos(p); goTo(w.x, w.y, 0.34 * Math.min(V.w, V.h) / (p.a * AUL)); }, system:()=> goTo(0, -R0, 0.44 * Math.min(V.w, V.h) / (42 * AUL)), sun:(ss)=> goTo(0, -R0, ss), labels:on=>{ V.labels = on; kick(); }, dispose:()=>{ V.dead = true; if(V.raf) cancelAnimationFrame(V.raf); }
       };
     }
     return { create, R0, PLN, plPos, AUL };
@@ -25854,10 +25863,7 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
         <div class="sp-small" style="margin-top:8px">${B('حرّك المجرة كما يقيسها العلم: الدوران حول المركز (كل نجم بسرعته)، وعبور النجوم عبر الأذرع، ومدار الشمس:', 'Set the galaxy in motion as science measures it: rotation round the centre (each star at its own speed), stars crossing the arms, and the Sun’s orbit:')}</div>
         <div class="sp-pch" id="sp-mwtm"><button type="button" class="sp-pc" id="sp-mwplay">▶ ${B('شغّل حركة المجرة', 'Play galaxy motion')}</button>
           <button type="button" class="sp-pc sp-spd" data-v="5">${B('بطيء (5 مليون سنة/ث)', 'Slow (5 Myr/s)')}</button><button type="button" class="sp-pc sp-spd active" data-v="25">${B('عادي (25)', 'Normal (25)')}</button><button type="button" class="sp-pc sp-spd" data-v="100">${B('سريع (100)', 'Fast (100)')}</button>
-          <button type="button" class="sp-pc" id="sp-mwt0">⟲ ${B('العودة إلى الآن', 'Back to now')}</button></div>
-        <div class="sp-small" style="margin-top:8px">${B('حرّك المجرة كما يقيسها العلم: الدوران حول المركز (كل نجم بسرعته)، وعبور النجوم عبر الأذرع، ومدار الشمس:', 'Set the galaxy in motion as science measures it: rotation round the centre (each star at its own speed), stars crossing the arms, and the Sun’s orbit:')}</div>
-        <div class="sp-pch" id="sp-mwtm"><button type="button" class="sp-pc" id="sp-mwplay">▶ ${B('شغّل حركة المجرة', 'Play galaxy motion')}</button>
-          <button type="button" class="sp-pc sp-spd" data-v="5">${B('بطيء (5 مليون سنة/ث)', 'Slow (5 Myr/s)')}</button><button type="button" class="sp-pc sp-spd active" data-v="25">${B('عادي (25)', 'Normal (25)')}</button><button type="button" class="sp-pc sp-spd" data-v="100">${B('سريع (100)', 'Fast (100)')}</button>
+          <button type="button" class="sp-pc" id="sp-mwfol">🎯 ${B('تتبّع الشمس', 'Follow the Sun')}</button>
           <button type="button" class="sp-pc" id="sp-mwt0">⟲ ${B('العودة إلى الآن', 'Back to now')}</button></div>
         <div class="ch-note" id="sp-mwi"></div>
         <details class="mt-box"><summary>${B('🌀 كيف تتحرك مجرتنا؟ ما أثبته العلم الحديث', '🌀 How does our galaxy move? What modern science has established')}</summary><div class="sp-in">
@@ -25935,7 +25941,8 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
     { const pb = $('sp-mwplay'); MWV.V.onPlay = on=>{ pb.innerHTML = on ? '⏸ ' + B('أوقف الحركة', 'Pause') : '▶ ' + B('شغّل حركة المجرة', 'Play galaxy motion'); };
       pb.addEventListener('click', ()=> MWV.play(!MWV.V.play));
       $('sp-mwtm').addEventListener('click', e=>{ const b = e.target.closest('.sp-spd'); if(!b) return; MWV.setSpeed(+b.dataset.v); document.querySelectorAll('#sp-mwtm .sp-spd').forEach(x=> x.classList.toggle('active', x === b)); });
-      $('sp-mwt0').addEventListener('click', ()=> MWV.resetTime()); }
+      const fb = $('sp-mwfol'); MWV.V.onFollow = on=> fb.classList.toggle('active', !!on); fb.addEventListener('click', ()=> MWV.follow(!MWV.V.follow));
+      $('sp-mwt0').addEventListener('click', ()=>{ MWV.V.follow && MWV.follow(false); MWV.resetTime(); }); }
     $('sp-mwp').addEventListener('click', e=>{ const b = e.target.closest('.sp-pc'); if(!b) return; const k = b.dataset.k; document.querySelectorAll('#sp-mwpl .sp-pc').forEach(x=> x.classList.remove('active')); if(k === 'all') MWV.home(); else if(k === 'orion') MWV.sun(0.022); else if(k === 'hood') MWV.sun(0.3); else if(k === 'stars') MWV.sun(3.4); else MWV.V.tw = null, MWV.goTo(0, 0, 0.04); });
     setTimeout(()=> MWV && MWV.redraw(), 20);
   }
