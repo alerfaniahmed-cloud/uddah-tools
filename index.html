@@ -25011,12 +25011,12 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
   al=1.; vec2 a=ll(q);
   float w=fbmx(vec3(q.x*2.4,q.y*9.,q.z*2.4))-.5;
   float t=.5+.2*sin(a.x*.2+w*3.)+.08*sin(a.x*.55);
-  vec3 c=mix(vec3(.10,.22,.66),vec3(.26,.46,.93),clamp(t,0.,1.));
+  vec3 c=mix(vec3(.17,.30,.66),vec3(.28,.45,.84),clamp(t,0.,1.));
   float gd=blob(a,vec2(-20.,70.),vec2(5.5,9.5));
-  c=mix(c,vec3(.04,.09,.36),gd*.85);
-  float ci=smoothstep(.6,.8,fbmx(vec3(q.x*3.,q.y*26.,q.z*3.)+5.))*(.35+.65*g1(abs(a.x),30.,14.));
+  c=mix(c,vec3(.08,.15,.42),gd*.7);
+  float ci=smoothstep(.68,.88,fbmx(vec3(q.x*3.,q.y*26.,q.z*3.)+5.))*(.3+.5*g1(abs(a.x),30.,14.));
   ci+=blob(a,vec2(-42.,60.),vec2(2.,5.))*.8+blob(a,vec2(-30.,95.),vec2(1.6,3.))*.6+blob(a,vec2(-20.,70.),vec2(2.5,12.))*.35*gd;
-  c=mix(c,vec3(.86,.92,1.),clamp(ci,0.,1.)*.85);
+  c=mix(c,vec3(.82,.89,.98),clamp(ci,0.,1.)*.5);
   float raw=dot(n,uL); float lit=pow(clamp(raw*1.05+.06,0.,1.),.85);
   float mu=max(dot(n,V),0.); float limb=.7+.3*pow(mu,.5);
   vec3 col=c*(.02+1.15*lit)*limb; col+=vec3(.3,.5,1.)*pow(1.-mu,3.)*smoothstep(-.3,.5,raw)*.35;
@@ -25031,15 +25031,15 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
   c=mix(c,vec3(.34,.17,.12),blob(a,vec2(-8.,92.),vec2(11.,46.))*.85);
   c=mix(c,vec3(.55,.35,.26),smoothstep(60.,85.,abs(a.x))*.4);
   float dl=mod(a.y-190.+180.,360.)-180.;
-  vec2 hp=vec2(dl*cos(radians(a.x))/24.,(a.x-18.)/20.);
+  vec2 hp=vec2(dl*cos(radians(a.x))/20.,(a.x-18.)/17.);
   hp.y=hp.y*1.0+.12;
   float f=pow(hp.x*hp.x+hp.y*hp.y-1.,3.)-hp.x*hp.x*hp.y*hp.y*hp.y;
   float heart=smoothstep(.05,-.05,f+(fbmx(q*8.)-.5)*.16);
   float lobe=heart*(.8+.2*fbmx(q*14.));
-  c=mix(c,mix(vec3(.86,.78,.66),vec3(.95,.9,.8),hi),lobe*(.55+.4*smoothstep(.15,-.6,hp.x)));
+  c=mix(c,mix(vec3(.80,.72,.62),vec3(.9,.84,.75),hi),lobe*(.5+.4*smoothstep(.15,-.6,hp.x)));
   c=mix(c,vec3(.8,.66,.52),blob(a,vec2(20.,214.),vec2(5.,10.))*.5);
   c*=.88+.26*hi;
-  vec3 sl=vec3(0.); float am=0.; crat(q,14.,3.1,.12,sl,am); crat(q,44.,9.1,.1,sl,am);
+  vec3 sl=vec3(0.); float am=0.; crat(q,14.,3.1,.05,sl,am); crat(q,44.,9.1,.04,sl,am); sl*=1.-lobe; am*=1.-lobe;
   c*=1.+am*.5;
   vec3 nbb=bumpN(nb,sl*.6,.7); vec3 nv=nbb*uInv; float raw=dot(nv,uL);
   float lit=pow(clamp(raw*1.05+.04,0.,1.),.78);
@@ -25449,7 +25449,7 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
             L0 += disk * 255; L1 += disk * 232; L2 += disk * 196; L0 += arm * 150; L1 += arm * 188; L2 += arm * 255;
             L0 *= dk; L1 *= dk; L2 *= dk;
             const hii = o.arms * sstep(0.56, 0.86, fb2(nx * 2.2 + 30, ny * 2.2 + 12)) * 0.8; L0 += hii * 255; L1 += hii * 100; L2 += hii * 145;
-            const k = 1.9 / 255, e = o.cut, p = (i + j * N) * 4;
+            const k = 2.5 / 255, e = o.cut, p = (i + j * N) * 4;
             d[p] = 255 * (1 - Math.exp(-L0 * k * e)); d[p + 1] = 255 * (1 - Math.exp(-L1 * k * e)); d[p + 2] = 255 * (1 - Math.exp(-L2 * k * e)); d[p + 3] = 255;
           }
           j++;
@@ -25468,9 +25468,27 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
       return NEAR;
     }
     const STCOL = ['#ffffff', '#ffe9c4', '#fff4e0', '#cfe0ff', '#b4ccff', '#ffd2a1'];
+    const GLW = STCOL.map(c=>{ const k = document.createElement('canvas'); k.width = k.height = 48; const g = k.getContext('2d'), gr = g.createRadialGradient(24, 24, 0, 24, 24, 24); gr.addColorStop(0, c + 'ff'); gr.addColorStop(0.12, c + 'cc'); gr.addColorStop(0.35, c + '40'); gr.addColorStop(1, c + '00'); g.fillStyle = gr; g.fillRect(0, 0, 48, 48); return k; });
+    /* the Solar System at true scale: mean orbital elements (J2000), the ecliptic is tilted about 60 degrees to the galactic plane */
+    const AUL = 1 / 63241.0771;
+    const PLN = [
+      { id:'mercury', a:0.3871, L0:252.25, n:4.092339, ar:'عطارد', en:'Mercury', px:6 }, { id:'venus', a:0.7233, L0:181.98, n:1.602131, ar:'الزهرة', en:'Venus', px:8 },
+      { id:'earth', a:1.0, L0:100.46, n:0.985647, ar:'الأرض', en:'Earth', px:8 }, { id:'mars', a:1.5237, L0:355.43, n:0.524033, ar:'المريخ', en:'Mars', px:7 },
+      { id:'jupiter', a:5.2034, L0:34.35, n:0.083091, ar:'المشتري', en:'Jupiter', px:14 }, { id:'saturn', a:9.5371, L0:50.08, n:0.033494, ar:'زحل', en:'Saturn', px:13 },
+      { id:'uranus', a:19.19, L0:314.06, n:0.011733, ar:'أورانوس', en:'Uranus', px:10 }, { id:'neptune', a:30.07, L0:304.35, n:0.005965, ar:'نبتون', en:'Neptune', px:10 },
+      { id:'pluto', a:39.48, L0:238.93, n:0.003964, ar:'بلوتو', en:'Pluto', px:7 }
+    ];
+    function eqmap(raDeg, decDeg){
+      const D = Math.PI / 180, ra0 = 192.85948 * D, de0 = 27.12825 * D, ln0 = 122.93192 * D, a = raDeg * D, de = decDeg * D;
+      const sb = Math.sin(de) * Math.sin(de0) + Math.cos(de) * Math.cos(de0) * Math.cos(a - ra0), b = Math.asin(sb), l = ln0 - Math.atan2(Math.cos(de) * Math.sin(a - ra0), Math.sin(de) * Math.cos(de0) - Math.cos(de) * Math.sin(de0) * Math.cos(a - ra0));
+      return { x:-Math.cos(b) * Math.sin(l), y:Math.cos(b) * Math.cos(l) };
+    }
+    const EX = eqmap(0, 0), EY = eqmap(90, 23.44), V1 = eqmap(257.8, 12.3);
+    const plLon = p=> (p.L0 + p.n * ((Date.now() - 946728000000) / 86400000)) * Math.PI / 180;
+    const plPos = p=>{ const L = plLon(p), r = p.a * AUL; return { x:r * (Math.cos(L) * EX.x + Math.sin(L) * EY.x), y:-R0 + r * (Math.cos(L) * EX.y + Math.sin(L) * EY.y) }; };
     function create(cv, onView){
       const V = { x:0, y:0, s:0.0056, w:0, h:0, tw:null, raf:0, dead:false, ptr:new Map(), armed:false, labels:true, q:1 };
-      const sMin = ()=> Math.min(V.w, V.h) / (2 * HALF) * 1.02, sMax = 6;
+      const sMin = ()=> Math.min(V.w, V.h) / (2 * HALF) * 1.02, sMax = 4e7;
       const x = cv.getContext('2d');
       function size(){ const full = cv.parentNode.classList.contains('full'), w = full ? window.innerWidth : Math.max(240, Math.min(cv.parentNode.clientWidth || 360, 760)), h = full ? window.innerHeight : Math.round(Math.min(w, 560)), d = Math.min(2, window.devicePixelRatio || 1); if(V.w !== w || V.h !== h || V.d !== d){ V.w = w; V.h = h; V.d = d; cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(w * d); cv.height = Math.round(h * d); } x.setTransform(V.d, 0, 0, V.d, 0, 0); }
       const sx = wx=> V.w / 2 + (wx - V.x) * V.s, sy = wy=> V.h / 2 - (wy - V.y) * V.s;
@@ -25493,7 +25511,7 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
           const sx0 = Math.max(0, -dx / sc), sy0 = Math.max(0, -dy / sc), sx1 = Math.min(NI, (W - dx) / sc), sy1 = Math.min(NI, (H - dy) / sc);
           if(sx1 > sx0 && sy1 > sy0){ x.globalAlpha = iA; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(img, sx0, sy0, sx1 - sx0, sy1 - sy0, dx + sx0 * sc, dy + sy0 * sc, (sx1 - sx0) * sc, (sy1 - sy0) * sc); x.globalAlpha = 1; } } }
         /* individual stars, generated on a grid of cells at several scales, so more appear as you zoom in */
-        const pA = sstep(0.003, 0.012, s) * (0.5 + 0.5 * sstep(0.02, 0.2, s));
+        const pA = sstep(0.0015, 0.01, s) * (0.72 + 0.28 * sstep(0.02, 0.2, s)) * (1 - sstep(400, 4000, s));
         if(pA > 0.01){
           const x0 = V.x - W / 2 / s, x1 = V.x + W / 2 / s, y0 = V.y - H / 2 / s, y1 = V.y + H / 2 / s; for(let L = 0; L < 22; L++){
             const cs = 80000 / Math.pow(2, L), px = cs * s; if(px < 3.6) break; if(px > Math.max(W, H) * 1.5 && L < 21 && px > 3000) continue;
@@ -25502,8 +25520,9 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
             for(let j = j0; j <= j1; j++) for(let i = i0; i <= i1; i++){
               const h1 = hsh(i, j, L * 7 + 1); if(h1 > 0.95) continue;
               const wx = (i + hsh(i, j, L * 7 + 2)) * cs, wy = (j + hsh(i, j, L * 7 + 3)) * cs, r = rho(wx, wy) * 0.85 + 0.03; if(h1 > r) continue;
-              const k = hsh(i, j, L * 7 + 4), sz = Math.min(2.6, size * (0.8 + hsh(i, j, L * 7 + 5) * 0.8));
-              x.globalAlpha = Math.min(1, (0.3 + 0.7 * fade) * pA * (0.55 + 0.45 * hsh(i, j, L * 7 + 6))); x.fillStyle = STCOL[Math.floor(k * 6)]; x.fillRect(sx(wx) - sz / 2, sy(wy) - sz / 2, sz, sz);
+              const k = hsh(i, j, L * 7 + 4), sz = Math.min(3.6, size * 1.35 * (0.8 + hsh(i, j, L * 7 + 5) * 0.8)), h6 = hsh(i, j, L * 7 + 6);
+              const kc = Math.floor(k * 6), qx = sx(wx), qy = sy(wy); x.globalAlpha = Math.min(1, (0.5 + 0.5 * fade) * pA * (0.72 + 0.28 * h6)); x.fillStyle = STCOL[kc]; x.fillRect(qx - sz / 2, qy - sz / 2, sz, sz);
+              if(h6 > 0.78 && px >= 5){ const gs = sz * (6 + 6 * (h6 - 0.78) / 0.22); x.globalAlpha = Math.min(1, pA * (0.55 + 0.4 * fade)); x.drawImage(GLW[kc], qx - gs / 2, qy - gs / 2, gs, gs); }
             }
           }
           x.globalAlpha = 1;
@@ -25513,11 +25532,32 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
         if(s > 0.0009){ [10, 100, 1000, 10000].forEach(rr=>{ const pr = rr * s; if(pr > 26 && pr < Math.max(W, H) * 0.9){ x.strokeStyle = 'rgba(255,214,120,.28)'; x.lineWidth = 1; x.setLineDash([4, 5]); x.beginPath(); x.arc(sunx, suny, pr, 0, 6.2832); x.stroke(); x.setLineDash([]); if(V.labels && s > 0.02){ const lx = sunx + pr * 0.7071, ly = suny - pr * 0.7071; if(lx > 20 && lx < W - 40 && ly > 14 && ly < H - 8) label(nf(rr) + B(' سنة ضوئية', ' ly'), lx, ly, 10.5, 'rgba(255,224,150,.95)', 'center', 20); } } }); }
         /* real stars near the Sun */
         if(s > 0.04){ nearStars().forEach(n=>{ const px = sx(n.x), py = sy(n.y); if(px < -20 || px > W + 20 || py < -20 || py > H + 20) return; const big = n.s.mag < 1.6, show = s > 0.8 || (s > 0.2 && big) || (s > 0.06 && n.s.mag < 0.5);
-          x.fillStyle = n.s.col; x.shadowColor = n.s.col; x.shadowBlur = 8; x.beginPath(); x.arc(px, py, Math.max(2, 3.6 - n.s.mag * 0.5), 0, 6.2832); x.fill(); x.shadowBlur = 0;
+          x.fillStyle = n.s.col; x.shadowColor = n.s.col; x.shadowBlur = 16; x.beginPath(); x.arc(px, py, Math.max(2.6, 4.8 - n.s.mag * 0.6), 0, 6.2832); x.fill(); x.shadowBlur = 0; { const kc = Math.max(0, STCOL.indexOf(n.s.col)), gs = Math.max(26, 58 - n.s.mag * 8); x.globalAlpha = 0.7; x.drawImage(GLW[kc < 0 ? 0 : kc], px - gs / 2, py - gs / 2, gs, gs); x.globalAlpha = 1; }
           if(V.labels && show){ label((lang() === 'en' ? n.s.en : (n.s.ar || n.s.en)).split(' (')[0] + ' · ' + nf(n.s.ly, n.s.ly < 100 ? 1 : 0) + B(' س.ض', ' ly'), px, py - 9, 10.5, '#fff', 'center', 60 - n.s.mag * 6); } }); }
         /* Sun */
         if(sunx > -40 && sunx < W + 40 && suny > -40 && suny < H + 40){ const g = x.createRadialGradient(sunx, suny, 0, sunx, suny, 16); g.addColorStop(0, 'rgba(255,224,120,1)'); g.addColorStop(0.3, 'rgba(255,200,80,.6)'); g.addColorStop(1, 'rgba(255,190,60,0)'); x.fillStyle = g; x.beginPath(); x.arc(sunx, suny, 16, 0, 6.2832); x.fill(); x.fillStyle = '#fff3c0'; x.beginPath(); x.arc(sunx, suny, 2.6, 0, 6.2832); x.fill();
-          if(V.labels) label('☀ ' + B('نحن هنا (الشمس)', 'You are here (the Sun)'), sunx, suny + 24, 12.5, '#ffe28a', 'center', 150); }
+          if(V.labels) label('☀ ' + (s > 2500 ? B('الشمس', 'Sun') : B('نحن هنا (الشمس)', 'You are here (the Sun)')), sunx, suny + (s > 2500 ? 18 : 24), s > 2500 ? 11.5 : 12.5, '#ffe28a', 'center', s > 2500 ? 90 : 150); }
+        /* Oort cloud edge */
+        if(s > 6 && s < 4000){ const pr = 1.58 * s; if(pr > 30 && pr < Math.max(W, H) * 1.2){ x.strokeStyle = 'rgba(150,200,255,.32)'; x.lineWidth = 1; x.setLineDash([2, 6]); x.beginPath(); x.arc(sunx, suny, pr, 0, 6.2832); x.stroke(); x.setLineDash([]); if(V.labels){ const lx = sunx - pr * 0.7071, ly = suny - pr * 0.7071; if(lx > 20 && lx < W - 40 && ly > 14 && ly < H - 8) label(B('حافة سحابة أورت ≈ 1.6 سنة ضوئية', 'Oort cloud edge ≈ 1.6 ly'), lx, ly, 10.5, 'rgba(170,210,255,.95)', 'center', 25); } } }
+        /* the Solar System, drawn to true scale (planets are enlarged so you can see them) */
+        if(s > 2500){
+          const AU = AUL * s; x.lineWidth = 1;
+          if(AU * 40 > 10 && Math.abs(sunx) < 1e6 && Math.abs(suny) < 1e6){
+            const ring = (rAU, col, dash, lab, ang)=>{ const r = rAU * AU; if(r < 10 || r > 2e5) return; const N = r > 400 ? 220 : 120; x.strokeStyle = col; x.setLineDash(dash || []); x.beginPath();
+              for(let q = 0; q <= N; q++){ const t = q / N * 6.2832, c = Math.cos(t), sn = Math.sin(t), ex = c * EX.x + sn * EY.x, ey = c * EX.y + sn * EY.y; const X = sunx + r * ex, Y = suny - r * ey; if(q === 0) x.moveTo(X, Y); else x.lineTo(X, Y); }
+              x.stroke(); x.setLineDash([]);
+              if(lab && V.labels){ const t = ang || 0.9, c = Math.cos(t), sn = Math.sin(t), X = sunx + r * (c * EX.x + sn * EY.x), Y = suny - r * (c * EX.y + sn * EY.y); if(X > 20 && X < W - 20 && Y > 14 && Y < H - 8) label(lab, X, Y - 6, 10.5, col, 'center', 30); } };
+            ring(2.7, 'rgba(190,170,140,.28)', [1, 5], B('حزام الكويكبات', 'Asteroid belt'), 3.4);
+            ring(42, 'rgba(160,190,230,.22)', [1, 6], B('حزام كايبر', 'Kuiper belt'), 3.1);
+            ring(120, 'rgba(120,220,255,.4)', [5, 5], B('حافة الغلاف الشمسي ≈ 120 و.ف', 'Heliopause ≈ 120 AU'), 4.1);
+            PLN.forEach(p=>{ ring(p.a, 'rgba(150,185,255,.42)'); });
+            /* Voyager 1 */
+            { const vx = sunx + 170 * AU * V1.x, vy = suny - 170 * AU * V1.y; if(vx > -10 && vx < W + 10 && vy > -10 && vy < H + 10){ x.fillStyle = '#9dffb0'; x.beginPath(); x.arc(vx, vy, 3.4, 0, 6.2832); x.fill(); if(V.labels) label('🛰 ' + B('فوياجر 1 (≈ 170 و.ف)', 'Voyager 1 (≈ 170 AU)'), vx, vy - 9, 10.5, '#9dffb0', 'center', 120); } }
+            PLN.forEach(p=>{ const w = plPos(p), px = sx(w.x), py = sy(w.y); if(px < -30 || px > W + 30 || py < -30 || py > H + 30) return; const r = p.px; let spr = null; try{ spr = sphere(p.id, 64); }catch(e){}
+              if(spr) x.drawImage(spr, px - r, py - r, 2 * r, 2 * r); else { x.fillStyle = '#9db8ff'; x.beginPath(); x.arc(px, py, r * 0.6, 0, 6.2832); x.fill(); }
+              if(V.labels) label(B(p.ar, p.en), px, py - r - 5, 12, '#ffffff', 'center', 140); });
+          }
+        }
         /* labels */
         if(V.labels){
           const gc = sy(0), gx = sx(0);
@@ -25526,17 +25566,18 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
           if(s > 0.003 && s < 0.05){ ARMS.forEach(a=>{ const t = -Math.PI / 2 + a.az, R = a.r * Math.exp(TP * (t + Math.PI / 2)), wx = R * Math.cos(t), wy = R * Math.sin(t); label(B(a.ar, a.en), sx(wx), sy(wy), 11, 'rgba(176,205,255,.95)', 'center', 75); });
             if(s > 0.008) label(B('ذراع الجبّار (فرع صغير)', 'Orion Spur (a small branch)'), sunx + 14, suny - 22, 11, 'rgba(176,205,255,.95)', 'left', 76); }
         }
-        /* scale bar */
-        { const targets = [1, 2, 5]; let best = 1, pxl = 0; const want = 90 / s; let mag = Math.pow(10, Math.floor(Math.log10(want))); for(const m of [mag, mag * 2, mag * 5, mag * 10]) if(m * s <= 130){ best = m; pxl = m * s; }
-          if(pxl > 20){ x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 2; x.beginPath(); x.moveTo(14, H - 18); x.lineTo(14 + pxl, H - 18); x.moveTo(14, H - 23); x.lineTo(14, H - 13); x.moveTo(14 + pxl, H - 23); x.lineTo(14 + pxl, H - 13); x.stroke(); label(nf(best) + B(' سنة ضوئية', ' light years'), 14, H - 28, 11, '#fff', 'left', 300); } }
+        /* scale bar (light years, then astronomical units, then millions of km) */
+        { const UN = [[1, ' سنة ضوئية', ' light years'], [AUL, ' وحدة فلكية', ' AU'], [AUL / 149.5978707, ' مليون كم', ' million km']], want = 90 / s; let u = UN[2]; for(const q of UN){ if(want >= q[0]){ u = q; break; } }
+          const wu = want / u[0], mag = Math.pow(10, Math.floor(Math.log10(wu))); let best = mag, pxl = mag * u[0] * s; for(const m of [mag, mag * 2, mag * 5, mag * 10]) if(m * u[0] * s <= 130){ best = m; pxl = m * u[0] * s; }
+          if(pxl > 20){ x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 2; x.beginPath(); x.moveTo(14, H - 18); x.lineTo(14 + pxl, H - 18); x.moveTo(14, H - 23); x.lineTo(14, H - 13); x.moveTo(14 + pxl, H - 23); x.lineTo(14 + pxl, H - 13); x.stroke(); label(nf(best) + B(u[1], u[2]), 14, H - 28, 11, '#fff', 'left', 300); } }
         flushLabels();
         if(onView) onView(V);
       }
       const kick = ()=>{ if(!V.raf && !V.dead) V.raf = requestAnimationFrame(()=>{ V.raf = 0; step(); }); };
-      function step(){ if(V.dead || !cv.isConnected) return; if(V.tw){ const t = V.tw, k = Math.min(1, (performance.now() - t.t0) / t.dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; V.x = lerp(t.a[0], t.b[0], e); V.y = lerp(t.a[1], t.b[1], e); V.s = Math.exp(lerp(Math.log(t.a[2]), Math.log(t.b[2]), e)); if(k >= 1) V.tw = null; draw(); if(V.tw) kick(); } else draw(); }
+      function step(){ if(V.dead || !cv.isConnected) return; if(V.tw){ const t = V.tw, k = Math.min(1, (performance.now() - t.t0) / t.dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; const wa = 1 / t.a[2], wb = 1 / t.b[2], wt = Math.exp(lerp(Math.log(wa), Math.log(wb), e)), f = Math.abs(wb - wa) < 1e-9 * wa ? e : (wt - wa) / (wb - wa); V.x = lerp(t.a[0], t.b[0], f); V.y = lerp(t.a[1], t.b[1], f); V.s = 1 / wt; if(k >= 1) V.tw = null; draw(); if(V.tw) kick(); } else draw(); }
       const clampView = ()=>{ V.s = clamp(V.s, sMin(), sMax); V.x = clamp(V.x, -HALF * 1.1, HALF * 1.1); V.y = clamp(V.y, -HALF * 1.1 - R0 * 0, HALF * 1.1); };
       function zoomAt(f, px, py){ const wx = V.x + (px - V.w / 2) / V.s, wy = V.y - (py - V.h / 2) / V.s; V.s = clamp(V.s * f, sMin(), sMax); V.x = wx - (px - V.w / 2) / V.s; V.y = wy + (py - V.h / 2) / V.s; clampView(); kick(); }
-      function goTo(wx, wy, ss){ V.tw = { t0:performance.now(), dur:1400, a:[V.x, V.y, V.s], b:[wx, wy, clamp(ss, sMin(), sMax)] }; kick(); }
+      function goTo(wx, wy, ss){ const sb = clamp(ss, sMin(), sMax), dur = Math.min(5200, 1400 + 420 * Math.max(0, Math.log10(Math.max(sb / V.s, V.s / sb)))); V.tw = { t0:performance.now(), dur, a:[V.x, V.y, V.s], b:[wx, wy, clamp(ss, sMin(), sMax)] }; kick(); }
       cv.addEventListener('pointerdown', e=>{ try{ cv.setPointerCapture(e.pointerId); }catch(_){} V.ptr.set(e.pointerId, { x:e.clientX, y:e.clientY }); V.armed = true; V.tw = null; });
       cv.addEventListener('pointermove', e=>{ const p = V.ptr.get(e.pointerId); if(!p) return;
         if(V.ptr.size === 1){ V.x -= (e.clientX - p.x) / V.s; V.y += (e.clientY - p.y) / V.s; p.x = e.clientX; p.y = e.clientY; clampView(); kick(); }
@@ -25546,10 +25587,10 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
       cv.addEventListener('dblclick', e=>{ const r = cv.getBoundingClientRect(); zoomAt(2.2, e.clientX - r.left, e.clientY - r.top); });
       size(); V.s = sMin(); return {
         V, draw:()=>{ kick(); }, redraw:draw, zoomBy:f=> zoomAt(f, V.w / 2, V.h / 2), setT:t=>{ V.tw = null; V.s = Math.exp(lerp(Math.log(sMin()), Math.log(sMax), t)); clampView(); kick(); }, tOf:()=> (Math.log(V.s) - Math.log(sMin())) / (Math.log(sMax) - Math.log(sMin())),
-        goTo, home:()=> goTo(0, 0, sMin()), sun:(ss)=> goTo(0, -R0, ss), labels:on=>{ V.labels = on; kick(); }, dispose:()=>{ V.dead = true; if(V.raf) cancelAnimationFrame(V.raf); }
+        goTo, home:()=> goTo(0, 0, sMin()), planet:id=>{ const p = PLN.find(q=> q.id === id); if(!p) return; const w = plPos(p); goTo(w.x, w.y, 0.34 * Math.min(V.w, V.h) / (p.a * AUL)); }, system:()=> goTo(0, -R0, 0.44 * Math.min(V.w, V.h) / (42 * AUL)), sun:(ss)=> goTo(0, -R0, ss), labels:on=>{ V.labels = on; kick(); }, dispose:()=>{ V.dead = true; if(V.raf) cancelAnimationFrame(V.raf); }
       };
     }
-    return { create, R0 };
+    return { create, R0, PLN, plPos, AUL };
   })();
 
   /* ============ 1. SOLAR SYSTEM ============ */
@@ -25787,6 +25828,8 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
           <div class="sp-pvhud" id="sp-mwh"></div></div>
         <div class="sp-pvctl"><label for="sp-mwz">🔍 ${B('تقريب', 'Zoom')}</label><input type="range" id="sp-mwz" min="0" max="1000" value="0"><label class="sp-pvsp"><input type="checkbox" id="sp-mwl" checked> ${B('الأسماء', 'Names')}</label></div>
         <div class="sp-pch" id="sp-mwp"><button type="button" class="sp-pc" data-k="all">🌌 ${B('المجرة كلها', 'Whole galaxy')}</button><button type="button" class="sp-pc" data-k="orion">☀ ${B('نحن هنا', 'You are here')}</button><button type="button" class="sp-pc" data-k="hood">🔭 ${B('جوار الشمس', 'Sun’s neighbourhood')}</button><button type="button" class="sp-pc" data-k="stars">⭐ ${B('أقرب النجوم', 'Nearest stars')}</button><button type="button" class="sp-pc" data-k="gc">🕳 ${B('مركز المجرة', 'Galactic centre')}</button></div>
+        <div class="sp-small" style="margin-top:8px">${B('قرّب مجموعتنا الشمسية داخل المجرة، وانتقل إلى أي كوكب:', 'Zoom into our Solar System inside the galaxy and fly to any planet:')}</div>
+        <div class="sp-pch" id="sp-mwpl"><button type="button" class="sp-pc" data-p="system">🪐 ${B('المجموعة الشمسية كلها', 'Whole Solar System')}</button>${MW.PLN.map(p=> `<button type="button" class="sp-pc" data-p="${p.id}">${B(p.ar, p.en)}</button>`).join('')}</div>
         <div class="ch-note" id="sp-mwi"></div>
         <div class="ch-resgrid">${stat(B('عدد النجوم', 'Stars'), '100–400 ' + B('مليار', 'billion'))}${stat(B('القطر', 'Diameter'), '≈ 100,000 ' + B('سنة ضوئية', 'ly'))}${stat(B('بعد الشمس عن المركز', 'Sun from centre'), '≈ 26,000 ' + B('سنة ضوئية', 'ly'))}${stat(B('سرعة الشمس حول المركز', 'Sun’s orbital speed'), '≈ 230 km/s')}${stat(B('دورة الشمس حول المجرة', 'Sun’s galactic year'), '≈ 230 ' + B('مليون سنة', 'million yr'))}${stat(B('الثقب الأسود المركزي', 'Central black hole'), 'Sgr A* ≈ 4.3M ' + B('شمس', 'Suns'))}</div>
         <p>${B('ما نراه في الليل من نجوم كلها تقريباً داخل مجرّتنا. والشريط الباهت الذي يمتد في سماء صيفية مظلمة هو «درب التبانة»: ضوء مليارات النجوم البعيدة التي نراها من الداخل ونحن في قرصها. وأقرب مجرّة كبيرة إلينا هي أندروميدا على بعد نحو 2.5 مليون سنة ضوئية، وتقترب منا.', 'Almost every star you see at night is inside our galaxy. The pale band across a dark summer sky is the Milky Way itself: the light of billions of distant stars seen edge-on from inside its disc. The nearest large galaxy is Andromeda, about 2.5 million light years away, and it is approaching us.')}</p>
@@ -25827,28 +25870,42 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
     show('proximab');
   }
   function mwInit(){
-    const cv = $('sp-mw'); if(!cv) return; let last = '';
+    const cv = $('sp-mw'); if(!cv) return; let last = '', plSel = null;
     const txt = { a:B('المجرة كلها: قطرها نحو 100 ألف سنة ضوئية، ويحتاج الضوء 100 ألف سنة ليعبرها. في الوسط «قضيب» من نجوم قديمة صفراء، وحوله أذرع حلزونية زرقاء فيها نجوم فتيّة وسُحب وردية (مناطق ولادة نجوم) وممرات غبار داكنة. تدور المجرة مع عقارب الساعة كما نراها من فوق.', 'The whole galaxy: about 100,000 light years across, so light needs 100,000 years to cross it. A “bar” of old yellow stars sits in the middle, wrapped by blue spiral arms full of young stars, pink star-forming clouds and dark dust lanes. Seen from above, it turns clockwise.'),
       b:B('ذراع الجبّار: لسنا على ذراع رئيسي، بل على فرع صغير بين ذراعي القوس وفرساوس، على بعد نحو 26 ألف سنة ضوئية من المركز. ندور حول المركز بسرعة ≈ 230 كم/ث، فندور دورة كاملة كل ≈ 230 مليون سنة.', 'Orion Spur: we are not on a main arm but on a small branch between the Sagittarius and Perseus arms, about 26,000 light years from the centre. We circle the centre at ≈ 230 km/s, one full turn every ≈ 230 million years.'),
       c:B('جوارنا: الحلقات المنقّطة تبعد 10 و100 و1000 سنة ضوئية عن الشمس. معظم النجوم التي تراها بعينك المجرّدة داخل دائرة الـ 1000 سنة ضوئية. النقاط الخافتة نجوم مولّدة بكثافة واقعية، أما النجوم المسمّاة فمواقعها حقيقية.', 'Our neighbourhood: the dotted rings are 10, 100 and 1,000 light years from the Sun. Most stars you see with the naked eye lie inside the 1,000 light-year ring. The faint dots are generated stars with realistic density; the named stars are in their real positions.'),
+      e:B('مجموعتنا الشمسية بمقياس حقيقي. الأرقام بالوحدة الفلكية (1 و.ف = المسافة من الأرض إلى الشمس ≈ 150 مليون كم). مدارات الكواكب تبدو بيضاوية لأن مستوى المجموعة الشمسية مائل نحو 60° عن مستوى المجرة، ونحن ننظر إلى المجرة من الأعلى. أماكن الكواكب تقريبية لتاريخ اليوم. حجم الكواكب في الرسم مكبّر كثيراً لتراها؛ حجمها الحقيقي أصغر من نقطة واحدة على هذا المقياس.', 'Our Solar System at true scale. Numbers are in astronomical units (1 AU = Earth–Sun distance ≈ 150 million km). The orbits look oval because the Solar System’s plane is tilted about 60° to the galaxy’s plane, and we are looking down on the galaxy. Planet positions are approximate for today’s date. Planets are drawn hugely enlarged so you can see them; at this scale their real size is far smaller than one dot.'),
       d:B('أقرب النجوم: مواقع حقيقية محسوبة من إحداثيات النجوم (مسقطة على مستوى المجرة). أقرب نجم، بروكسيما قنطورس، يبعد 4.24 سنة ضوئية فقط، ومع ذلك تحتاج أسرع مركبة صنعها البشر آلاف السنين لتصل إليه.', 'Nearest stars: real positions computed from the stars’ coordinates (projected onto the galactic plane). The nearest, Proxima Centauri, is only 4.24 light years away, yet our fastest spacecraft would need thousands of years to get there.') };
     MWV = MW.create(cv, V=>{
       const span = V.w / V.s, hud = $('sp-mwh'), zs = $('sp-mwz'), inf = $('sp-mwi'); if(!hud) return;
-      hud.textContent = B('عرض الشاشة ≈ ', 'Screen width ≈ ') + nf(span, span < 10 ? 1 : 0) + B(' سنة ضوئية', ' ly');
+      const au = span * 63241.0771; hud.textContent = B('عرض الشاشة ≈ ', 'Screen width ≈ ') + (span >= 0.5 ? nf(span, span < 10 ? 1 : 0) + B(' سنة ضوئية', ' ly') : au >= 1 ? nf(au, au < 10 ? 1 : 0) + B(' وحدة فلكية', ' AU') : nf(au * 149.5978707, 1) + B(' مليون كم', ' million km'));
       if(zs && document.activeElement !== zs) zs.value = Math.round(MWV.tOf() * 1000);
-      const k = V.s < 0.012 ? 'a' : V.s < 0.09 ? 'b' : V.s < 0.9 ? 'c' : 'd'; if(k !== last && inf){ last = k; inf.textContent = txt[k]; }
+      const k = V.s > 2500 ? 'e' : V.s < 0.012 ? 'a' : V.s < 0.09 ? 'b' : V.s < 0.9 ? 'c' : 'd'; if(plSel){ if(!V.tw && V.s < 1000) plSel = null; else return; } if(k !== last && inf){ last = k; plSel = null; inf.textContent = txt[k]; }
     });
     const wrap = $('sp-mwwrap'); let esc2 = null;
     const fs = on=>{ wrap.classList.toggle('full', on); document.documentElement.classList.toggle('sp-nos', on); $('sp-mwfs').textContent = on ? '✕' : '⛶'; if(on){ esc2 = ev=>{ if(ev.key === 'Escape') fs(false); }; document.addEventListener('keydown', esc2); } else if(esc2){ document.removeEventListener('keydown', esc2); esc2 = null; } setTimeout(()=> MWV && MWV.redraw(), 30); };
     $('sp-mwin').addEventListener('click', ()=> MWV.zoomBy(1.8)); $('sp-mwout').addEventListener('click', ()=> MWV.zoomBy(1 / 1.8)); $('sp-mwhome').addEventListener('click', ()=> MWV.home());
     $('sp-mwfs').addEventListener('click', ()=> fs(!wrap.classList.contains('full')));
     $('sp-mwz').addEventListener('input', e=> MWV.setT(+e.target.value / 1000)); $('sp-mwl').addEventListener('change', e=> MWV.labels(e.target.checked));
-    $('sp-mwp').addEventListener('click', e=>{ const b = e.target.closest('.sp-pc'); if(!b) return; const k = b.dataset.k; if(k === 'all') MWV.home(); else if(k === 'orion') MWV.sun(0.022); else if(k === 'hood') MWV.sun(0.3); else if(k === 'stars') MWV.sun(3.4); else MWV.V.tw = null, MWV.goTo(0, 0, 0.04); });
+    const ltxt = sec=> sec < 120 ? nf(sec, 0) + B(' ثانية', ' s') : sec < 7200 ? nf(sec / 60, 1) + B(' دقيقة', ' min') : nf(sec / 3600, 1) + B(' ساعة', ' h');
+    $('sp-mwpl').addEventListener('click', e=>{ const b = e.target.closest('.sp-pc'); if(!b) return; const id = b.dataset.p, inf = $('sp-mwi'); MWV.V.tw = null;
+      document.querySelectorAll('#sp-mwpl .sp-pc').forEach(x=> x.classList.toggle('active', x === b));
+      if(id === 'system'){ plSel = null; MWV.system(); return; }
+      const p = MW.PLN.find(q=> q.id === id); if(!p) return; plSel = id; last = 'p:' + id; MWV.planet(id);
+      inf.textContent = B(p.ar + ': تبعد عن الشمس ' + nf(p.a, 2) + ' وحدة فلكية (≈ ' + nf(p.a * 149.5978707, p.a < 1 ? 0 : 0) + ' مليون كم). ضوء الشمس يحتاج ' + ltxt(p.a * 499.0048) + ' ليصل إليها. اضغط ＋ لتقترب أكثر، أو اسحب لترى بقية المدارات. الكوكب مكبّر في الرسم، وحجمه الحقيقي أصغر من نقطة على هذا المقياس.', p.en + ': ' + nf(p.a, 2) + ' AU from the Sun (≈ ' + nf(p.a * 149.5978707, 0) + ' million km). Sunlight takes ' + ltxt(p.a * 499.0048) + ' to reach it. Press ＋ to zoom closer, or drag to see the other orbits. The planet is enlarged in the picture; its real size is smaller than one dot at this scale.'); });
+    $('sp-mwp').addEventListener('click', e=>{ const b = e.target.closest('.sp-pc'); if(!b) return; const k = b.dataset.k; document.querySelectorAll('#sp-mwpl .sp-pc').forEach(x=> x.classList.remove('active')); if(k === 'all') MWV.home(); else if(k === 'orion') MWV.sun(0.022); else if(k === 'hood') MWV.sun(0.3); else if(k === 'stars') MWV.sun(3.4); else MWV.V.tw = null, MWV.goTo(0, 0, 0.04); });
     setTimeout(()=> MWV && MWV.redraw(), 20);
   }
   /* ============ 7. COSMIC SCALE & TRAVEL ============ */
   const DEST = [['moon', 'القمر', 'The Moon', 384400], ['mars', 'المريخ (أقرب اقتراب)', 'Mars (closest approach)', 54.6e6], ['sun', 'الشمس', 'The Sun', AU_KM], ['jup', 'المشتري (أقرب اقتراب)', 'Jupiter (closest approach)', 588e6], ['nep', 'نبتون', 'Neptune', 4.3e9], ['prox', 'بروكسيما قنطورس (4.24 سنة ضوئية)', 'Proxima Centauri (4.24 ly)', 4.24 * LY_KM], ['sirius', 'الشعرى اليمانية (8.6 سنة ضوئية)', 'Sirius (8.6 ly)', 8.6 * LY_KM], ['gc', 'مركز مجرّتنا (26,000 سنة ضوئية)', 'Galactic centre (26,000 ly)', 26000 * LY_KM], ['andro', 'مجرّة أندروميدا (2.5 مليون سنة ضوئية)', 'Andromeda galaxy (2.5 million ly)', 2.5e6 * LY_KM]];
   const VEH = [['walk', 'مشياً على الأقدام (5 كم/س)', 'Walking (5 km/h)', 5], ['car', 'سيارة (100 كم/س)', 'Car (100 km/h)', 100], ['jet', 'طائرة ركاب (900 كم/س)', 'Airliner (900 km/h)', 900], ['apollo', 'مركبة أبولو (≈ 40,000 كم/س)', 'Apollo spacecraft (≈ 40,000 km/h)', 40000], ['voy', 'فوياجر 1 (≈ 61,000 كم/س)', 'Voyager 1 (≈ 61,000 km/h)', 61000], ['parker', 'مسبار باركر الشمسي (692,000 كم/س، الرقم القياسي)', 'Parker Solar Probe (692,000 km/h, the record)', 692000], ['light', 'سرعة الضوء (1.08 مليار كم/س)', 'The speed of light (1.08 billion km/h)', C_KM * 3600]];
+  const LU = [
+    ['s', 'ثانية ضوئية', 'Light-second', C_KM, 'ثانية ضوئية ≈ 300 ألف كم، أي نحو 7.5 مرات حول الأرض. القمر يبعد عنا ثانية ونصف تقريباً بسرعة الضوء (1.28 ثانية)، ولذلك يتأخر الكلام مع رواد الفضاء على القمر.', 'A light-second ≈ 300,000 km, about 7.5 trips round the Earth. The Moon is only about 1.3 light-seconds away (1.28 s), which is why talking to astronauts on the Moon has a delay.'],
+    ['m', 'دقيقة ضوئية', 'Light-minute', C_KM * 60, 'الدقيقة الضوئية ≈ 18 مليون كم. الشمس تبعد عنا 8.3 دقيقة ضوئية، فالضوء الذي تراه الآن غادر الشمس قبل 8 دقائق. المريخ يبعد بين 3 و22 دقيقة ضوئية حسب موقعه.', 'A light-minute ≈ 18 million km. The Sun is 8.3 light-minutes away, so the sunlight you see left it 8 minutes ago. Mars is between 3 and 22 light-minutes away depending on where it is.'],
+    ['h', 'ساعة ضوئية', 'Light-hour', C_KM * 3600, 'الساعة الضوئية ≈ 1.08 مليار كم. المشتري يبعد نحو 43 دقيقة ضوئية، وزحل نحو 80 دقيقة، ونبتون نحو 4.2 ساعة ضوئية.', 'A light-hour ≈ 1.08 billion km. Jupiter is about 43 light-minutes away, Saturn about 80, and Neptune about 4.2 light-hours.'],
+    ['d', 'يوم ضوئي', 'Light-day', C_KM * 86400, 'اليوم الضوئي ≈ 26 مليار كم ≈ 173 وحدة فلكية. المسبار فوياجر 1، أبعد جسم صنعه الإنسان، يقترب من يوم ضوئي واحد عنا (≈ 170 وحدة فلكية).', 'A light-day ≈ 26 billion km ≈ 173 AU. Voyager 1, the most distant human-made object, is approaching one light-day from us (≈ 170 AU).'],
+    ['y', 'سنة ضوئية', 'Light-year', LY_KM, 'السنة الضوئية ≈ 9.46 تريليون كم. أقرب نجم، بروكسيما قنطورس، يبعد 4.24 سنة ضوئية. وقطر مجرة درب التبانة نحو 100 ألف سنة ضوئية.', 'A light-year ≈ 9.46 trillion km. The nearest star, Proxima Centauri, is 4.24 light-years away. The Milky Way is about 100,000 light-years across.']
+  ];
   const ADDR = [['الأرض', 'Earth', 'كوكبنا، قطره 12,742 كم.', 'Our planet, 12,742 km wide.'], ['المجموعة الشمسية', 'The Solar System', 'الشمس وكواكبها وأقمارها. المدى حتى نبتون نحو 4 ساعات ضوئية، ويمتد نفوذ الشمس إلى سحابة أورت بنحو سنة ضوئية أو أكثر.', 'The Sun, its planets and moons. Neptune is about 4 light-hours out, and the Sun’s reach extends to the Oort cloud, a light year or more.'], ['الفقاعة المحلية', 'The Local Bubble', 'فقاعة من غاز رقيق عرضها نحو 1000 سنة ضوئية نسبح فيها.', 'A bubble of thin gas roughly 1,000 light years across that we float in.'], ['ذراع الجبّار', 'The Orion Arm', 'جزء صغير بين ذراعين رئيسيين في مجرّتنا. نحن هنا.', 'A small spur between two major arms of our galaxy. We live here.'], ['درب التبانة', 'The Milky Way', 'مجرّتنا: 100–400 مليار نجم وقطرها نحو 100 ألف سنة ضوئية.', 'Our galaxy: 100–400 billion stars, about 100,000 light years wide.'], ['المجموعة المحلية', 'The Local Group', 'نحو 80 مجرّة أكبرها أندروميدا ودرب التبانة، ضمن نحو 10 ملايين سنة ضوئية.', 'About 80 galaxies, led by Andromeda and the Milky Way, within some 10 million light years.'], ['عنقود لانياكيا الفائق', 'The Laniakea Supercluster', 'أكثر من 100 ألف مجرّة مرتبطة بالجاذبية على امتداد نحو 500 مليون سنة ضوئية.', 'Over 100,000 galaxies bound by gravity across roughly 500 million light years.'], ['الكون المرصود', 'The Observable Universe', 'كل ما يمكن أن يصلنا ضوؤه: قطره نحو 93 مليار سنة ضوئية، وعمر الكون نحو 13.8 مليار سنة.', 'Everything whose light can reach us: about 93 billion light years across, and the Universe is about 13.8 billion years old.']];
   R.scale = ()=>{
     const dI = SS.dest || 'moon', vI = SS.veh || 'car';
@@ -25858,9 +25915,21 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
       <div class="field"><label for="sp-veh">${B('وسيلة السفر', 'Vehicle')}</label><select id="sp-veh">${VEH.map(d=> `<option value="${d[0]}" ${d[0] === vI ? 'selected' : ''}>${B(d[1], d[2])}</option>`).join('')}</select></div></div>
       <div id="sp-trip"></div>
       <details class="mt-box" open><summary>${B('🏠 عنوانك الكوني', '🏠 Your cosmic address')}</summary><div class="sp-in"><div class="sp-addr">${ADDR.map((a, i)=> `<div class="sp-ad" style="--i:${i}"><b>${B(a[0], a[1])}</b><span>${B(a[2], a[3])}</span></div>`).join('')}</div></div></details>
+      <details class="mt-box" open><summary>${B('⏱ كم تساوي الثانية والدقيقة والساعة والسنة الضوئية؟', '⏱ What are a light-second, minute, hour and year worth?')}</summary><div class="sp-in">
+        <p class="hint">${B('«السنة الضوئية» ليست مدة زمنية بل مسافة: ما يقطعه الضوء في سنة أرضية كاملة. وكذلك الدقيقة الضوئية والساعة الضوئية. اختر وحدة وعدداً لترى المسافة بالكيلومترات، وكم تستغرق كل وسيلة سفر أرضية لتقطعها.', 'A “light-year” is not a length of time but a distance: how far light travels in one full Earth year. The same goes for light-minutes and light-hours. Pick a unit and a number to see the distance in kilometres and how long each Earth vehicle would need to cover it.')}</p>
+        <div class="ch-grid2"><div class="field"><label for="sp-lu">${B('الوحدة', 'Unit')}</label><select id="sp-lu">${LU.map((u, i)=> `<option value="${i}" ${i === (SS.lu || 0) ? 'selected' : ''}>${B(u[1], u[2])}</option>`).join('')}</select></div>
+        <div class="field"><label for="sp-lq">${B('العدد', 'Amount')}</label><input type="number" id="sp-lq" min="0.001" step="any" value="${SS.lq || 1}" inputmode="decimal"></div></div>
+        <div id="sp-lt"></div></div></details>
       <details class="mt-box"><summary>${B('💡 الضوء كمقياس للمسافة', '💡 Light as a ruler')}</summary><div class="sp-in"><div class="sp-tw"><table class="sp-tbl"><thead><tr><th>${B('الجسم', 'Object')}</th><th>${B('المسافة', 'Distance')}</th><th>${B('زمن وصول ضوئه', 'Light travel time')}</th></tr></thead><tbody>
         ${[['القمر', 'Moon', 384400], ['الشمس', 'Sun', AU_KM], ['المريخ (أقرب اقتراب)', 'Mars (closest)', 54.6e6], ['المشتري (أقرب اقتراب)', 'Jupiter (closest)', 588e6], ['نبتون', 'Neptune', 4.3e9], ['فوياجر 1 (تقريباً 2026)', 'Voyager 1 (about 2026)', 170 * AU_KM], ['بروكسيما قنطورس', 'Proxima Centauri', 4.24 * LY_KM], ['الشعرى اليمانية', 'Sirius', 8.6 * LY_KM], ['أندروميدا', 'Andromeda', 2.5e6 * LY_KM]].map(r=> `<tr><td>${B(r[0], r[1])}</td><td dir="ltr">${r[2] > 1e11 ? nf(r[2] / LY_KM, r[2] / LY_KM < 100 ? 2 : 0) + ' ly' : nf(r[2] / 1e6, r[2] < 1e6 ? 3 : 1) + 'M km'}</td><td>${dur(r[2] / C_KM)}</td></tr>`).join('')}</tbody></table></div>
         <div class="ch-note">${B('عندما ترى أندروميدا فأنت ترى ضوءاً خرج منها قبل 2.5 مليون سنة، أي قبل ظهور الإنسان الحديث. النظر إلى الفضاء هو نظر إلى الماضي.', 'When you see Andromeda you see light that left it 2.5 million years ago, before modern humans existed. Looking into space is looking into the past.')}</div></div></details>`;
+    const lgo = ()=>{
+      const u = LU[+$('sp-lu').value || 0], q = Math.max(0.001, +$('sp-lq').value || 1); SS.lu = +$('sp-lu').value || 0; SS.lq = q; const km = u[3] * q, big = v=> v >= 1e12 ? nf(v / 1e12, 2) + B(' تريليون', ' trillion') : v >= 1e9 ? nf(v / 1e9, 2) + B(' مليار', ' billion') : v >= 1e6 ? nf(v / 1e6, 2) + B(' مليون', ' million') : nf(v, v < 100 ? 1 : 0);
+      const rows = VEH.filter(v=> v[0] !== 'light').map(v=> `<tr><td>${B(v[1], v[2])}</td><td>${dur(km / v[3] * 3600)}</td></tr>`).join('');
+      $('sp-lt').innerHTML = `<div class="ch-resgrid">${stat(B('المسافة (كم)', 'Distance (km)'), big(km), true)}${stat(B('بالوحدات الفلكية', 'In AU'), nf(km / AU_KM, km / AU_KM < 10 ? 2 : 1))}${stat(B('مرّات محيط الأرض', 'Times round the Earth'), nf(km / 40075, km / 40075 < 10 ? 1 : 0))}${stat(B('مرّات المسافة إلى القمر', 'Times the Moon’s distance'), nf(km / 384400, km / 384400 < 10 ? 2 : 0))}</div>
+        <div class="ch-note">${B(u[4], u[5])}</div>
+        <div class="sp-tw"><table class="sp-tbl"><thead><tr><th>${B('وسيلة السفر', 'Vehicle')}</th><th>${B('زمن قطع هذه المسافة', 'Time to cover it')}</th></tr></thead><tbody>${rows}</tbody></table></div>`; };
+    $('sp-lu').addEventListener('change', lgo); $('sp-lq').addEventListener('input', lgo); lgo();
     const go = ()=>{ const d = DEST.find(x=> x[0] === $('sp-dest').value), v = VEH.find(x=> x[0] === $('sp-veh').value); SS.dest = d[0]; SS.veh = v[0]; const sec = d[3] / v[3] * 3600;
       $('sp-trip').innerHTML = `<div class="ch-resgrid">${stat(B('المسافة', 'Distance'), d[3] > 1e11 ? nf(d[3] / LY_KM, 2) + ' ly' : nf(d[3] / 1e6, d[3] < 1e6 ? 3 : 1) + 'M km')}${stat(B('مدة الرحلة', 'Trip time'), dur(sec), true)}</div>
       <div class="ch-note">${sec > 86400 * 365.25 * 80 ? B('أطول من عمر الإنسان! ستحتاج أجيالاً متعاقبة على متن المركبة.', 'Longer than a human lifetime! It would need generations of crew.') : sec > 86400 * 365.25 ? B('رحلة تمتد سنوات.', 'A trip lasting years.') : B('رحلة قصيرة نسبياً.', 'A relatively short trip.')}${v[0] === 'light' ? ' ' + B('وحتى بسرعة الضوء لا نملك مركبة قادرة على ذلك: الأجسام ذات الكتلة لا تبلغها.', 'And even so, nothing with mass can reach light speed.') : ''}</div>`; };
