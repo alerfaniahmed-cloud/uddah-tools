@@ -25487,7 +25487,7 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
     const plLon = p=> (p.L0 + p.n * ((Date.now() - 946728000000) / 86400000)) * Math.PI / 180;
     const plPos = p=>{ const L = plLon(p), r = p.a * AUL; return { x:r * (Math.cos(L) * EX.x + Math.sin(L) * EY.x), y:-R0 + r * (Math.cos(L) * EX.y + Math.sin(L) * EY.y) }; };
     function create(cv, onView){
-      const V = { x:0, y:0, s:0.0056, w:0, h:0, tw:null, raf:0, dead:false, ptr:new Map(), armed:false, labels:true, q:1 };
+      const V = { x:0, y:0, s:0.0056, w:0, h:0, tw:null, raf:0, dead:false, ptr:new Map(), armed:false, labels:true, q:1, t:0, play:false, speed:25, last:0, onPlay:null };
       const sMin = ()=> Math.min(V.w, V.h) / (2 * HALF) * 1.02, sMax = 4e7;
       const x = cv.getContext('2d');
       function size(){ const full = cv.parentNode.classList.contains('full'), w = full ? window.innerWidth : Math.max(240, Math.min(cv.parentNode.clientWidth || 360, 760)), h = full ? window.innerHeight : Math.round(Math.min(w, 560)), d = Math.min(2, window.devicePixelRatio || 1); if(V.w !== w || V.h !== h || V.d !== d){ V.w = w; V.h = h; V.d = d; cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(w * d); cv.height = Math.round(h * d); } x.setTransform(V.d, 0, 0, V.d, 0, 0); }
@@ -25503,16 +25503,24 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
           boxes.push([x0, y0, w, h]); x.textAlign = 'left'; x.lineWidth = 3.5; x.strokeStyle = 'rgba(2,4,12,.85)'; x.strokeText(l.t, x0, l.py); x.fillStyle = l.col || '#fff'; x.fillText(l.t, x0, l.py); });
         LQ = [];
       }
+      /* galactic motion: flat rotation curve (~220 km/s), arms as a rigid density wave (25 km/s/kpc), 1 km/s/kpc = 0.0010227 rad per million years */
+      const KK = 0.0010227, OMP = 25 * KK, KPC = 3261.56, vc = r=> 220 * (1 - Math.exp(-r / 4900)), om = r=> vc(r) / (r / KPC) * KK, OMS = om(R0);
+      let LUM = null; const NP = 5200, PR = new Float32Array(NP), PF = new Float32Array(NP), PS = new Float32Array(NP);
+      { let sd = 12345; const rnd = ()=> (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296; const Ld = 8700, Rm = 56000, e = 1 - Math.exp(-Rm / Ld);
+        for(let i = 0; i < NP; i++){ PR[i] = Math.max(1500, -Ld * Math.log(1 - rnd() * e)); PF[i] = rnd() * 6.2832; PS[i] = 0.5 + rnd(); } }
+      function lumTable(img){ if(LUM) return LUM; try{ const d = img.getContext('2d').getImageData(0, 0, NI, NI).data; LUM = new Float32Array(NI * NI); for(let i = 0; i < NI * NI; i++) LUM[i] = Math.min(1, (d[i * 4] * 0.3 + d[i * 4 + 1] * 0.5 + d[i * 4 + 2] * 0.2) / 200); }catch(e){ LUM = new Float32Array(NI * NI).fill(0.5); } return LUM; }
       function draw(){
         if(V.dead) return; size(); const W = V.w, H = V.h, s = V.s;
+        const mv = V.t !== 0 && s < 0.02, TH = OMP * V.t, cT = Math.cos(TH), sT = Math.sin(TH);
+        const rotP = (px, py)=> mv ? [px * cT + py * sT, -px * sT + py * cT] : [px, py];
         x.fillStyle = '#000'; x.fillRect(0, 0, W, H); LQ = [];
         const iA = 1 - sstep(0.012, 0.14, s);
-        if(iA > 0.01){ const img = buildImage(kick); if(!img){ label(B('جارٍ رسم المجرة…', 'Drawing the galaxy…'), W / 2, H / 2, 14, '#cfe0ff', 'center', 400); } else { const sc = (2 * HALF) / NI * s; let dx = sx(-HALF), dy = sy(HALF), dw = NI * sc;
+        if(iA > 0.01){ const img = buildImage(kick); if(!img){ label(B('جارٍ رسم المجرة…', 'Drawing the galaxy…'), W / 2, H / 2, 14, '#cfe0ff', 'center', 400); } else if(mv){ x.save(); x.translate(sx(0), sy(0)); x.rotate(TH); x.globalAlpha = iA; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(img, -HALF * s, -HALF * s, 2 * HALF * s, 2 * HALF * s); x.restore(); x.globalAlpha = 1; } else { const sc = (2 * HALF) / NI * s; let dx = sx(-HALF), dy = sy(HALF), dw = NI * sc;
           const sx0 = Math.max(0, -dx / sc), sy0 = Math.max(0, -dy / sc), sx1 = Math.min(NI, (W - dx) / sc), sy1 = Math.min(NI, (H - dy) / sc);
           if(sx1 > sx0 && sy1 > sy0){ x.globalAlpha = iA; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(img, sx0, sy0, sx1 - sx0, sy1 - sy0, dx + sx0 * sc, dy + sy0 * sc, (sx1 - sx0) * sc, (sy1 - sy0) * sc); x.globalAlpha = 1; } } }
         /* individual stars, generated on a grid of cells at several scales, so more appear as you zoom in */
         const pA = sstep(0.0015, 0.01, s) * (0.72 + 0.28 * sstep(0.02, 0.2, s)) * (1 - sstep(400, 4000, s));
-        if(pA > 0.01){
+        if(pA > 0.01 && !mv){
           const x0 = V.x - W / 2 / s, x1 = V.x + W / 2 / s, y0 = V.y - H / 2 / s, y1 = V.y + H / 2 / s; for(let L = 0; L < 22; L++){
             const cs = 80000 / Math.pow(2, L), px = cs * s; if(px < 3.6) break; if(px > Math.max(W, H) * 1.5 && L < 21 && px > 3000) continue;
             const fade = sstep(3.6, 12, px), size = 0.6 + 0.5 * Math.log2(px / 3.6) * 0.5, i0 = Math.floor(x0 / cs), i1 = Math.floor(x1 / cs), j0 = Math.floor(y0 / cs), j1 = Math.floor(y1 / cs);
@@ -25529,14 +25537,27 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
         }
         const sunx = sx(0), suny = sy(-R0);
         /* distance rings around the Sun */
-        if(s > 0.0009){ [10, 100, 1000, 10000].forEach(rr=>{ const pr = rr * s; if(pr > 26 && pr < Math.max(W, H) * 0.9){ x.strokeStyle = 'rgba(255,214,120,.28)'; x.lineWidth = 1; x.setLineDash([4, 5]); x.beginPath(); x.arc(sunx, suny, pr, 0, 6.2832); x.stroke(); x.setLineDash([]); if(V.labels && s > 0.02){ const lx = sunx + pr * 0.7071, ly = suny - pr * 0.7071; if(lx > 20 && lx < W - 40 && ly > 14 && ly < H - 8) label(nf(rr) + B(' سنة ضوئية', ' ly'), lx, ly, 10.5, 'rgba(255,224,150,.95)', 'center', 20); } } }); }
+        if(s > 0.0009 && !mv){ [10, 100, 1000, 10000].forEach(rr=>{ const pr = rr * s; if(pr > 26 && pr < Math.max(W, H) * 0.9){ x.strokeStyle = 'rgba(255,214,120,.28)'; x.lineWidth = 1; x.setLineDash([4, 5]); x.beginPath(); x.arc(sunx, suny, pr, 0, 6.2832); x.stroke(); x.setLineDash([]); if(V.labels && s > 0.02){ const lx = sunx + pr * 0.7071, ly = suny - pr * 0.7071; if(lx > 20 && lx < W - 40 && ly > 14 && ly < H - 8) label(nf(rr) + B(' سنة ضوئية', ' ly'), lx, ly, 10.5, 'rgba(255,224,150,.95)', 'center', 20); } } }); }
         /* real stars near the Sun */
         if(s > 0.04){ nearStars().forEach(n=>{ const px = sx(n.x), py = sy(n.y); if(px < -20 || px > W + 20 || py < -20 || py > H + 20) return; const big = n.s.mag < 1.6, show = s > 0.8 || (s > 0.2 && big) || (s > 0.06 && n.s.mag < 0.5);
           x.fillStyle = n.s.col; x.shadowColor = n.s.col; x.shadowBlur = 16; x.beginPath(); x.arc(px, py, Math.max(2.6, 4.8 - n.s.mag * 0.6), 0, 6.2832); x.fill(); x.shadowBlur = 0; { const kc = Math.max(0, STCOL.indexOf(n.s.col)), gs = Math.max(26, 58 - n.s.mag * 8); x.globalAlpha = 0.7; x.drawImage(GLW[kc < 0 ? 0 : kc], px - gs / 2, py - gs / 2, gs, gs); x.globalAlpha = 1; }
           if(V.labels && show){ label((lang() === 'en' ? n.s.en : (n.s.ar || n.s.en)).split(' (')[0] + ' · ' + nf(n.s.ly, n.s.ly < 100 ? 1 : 0) + B(' س.ض', ' ly'), px, py - 9, 10.5, '#fff', 'center', 60 - n.s.mag * 6); } }); }
         /* Sun */
-        if(sunx > -40 && sunx < W + 40 && suny > -40 && suny < H + 40){ const g = x.createRadialGradient(sunx, suny, 0, sunx, suny, 16); g.addColorStop(0, 'rgba(255,224,120,1)'); g.addColorStop(0.3, 'rgba(255,200,80,.6)'); g.addColorStop(1, 'rgba(255,190,60,0)'); x.fillStyle = g; x.beginPath(); x.arc(sunx, suny, 16, 0, 6.2832); x.fill(); x.fillStyle = '#fff3c0'; x.beginPath(); x.arc(sunx, suny, 2.6, 0, 6.2832); x.fill();
+        if(!mv && sunx > -40 && sunx < W + 40 && suny > -40 && suny < H + 40){ const g = x.createRadialGradient(sunx, suny, 0, sunx, suny, 16); g.addColorStop(0, 'rgba(255,224,120,1)'); g.addColorStop(0.3, 'rgba(255,200,80,.6)'); g.addColorStop(1, 'rgba(255,190,60,0)'); x.fillStyle = g; x.beginPath(); x.arc(sunx, suny, 16, 0, 6.2832); x.fill(); x.fillStyle = '#fff3c0'; x.beginPath(); x.arc(sunx, suny, 2.6, 0, 6.2832); x.fill();
           if(V.labels) label('☀ ' + (s > 2500 ? B('الشمس', 'Sun') : B('نحن هنا (الشمس)', 'You are here (the Sun)')), sunx, suny + (s > 2500 ? 18 : 24), s > 2500 ? 11.5 : 12.5, '#ffe28a', 'center', s > 2500 ? 90 : 150); }
+        /* stars flowing round the centre (differential rotation), lit up as they cross the arms */
+        if(mv){
+          const img = buildImage(null), lt = img ? lumTable(img) : null, cx0 = sx(0), cy0 = sy(0), sz = Math.max(1.4, Math.min(2.6, 1.1 + s * 160)), cp = Math.cos(TH), sp2 = Math.sin(TH);
+          if(lt){ x.fillStyle = '#dbe8ff'; for(let i = 0; i < NP; i++){ const r = PR[i], f = PF[i] - om(r) * V.t, X = r * Math.cos(f), Y = r * Math.sin(f), Xp = X * cp - Y * sp2, Yp = X * sp2 + Y * cp, ix = ((Xp + HALF) / (2 * HALF) * NI) | 0, iy = ((HALF - Yp) / (2 * HALF) * NI) | 0; if(ix < 0 || iy < 0 || ix >= NI || iy >= NI) continue;
+              x.globalAlpha = Math.min(1, 0.16 + 1.5 * lt[iy * NI + ix]) * 0.9; const px = cx0 + X * s, py = cy0 - Y * s; if(px < -3 || px > W + 3 || py < -3 || py > H + 3) continue; x.fillRect(px - sz / 2, py - sz / 2, sz * PS[i], sz * PS[i]); } x.globalAlpha = 1; }
+          const fs = -Math.PI / 2 - OMS * V.t, spx = cx0 + R0 * Math.cos(fs) * s, spy = cy0 - R0 * Math.sin(fs) * s;
+          x.strokeStyle = 'rgba(255,214,120,.3)'; x.lineWidth = 1; x.setLineDash([4, 6]); x.beginPath(); x.arc(cx0, cy0, R0 * s, 0, 6.2832); x.stroke(); x.setLineDash([]);
+          x.strokeStyle = 'rgba(255,214,120,.85)'; x.lineWidth = 2; x.beginPath(); x.arc(cx0, cy0, R0 * s, -(fs + 0.7), -fs); x.stroke();
+          const g = x.createRadialGradient(spx, spy, 0, spx, spy, 16); g.addColorStop(0, 'rgba(255,224,120,1)'); g.addColorStop(0.3, 'rgba(255,200,80,.6)'); g.addColorStop(1, 'rgba(255,190,60,0)'); x.fillStyle = g; x.beginPath(); x.arc(spx, spy, 16, 0, 6.2832); x.fill(); x.fillStyle = '#fff3c0'; x.beginPath(); x.arc(spx, spy, 2.6, 0, 6.2832); x.fill();
+          label('☀ ' + B('الشمس (نحن)', 'The Sun (us)'), spx, spy + 22, 12.5, '#ffe28a', 'center', 150);
+          label(B('الزمن: +', 'Time: +') + nf(V.t, V.t < 100 ? 1 : 0) + B(' مليون سنة', ' million years'), W - 14, H - 46, 12.5, '#cfe0ff', 'right', 400);
+          label(B('الشمس أتمّت ', 'The Sun has made ') + nf(V.t * OMS / 6.2832, 2) + B(' دورة', ' orbits'), W - 14, H - 28, 12, '#ffe28a', 'right', 400);
+        }
         /* Oort cloud edge */
         if(s > 6 && s < 4000){ const pr = 1.58 * s; if(pr > 30 && pr < Math.max(W, H) * 1.2){ x.strokeStyle = 'rgba(150,200,255,.32)'; x.lineWidth = 1; x.setLineDash([2, 6]); x.beginPath(); x.arc(sunx, suny, pr, 0, 6.2832); x.stroke(); x.setLineDash([]); if(V.labels){ const lx = sunx - pr * 0.7071, ly = suny - pr * 0.7071; if(lx > 20 && lx < W - 40 && ly > 14 && ly < H - 8) label(B('حافة سحابة أورت ≈ 1.6 سنة ضوئية', 'Oort cloud edge ≈ 1.6 ly'), lx, ly, 10.5, 'rgba(170,210,255,.95)', 'center', 25); } } }
         /* the Solar System, drawn to true scale (planets are enlarged so you can see them) */
@@ -25562,9 +25583,9 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
         if(V.labels){
           const gc = sy(0), gx = sx(0);
           if(s < 0.2){ label(s < 0.012 ? 'Sgr A*' : B('مركز المجرة: ثقب أسود هائل (Sgr A*)', 'Galactic centre: a giant black hole (Sgr A*)'), gx, gc + (s < 0.012 ? 34 : 14), 11, 'rgba(255,236,190,.95)', 'center', 90); x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.arc(gx, gc, 1.8, 0, 6.2832); x.fill(); }
-          if(s > 0.0035 && s < 0.03){ if(s < 0.012) label(B('القضيب المركزي', 'Central bar'), sx(-Math.cos(BAR) * 9500), sy(-Math.sin(BAR) * 9500) - 8, 11, 'rgba(255,225,170,.9)', 'center', 80); }
-          if(s > 0.003 && s < 0.05){ ARMS.forEach(a=>{ const t = -Math.PI / 2 + a.az, R = a.r * Math.exp(TP * (t + Math.PI / 2)), wx = R * Math.cos(t), wy = R * Math.sin(t); label(B(a.ar, a.en), sx(wx), sy(wy), 11, 'rgba(176,205,255,.95)', 'center', 75); });
-            if(s > 0.008) label(B('ذراع الجبّار (فرع صغير)', 'Orion Spur (a small branch)'), sunx + 14, suny - 22, 11, 'rgba(176,205,255,.95)', 'left', 76); }
+          if(s > 0.0035 && s < 0.03){ if(s < 0.012){ const rb = rotP(-Math.cos(BAR) * 9500, -Math.sin(BAR) * 9500); label(B('القضيب المركزي', 'Central bar'), sx(rb[0]), sy(rb[1]) - 8, 11, 'rgba(255,225,170,.9)', 'center', 80); } }
+          if(s > 0.003 && s < 0.05){ ARMS.forEach(a=>{ const t = -Math.PI / 2 + a.az, R = a.r * Math.exp(TP * (t + Math.PI / 2)); const rw = rotP(R * Math.cos(t), R * Math.sin(t)); label(B(a.ar, a.en), sx(rw[0]), sy(rw[1]), 11, 'rgba(176,205,255,.95)', 'center', 75); });
+            if(s > 0.008 && !mv) label(B('ذراع الجبّار (فرع صغير)', 'Orion Spur (a small branch)'), sunx + 14, suny - 22, 11, 'rgba(176,205,255,.95)', 'left', 76); }
         }
         /* scale bar (light years, then astronomical units, then millions of km) */
         { const UN = [[1, ' سنة ضوئية', ' light years'], [AUL, ' وحدة فلكية', ' AU'], [AUL / 149.5978707, ' مليون كم', ' million km']], want = 90 / s; let u = UN[2]; for(const q of UN){ if(want >= q[0]){ u = q; break; } }
@@ -25574,7 +25595,7 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
         if(onView) onView(V);
       }
       const kick = ()=>{ if(!V.raf && !V.dead) V.raf = requestAnimationFrame(()=>{ V.raf = 0; step(); }); };
-      function step(){ if(V.dead || !cv.isConnected) return; if(V.tw){ const t = V.tw, k = Math.min(1, (performance.now() - t.t0) / t.dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; const wa = 1 / t.a[2], wb = 1 / t.b[2], wt = Math.exp(lerp(Math.log(wa), Math.log(wb), e)), f = Math.abs(wb - wa) < 1e-9 * wa ? e : (wt - wa) / (wb - wa); V.x = lerp(t.a[0], t.b[0], f); V.y = lerp(t.a[1], t.b[1], f); V.s = 1 / wt; if(k >= 1) V.tw = null; draw(); if(V.tw) kick(); } else draw(); }
+      function step(){ if(V.dead || !cv.isConnected) return; { const now = performance.now(); if(V.play && V.s <= 0.02){ V.t += V.speed * Math.min(100, now - (V.last || now)) / 1000; } V.last = now; if(V.s > 0.02 && V.t !== 0){ V.t = 0; if(V.play && !V.tw){ V.play = false; V.onPlay && V.onPlay(false); } } if(V.play) kick(); } if(V.tw){ const t = V.tw, k = Math.min(1, (performance.now() - t.t0) / t.dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; const wa = 1 / t.a[2], wb = 1 / t.b[2], wt = Math.exp(lerp(Math.log(wa), Math.log(wb), e)), f = Math.abs(wb - wa) < 1e-9 * wa ? e : (wt - wa) / (wb - wa); V.x = lerp(t.a[0], t.b[0], f); V.y = lerp(t.a[1], t.b[1], f); V.s = 1 / wt; if(k >= 1) V.tw = null; draw(); if(V.tw) kick(); } else draw(); }
       const clampView = ()=>{ V.s = clamp(V.s, sMin(), sMax); V.x = clamp(V.x, -HALF * 1.1, HALF * 1.1); V.y = clamp(V.y, -HALF * 1.1 - R0 * 0, HALF * 1.1); };
       function zoomAt(f, px, py){ const wx = V.x + (px - V.w / 2) / V.s, wy = V.y - (py - V.h / 2) / V.s; V.s = clamp(V.s * f, sMin(), sMax); V.x = wx - (px - V.w / 2) / V.s; V.y = wy + (py - V.h / 2) / V.s; clampView(); kick(); }
       function goTo(wx, wy, ss){ const sb = clamp(ss, sMin(), sMax), dur = Math.min(5200, 1400 + 420 * Math.max(0, Math.log10(Math.max(sb / V.s, V.s / sb)))); V.tw = { t0:performance.now(), dur, a:[V.x, V.y, V.s], b:[wx, wy, clamp(ss, sMin(), sMax)] }; kick(); }
@@ -25587,7 +25608,7 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
       cv.addEventListener('dblclick', e=>{ const r = cv.getBoundingClientRect(); zoomAt(2.2, e.clientX - r.left, e.clientY - r.top); });
       size(); V.s = sMin(); return {
         V, draw:()=>{ kick(); }, redraw:draw, zoomBy:f=> zoomAt(f, V.w / 2, V.h / 2), setT:t=>{ V.tw = null; V.s = Math.exp(lerp(Math.log(sMin()), Math.log(sMax), t)); clampView(); kick(); }, tOf:()=> (Math.log(V.s) - Math.log(sMin())) / (Math.log(sMax) - Math.log(sMin())),
-        goTo, home:()=> goTo(0, 0, sMin()), planet:id=>{ const p = PLN.find(q=> q.id === id); if(!p) return; const w = plPos(p); goTo(w.x, w.y, 0.34 * Math.min(V.w, V.h) / (p.a * AUL)); }, system:()=> goTo(0, -R0, 0.44 * Math.min(V.w, V.h) / (42 * AUL)), sun:(ss)=> goTo(0, -R0, ss), labels:on=>{ V.labels = on; kick(); }, dispose:()=>{ V.dead = true; if(V.raf) cancelAnimationFrame(V.raf); }
+        goTo, home:()=> goTo(0, 0, sMin()), play:on=>{ V.play = on; V.last = performance.now(); if(on && V.s > 0.02) goTo(0, 0, sMin()); V.onPlay && V.onPlay(on); kick(); }, setSpeed:v=>{ V.speed = v; }, resetTime:()=>{ V.t = 0; V.play = false; V.onPlay && V.onPlay(false); kick(); }, planet:id=>{ const p = PLN.find(q=> q.id === id); if(!p) return; const w = plPos(p); goTo(w.x, w.y, 0.34 * Math.min(V.w, V.h) / (p.a * AUL)); }, system:()=> goTo(0, -R0, 0.44 * Math.min(V.w, V.h) / (42 * AUL)), sun:(ss)=> goTo(0, -R0, ss), labels:on=>{ V.labels = on; kick(); }, dispose:()=>{ V.dead = true; if(V.raf) cancelAnimationFrame(V.raf); }
       };
     }
     return { create, R0, PLN, plPos, AUL };
@@ -25830,7 +25851,25 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
         <div class="sp-pch" id="sp-mwp"><button type="button" class="sp-pc" data-k="all">🌌 ${B('المجرة كلها', 'Whole galaxy')}</button><button type="button" class="sp-pc" data-k="orion">☀ ${B('نحن هنا', 'You are here')}</button><button type="button" class="sp-pc" data-k="hood">🔭 ${B('جوار الشمس', 'Sun’s neighbourhood')}</button><button type="button" class="sp-pc" data-k="stars">⭐ ${B('أقرب النجوم', 'Nearest stars')}</button><button type="button" class="sp-pc" data-k="gc">🕳 ${B('مركز المجرة', 'Galactic centre')}</button></div>
         <div class="sp-small" style="margin-top:8px">${B('قرّب مجموعتنا الشمسية داخل المجرة، وانتقل إلى أي كوكب:', 'Zoom into our Solar System inside the galaxy and fly to any planet:')}</div>
         <div class="sp-pch" id="sp-mwpl"><button type="button" class="sp-pc" data-p="system">🪐 ${B('المجموعة الشمسية كلها', 'Whole Solar System')}</button>${MW.PLN.map(p=> `<button type="button" class="sp-pc" data-p="${p.id}">${B(p.ar, p.en)}</button>`).join('')}</div>
+        <div class="sp-small" style="margin-top:8px">${B('حرّك المجرة كما يقيسها العلم: الدوران حول المركز (كل نجم بسرعته)، وعبور النجوم عبر الأذرع، ومدار الشمس:', 'Set the galaxy in motion as science measures it: rotation round the centre (each star at its own speed), stars crossing the arms, and the Sun’s orbit:')}</div>
+        <div class="sp-pch" id="sp-mwtm"><button type="button" class="sp-pc" id="sp-mwplay">▶ ${B('شغّل حركة المجرة', 'Play galaxy motion')}</button>
+          <button type="button" class="sp-pc sp-spd" data-v="5">${B('بطيء (5 مليون سنة/ث)', 'Slow (5 Myr/s)')}</button><button type="button" class="sp-pc sp-spd active" data-v="25">${B('عادي (25)', 'Normal (25)')}</button><button type="button" class="sp-pc sp-spd" data-v="100">${B('سريع (100)', 'Fast (100)')}</button>
+          <button type="button" class="sp-pc" id="sp-mwt0">⟲ ${B('العودة إلى الآن', 'Back to now')}</button></div>
+        <div class="sp-small" style="margin-top:8px">${B('حرّك المجرة كما يقيسها العلم: الدوران حول المركز (كل نجم بسرعته)، وعبور النجوم عبر الأذرع، ومدار الشمس:', 'Set the galaxy in motion as science measures it: rotation round the centre (each star at its own speed), stars crossing the arms, and the Sun’s orbit:')}</div>
+        <div class="sp-pch" id="sp-mwtm"><button type="button" class="sp-pc" id="sp-mwplay">▶ ${B('شغّل حركة المجرة', 'Play galaxy motion')}</button>
+          <button type="button" class="sp-pc sp-spd" data-v="5">${B('بطيء (5 مليون سنة/ث)', 'Slow (5 Myr/s)')}</button><button type="button" class="sp-pc sp-spd active" data-v="25">${B('عادي (25)', 'Normal (25)')}</button><button type="button" class="sp-pc sp-spd" data-v="100">${B('سريع (100)', 'Fast (100)')}</button>
+          <button type="button" class="sp-pc" id="sp-mwt0">⟲ ${B('العودة إلى الآن', 'Back to now')}</button></div>
         <div class="ch-note" id="sp-mwi"></div>
+        <details class="mt-box"><summary>${B('🌀 كيف تتحرك مجرتنا؟ ما أثبته العلم الحديث', '🌀 How does our galaxy move? What modern science has established')}</summary><div class="sp-in">
+        <ul class="sp-ul">
+          <li>${B('<b>كل شيء يدور حول المركز.</b> الشمس تدور بسرعة نحو 220–230 كم/ث (≈ 800 ألف كم/ساعة)، وتُتمّ دورة كل نحو 225–230 مليون سنة، وتسمّى «السنة المجرّية». منذ نشأتها أكملت الشمس نحو 20 دورة.', '<b>Everything orbits the centre.</b> The Sun moves at about 220–230 km/s (≈ 800,000 km/h) and completes an orbit every 225–230 million years, called a “galactic year”. Since it formed, the Sun has made about 20 orbits.')}</li>
+          <li>${B('<b>دوران تفاضلي: منحنى دوران «مسطّح».</b> سرعة النجوم تبقى شبه ثابتة حتى في الأطراف، فالنجوم الداخلية تُتمّ دورتها أسرع من الخارجية. هذا من أقوى الأدلة على المادة المظلمة (قياسات فيرا روبن وغيرها).', '<b>Differential rotation: a “flat” rotation curve.</b> Stars keep nearly the same speed even far out, so inner stars finish an orbit sooner than outer ones. It is among the strongest evidence for dark matter (Vera Rubin and others).')}</li>
+          <li>${B('<b>الأذرع موجات كثافة لا أجسام ثابتة.</b> النجوم والغاز يدخلون الذراع ويخرجون منه كما تتجمع السيارات في ازدحام الطريق. والشمس تقع قرب «نصف قطر الالتقاء»، حيث تدور بسرعة قريبة من سرعة الأذرع.', '<b>The arms are density waves, not fixed objects.</b> Stars and gas enter and leave an arm, like cars bunching up in a traffic jam. The Sun lies near the “corotation radius”, where it moves at about the speed of the arms.')}</li>
+          <li>${B('<b>القضيب المركزي يدور أيضاً</b> كجسم شبه صلب، وأسرع من الأذرع (نحو 40 كم/ث لكل كيلوبارسك مقابل نحو 25 للأذرع). في العرض هنا بسّطتُ ذلك فجعلتُ القضيب والأذرع يدوران معاً.', '<b>The central bar rotates too</b>, almost like a solid body and faster than the arms (about 40 km/s per kiloparsec versus about 25 for the arms). Here I simplified this and rotate the bar and the arms together.')}</li>
+          <li>${B('<b>الشمس تتمايل صعوداً وهبوطاً</b> عبر مستوى المجرة نحو مرة كل 60–70 مليون سنة (ذهاباً وإياباً)، وهذا لا يظهر في الخريطة العلوية.', '<b>The Sun also bobs up and down</b> through the galactic plane roughly once every 60–70 million years (a full up-and-down cycle), which a top-down map cannot show.')}</li>
+          <li>${B('<b>المجرة كلها تتحرك.</b> تقترب من مجرة أندروميدا بنحو 110 كم/ث. القياسات القديمة رجّحت اصطدامهما بعد نحو 4–5 مليار سنة، بينما قدّرت دراسة حديثة (2025) احتمال ذلك بنحو النصف خلال 10 مليارات سنة، فالمسألة ما زالت قيد البحث. والمجموعة المحلية كلها تنجرف بنحو 600 كم/ث نسبةً إلى إشعاع الخلفية الكونية.', '<b>The whole galaxy is moving.</b> It is approaching Andromeda at about 110 km/s. Older measurements suggested a collision in 4–5 billion years, while a recent study (2025) put the chance of a merger at about one in two within 10 billion years, so this is still being researched. The entire Local Group drifts at about 600 km/s relative to the cosmic microwave background.')}</li>
+        </ul>
+        <p class="sp-small">${B('الرسم توضيحي: الحركة مسرّعة ملايين المرات، وعدد النجوم المتحركة رمزي، لكن سرعات الدوران ودورة الشمس مأخوذة من القياسات.', 'The picture is illustrative: the motion is sped up millions of times and the number of moving stars is symbolic, but the rotation speeds and the Sun’s orbit are taken from measurements.')}</p></div></details>
         <div class="ch-resgrid">${stat(B('عدد النجوم', 'Stars'), '100–400 ' + B('مليار', 'billion'))}${stat(B('القطر', 'Diameter'), '≈ 100,000 ' + B('سنة ضوئية', 'ly'))}${stat(B('بعد الشمس عن المركز', 'Sun from centre'), '≈ 26,000 ' + B('سنة ضوئية', 'ly'))}${stat(B('سرعة الشمس حول المركز', 'Sun’s orbital speed'), '≈ 230 km/s')}${stat(B('دورة الشمس حول المجرة', 'Sun’s galactic year'), '≈ 230 ' + B('مليون سنة', 'million yr'))}${stat(B('الثقب الأسود المركزي', 'Central black hole'), 'Sgr A* ≈ 4.3M ' + B('شمس', 'Suns'))}</div>
         <p>${B('ما نراه في الليل من نجوم كلها تقريباً داخل مجرّتنا. والشريط الباهت الذي يمتد في سماء صيفية مظلمة هو «درب التبانة»: ضوء مليارات النجوم البعيدة التي نراها من الداخل ونحن في قرصها. وأقرب مجرّة كبيرة إلينا هي أندروميدا على بعد نحو 2.5 مليون سنة ضوئية، وتقترب منا.', 'Almost every star you see at night is inside our galaxy. The pale band across a dark summer sky is the Milky Way itself: the light of billions of distant stars seen edge-on from inside its disc. The nearest large galaxy is Andromeda, about 2.5 million light years away, and it is approaching us.')}</p>
         <p>${B('وفي الكون المرصود تريليونات المجرّات بحسب التقديرات الحديثة. فلو كان في كل مجرّة مئات المليارات من النجوم، فعدد النجوم يفوق الخيال.', 'The observable Universe holds on the order of trillions of galaxies by recent estimates. With hundreds of billions of stars in each, the number of stars is beyond imagination.')}</p></div></details>
@@ -25893,6 +25932,10 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
       if(id === 'system'){ plSel = null; MWV.system(); return; }
       const p = MW.PLN.find(q=> q.id === id); if(!p) return; plSel = id; last = 'p:' + id; MWV.planet(id);
       inf.textContent = B(p.ar + ': تبعد عن الشمس ' + nf(p.a, 2) + ' وحدة فلكية (≈ ' + nf(p.a * 149.5978707, p.a < 1 ? 0 : 0) + ' مليون كم). ضوء الشمس يحتاج ' + ltxt(p.a * 499.0048) + ' ليصل إليها. اضغط ＋ لتقترب أكثر، أو اسحب لترى بقية المدارات. الكوكب مكبّر في الرسم، وحجمه الحقيقي أصغر من نقطة على هذا المقياس.', p.en + ': ' + nf(p.a, 2) + ' AU from the Sun (≈ ' + nf(p.a * 149.5978707, 0) + ' million km). Sunlight takes ' + ltxt(p.a * 499.0048) + ' to reach it. Press ＋ to zoom closer, or drag to see the other orbits. The planet is enlarged in the picture; its real size is smaller than one dot at this scale.'); });
+    { const pb = $('sp-mwplay'); MWV.V.onPlay = on=>{ pb.innerHTML = on ? '⏸ ' + B('أوقف الحركة', 'Pause') : '▶ ' + B('شغّل حركة المجرة', 'Play galaxy motion'); };
+      pb.addEventListener('click', ()=> MWV.play(!MWV.V.play));
+      $('sp-mwtm').addEventListener('click', e=>{ const b = e.target.closest('.sp-spd'); if(!b) return; MWV.setSpeed(+b.dataset.v); document.querySelectorAll('#sp-mwtm .sp-spd').forEach(x=> x.classList.toggle('active', x === b)); });
+      $('sp-mwt0').addEventListener('click', ()=> MWV.resetTime()); }
     $('sp-mwp').addEventListener('click', e=>{ const b = e.target.closest('.sp-pc'); if(!b) return; const k = b.dataset.k; document.querySelectorAll('#sp-mwpl .sp-pc').forEach(x=> x.classList.remove('active')); if(k === 'all') MWV.home(); else if(k === 'orion') MWV.sun(0.022); else if(k === 'hood') MWV.sun(0.3); else if(k === 'stars') MWV.sun(3.4); else MWV.V.tw = null, MWV.goTo(0, 0, 0.04); });
     setTimeout(()=> MWV && MWV.redraw(), 20);
   }
