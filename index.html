@@ -25169,6 +25169,51 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
     cancrie:{ ob:1, d0:3.2, lat:10, lon:0, atm:[1, 0.35, 0.1], ak:0.03, ah:0.12, r:11970, shader:'lava' },
     pegasib:{ ob:1, d0:3.3, lat:8, lon:0, atm:[1, 0.6, 0.3], ak:0.014, ah:0.08, r:133000, shader:'hotjup' }
   });
+  /* ---- real photographic maps (NASA mission data), loaded at run time in the visitor's browser.
+     If an image cannot be loaded, the planet silently keeps its code-drawn look. ---- */
+  const PH = {}, PH_LIS = [];
+  const CDN3 = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r150/examples/textures/planets/';
+  const CDNX = 'https://cdn.jsdelivr.net/gh/jeromeetienne/threex.planets@master/images/';
+  const PURL = {
+    earth:[CDN3 + 'earth_atmos_2048.jpg'], moon:[CDN3 + 'moon_1024.jpg'],
+    sun:[CDNX + 'sunmap.jpg'], mercury:[CDNX + 'mercurymap.jpg'], mars:[CDNX + 'marsmap1k.jpg'],
+    jupiter:[CDNX + 'jupitermap.jpg'], saturn:[CDNX + 'saturnmap.jpg'], uranus:[CDNX + 'uranusmap.jpg'],
+    neptune:[CDNX + 'neptunemap.jpg'], pluto:[CDNX + 'plutomap1k.jpg']
+  };
+  function photoLoad(id){
+    if(PH[id] || !PURL[id] || typeof Image === 'undefined') return;
+    const st = PH[id] = { state:'loading', img:null, src:'' }, list = ['textures/' + id + '.jpg'].concat(PURL[id]); let k = 0;
+    const next = ()=>{
+      if(k >= list.length){ st.state = 'none'; return; }
+      const src = list[k++], im = new Image(); im.crossOrigin = 'anonymous';
+      im.onload = ()=>{
+        try{
+          if(im.naturalWidth < 128) return next();
+          const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 2048, 1024);
+          x.getImageData(0, 0, 2, 2); /* throws if the image is cross-origin tainted */
+          st.img = c; st.src = src; st.state = 'ok'; PH_LIS.slice().forEach(f=> f(id));
+        }catch(e){ next(); }
+      };
+      im.onerror = next; im.src = src;
+    };
+    next();
+  }
+  SH.photo = `
+uniform float uEmit;
+vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
+  al=1.; vec2 a=ll(q);
+  float u=a.y/360.+.5, v=clamp(.5-a.x/180.,.002,.998);
+  float f=2.*uTan*uDist/min(uRes.x,uRes.y);
+  float du=f/(6.2832*max(.12,cos(radians(a.x)))), dv=f/3.1416;
+  vec3 c=vec3(0.);
+  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++) c+=texture2D(uTex,vec2(fract(u+float(i)*du*.4),clamp(v+float(j)*dv*.4,.002,.998))).rgb;
+  c/=9.;
+  if(uOct>7.) c*=.9+.2*fbmx(q*190.);
+  if(uEmit>.5){ float mu=clamp(dot(n,V),0.,1.); return c*(.5+.62*sqrt(mu)); }
+  float raw=dot(n,uL)*gSh; float lit=pow(clamp(raw*1.1+.05,0.,1.),.62);
+  return c*(.015+1.28*lit);
+}
+`;
   /* ---- Earth land mask (equirectangular, 1024x512) built from the coastline polygons ---- */
   let EARTH_CV = null;
   function boxBlur(src, W, H, r){
@@ -25191,19 +25236,25 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
     x.putImageData(im, 0, 0); return (EARTH_CV = c);
   }
   /* ---- WebGL renderer for one canvas ---- */
-  const UNI = ['uRes', 'uDist', 'uTan', 'uOb', 'uOct', 'uTime', 'uBg', 'uRing', 'uAtmK', 'uAtmH', 'uInv', 'uL', 'uAtm', 'uTex'];
+  const UNI = ['uEmit', 'uRes', 'uDist', 'uTan', 'uOb', 'uOct', 'uTime', 'uBg', 'uRing', 'uAtmK', 'uAtmH', 'uInv', 'uL', 'uAtm', 'uTex'];
   function makeGL(canvas, keep){
     let gl = null; try{ gl = canvas.getContext('webgl', { alpha:true, premultipliedAlpha:true, antialias:false, depth:false, stencil:false, preserveDrawingBuffer:!!keep }) || canvas.getContext('experimental-webgl'); }catch(e){ gl = null; }
     if(!gl) return null;
     const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const progs = {}; let eTex = null, dTex = null;
     const mkSh = (type, src)=>{ const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)){ const msg = gl.getShaderInfoLog(s); gl.deleteShader(s); throw new Error('shader: ' + msg); } return s; };
-    function prog(id){
-      if(progs[id]) return progs[id];
-      const pr = gl.createProgram(); gl.attachShader(pr, mkSh(gl.VERTEX_SHADER, GL_VS)); gl.attachShader(pr, mkSh(gl.FRAGMENT_SHADER, GL_COMMON + SH[(PCFG[id] && PCFG[id].shader) || id] + GL_MAIN)); gl.linkProgram(pr);
+    const pTex = {};
+    function photoTex(id){
+      if(pTex[id]) return pTex[id]; const t = pTex[id] = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, PH[id].img);       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return t;
+    }
+    function prog(key){
+      if(progs[key]) return progs[key]; const ph = key.slice(-2) === '#p', id = ph ? key.slice(0, -2) : key;
+      const pr = gl.createProgram(); gl.attachShader(pr, mkSh(gl.VERTEX_SHADER, GL_VS)); gl.attachShader(pr, mkSh(gl.FRAGMENT_SHADER, GL_COMMON + (ph ? SH.photo : SH[(PCFG[id] && PCFG[id].shader) || id]) + GL_MAIN)); gl.linkProgram(pr);
       if(!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(pr));
       const u = {}; UNI.forEach(n=> u[n] = gl.getUniformLocation(pr, n));
-      return (progs[id] = { pr, u, a:gl.getAttribLocation(pr, 'a') });
+      return (progs[key] = { pr, u, a:gl.getAttribLocation(pr, 'a') });
     }
     function tex(kind){
       if(kind === 'earth'){
@@ -25214,10 +25265,12 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
       return dTex;
     }
     function draw(id, s){
-      const p = prog(id), cfg = PCFG[id], w = canvas.width, h = canvas.height;
+      const cfg = PCFG[id], w = canvas.width, h = canvas.height; let p = null, usePh = false;
+      if(s.photo !== false && PH[id] && PH[id].state === 'ok'){ try{ p = prog(id + '#p'); photoTex(id); usePh = true; }catch(e){ PH[id].state = 'bad'; console.error('photo texture', id, e); p = null; } }
+      if(!p) p = prog(id);
       gl.viewport(0, 0, w, h); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.useProgram(p.pr); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(p.a); gl.vertexAttribPointer(p.a, 2, gl.FLOAT, false, 0, 0);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex(id === 'earth' ? 'earth' : 'dummy')); gl.uniform1i(p.u.uTex, 0);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, usePh ? photoTex(id) : tex(id === 'earth' ? 'earth' : 'dummy')); gl.uniform1i(p.u.uTex, 0); gl.uniform1f(p.u.uEmit, id === 'sun' ? 1 : 0);
       const la = s.lat, lo = s.lon, sl = Math.sin(la), cl = Math.cos(la), so = Math.sin(lo), co = Math.cos(lo);
       gl.uniformMatrix3fv(p.u.uInv, false, new Float32Array([-so, 0, -co, -sl * co, cl, sl * so, cl * co, sl, -cl * so]));
       gl.uniform2f(p.u.uRes, w, h); gl.uniform1f(p.u.uDist, s.dist); gl.uniform1f(p.u.uTan, s.tan); gl.uniform1f(p.u.uOb, cfg.ob || 1); gl.uniform1f(p.u.uOct, s.oct || 6);
@@ -25276,11 +25329,11 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
       <div class="sp-pvbar"><button type="button" id="sp-pvin" aria-label="${B('تقريب', 'Zoom in')}">＋</button><button type="button" id="sp-pvout" aria-label="${B('تبعيد', 'Zoom out')}">－</button><button type="button" id="sp-pvrs" aria-label="${B('إعادة', 'Reset')}">⟲</button><button type="button" id="sp-pvfs" aria-label="${B('ملء الشاشة', 'Full screen')}">⛶</button></div>
       <div class="sp-pvhud" id="sp-pvh"></div></div>
       <div class="sp-pvctl"><label for="sp-pvz">🔍 ${B('تقريب', 'Zoom')}</label><input type="range" id="sp-pvz" min="0" max="1000" value="0"><label class="sp-pvsp"><input type="checkbox" id="sp-pvs" checked> ${B('دوران', 'Spin')}</label></div>
-      <div class="sp-pch" id="sp-pvlm"></div><div class="sp-small" id="sp-pvt">${B('اسحب بإصبعك لتدوير الكوكب، واقرص أو استخدم ＋ و － أو شريط التقريب للاقتراب منه.', 'Drag to turn the planet; pinch, use ＋ / － or the slider to get closer.')}</div>`;
+      <div class="sp-pch" id="sp-pvlm"></div><div class="sp-small" id="sp-pvcr"></div><div class="sp-small" id="sp-pvt">${B('اسحب بإصبعك لتدوير الكوكب، واقرص أو استخدم ＋ و － أو شريط التقريب للاقتراب منه.', 'Drag to turn the planet; pinch, use ＋ / － or the slider to get closer.')}</div>`;
     const cv = $('sp-pvc'), wrap = $('sp-pvw'), hud = $('sp-pvh'), zs = $('sp-pvz'); let r = null;
     try{ r = makeGL(cv, false); if(r) r.prog('moon'); }catch(e){ console.error('planet viewer', e); r = null; }
     if(!r) return noGL();
-    const st = { id:'earth', lat:0, lon:0, z:0, spin:true, tw:null, raf:0, last:0, drag:false, ptr:new Map(), armed:false, q:1, vis:true, dead:false };
+    const st = { id:'earth', lat:0, lon:0, z:0, spin:true, tw:null, raf:0, last:0, drag:false, ptr:new Map(), armed:false, q:1, vis:true, dead:false, photo:true };
     const cfg = ()=> PCFG[st.id], dist = ()=>{ const d0 = cfg().d0; return d0 * Math.pow(1.035 / d0, st.z); };
     const setZ = z=>{ st.z = clamp(z, 0, 1); zs.value = Math.round(st.z * 1000); cv.style.touchAction = st.z < 0.02 ? 'pan-y' : 'none'; kick(); };
     function size(){
@@ -25290,7 +25343,7 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
     }
     function render(ts){
       size(); const D = dist(), c = cfg();
-      try{ r.draw(st.id, { dist:D, tan:0.42, lat:st.lat, lon:st.lon, L:[-0.5, 0.3, 0.8], oct:6 + 4 * st.z, time:ts / 1000, bg:1, ring:1 }); }catch(e){ console.error('planet draw', e); st.dead = true; return; }
+      try{ r.draw(st.id, { dist:D, tan:0.42, lat:st.lat, lon:st.lon, L:[-0.5, 0.3, 0.8], oct:6 + 4 * st.z, time:ts / 1000, bg:1, ring:1, photo:st.photo }); }catch(e){ console.error('planet draw', e); st.dead = true; return; }
       const alt = (D - 1) * c.r, zx = (c.d0 - 1) / Math.max(0.03, D - 1);
       hud.style.direction = lang() === 'en' ? 'ltr' : 'rtl'; hud.textContent = B('الارتفاع عن السطح: ', 'Altitude: ') + nf(alt, 0) + B(' كم', ' km') + B('  ·  تكبير ×', '  ·  zoom ×') + nf(zx, zx < 10 ? 1 : 0);
     }
@@ -25327,12 +25380,22 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
     $('sp-pvlm').addEventListener('click', e=>{ const b = e.target.closest('.sp-pc'); if(!b) return; const m = LMK[st.id][+b.dataset.i]; st.spin = false; $('sp-pvs').checked = false; goTo(m[2] * Math.PI / 180, m[3] * Math.PI / 180, m[4]); });
     let io = null; if('IntersectionObserver' in window){ io = new IntersectionObserver(es=>{ st.vis = es[0].isIntersecting; if(st.vis){ st.last = 0; kick(); } }); io.observe(cv); }
     cv.addEventListener('webglcontextlost', e=>{ e.preventDefault(); st.dead = true; hud.textContent = B('توقف الرسم، أعد فتح القسم.', 'Drawing stopped, reopen the section.'); });
+    const credit = ()=>{
+      const e = $('sp-pvcr'); if(!e) return; const p = PH[st.id];
+      if(p && p.state === 'ok'){
+        const local = /^textures\//.test(p.src);
+        e.innerHTML = `<label class="sp-pvsp"><input type="checkbox" id="sp-pvph" ${st.photo ? 'checked' : ''}> ${B('عرض الصورة الحقيقية', 'Show the real imagery')}</label> — ${B('خريطة سطح مبنية من صور مركبات ناسا وبعثاتها' + (local ? ' (ملفك المحلي)' : ''), 'surface map built from NASA spacecraft imagery' + (local ? ' (your local file)' : ''))}`;
+        $('sp-pvph').addEventListener('change', ev=>{ st.photo = ev.target.checked; st.last = 0; kick(); });
+      } else e.textContent = '';
+    };
+    const onPh = id=>{ if(id === st.id && !st.dead){ credit(); st.last = 0; kick(); } };
+    PH_LIS.push(onPh);
     return {
       show(id){
-        if(!PCFG[id] || !(SH[id] || SH[PCFG[id].shader])) id = 'earth'; const c = PCFG[id]; st.id = id; st.lat = c.lat * Math.PI / 180; st.lon = c.lon * Math.PI / 180; st.tw = null; st.spin = true; $('sp-pvs').checked = true; setZ(0);
+        if(!PCFG[id] || !(SH[id] || SH[PCFG[id].shader])) id = 'earth'; const c = PCFG[id]; st.id = id; photoLoad(id); credit(); st.lat = c.lat * Math.PI / 180; st.lon = c.lon * Math.PI / 180; st.tw = null; st.spin = true; $('sp-pvs').checked = true; setZ(0);
         $('sp-pvlm').innerHTML = (LMK[id] || []).map((m, i)=> `<button type="button" class="sp-pc" data-i="${i}">${B(m[0], m[1])}</button>`).join(''); st.last = 0; kick();
       },
-      dispose(){ st.dead = true; if(st.raf) cancelAnimationFrame(st.raf); if(io) io.disconnect(); if(esc_) document.removeEventListener('keydown', esc_); document.documentElement.classList.remove('sp-nos'); }
+      dispose(){ st.dead = true; const ix = PH_LIS.indexOf(onPh); if(ix >= 0) PH_LIS.splice(ix, 1); if(st.raf) cancelAnimationFrame(st.raf); if(io) io.disconnect(); if(esc_) document.removeEventListener('keydown', esc_); document.documentElement.classList.remove('sp-nos'); }
     };
   }
   /* ============ the Milky Way: a zoomable map from the whole galaxy down to our neighbourhood ============ */
