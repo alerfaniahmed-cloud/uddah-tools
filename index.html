@@ -829,6 +829,18 @@
   .sp-pch{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;}
   .sp-pc{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;border:1px solid var(--border);background:var(--bg-elev-2);color:inherit;font:inherit;font-size:.88rem;cursor:pointer;min-height:40px;}
   .sp-pi{display:inline-block;border-radius:50%;flex:none;vertical-align:middle;}
+  .sp-pv{position:relative;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at 30% 20%,#0f1a36,#02040c 72%);border:1px solid var(--border);margin:6px 0 8px;}
+  .sp-pvc{display:block;width:100%;height:min(88vw,440px);touch-action:pan-y;cursor:grab;}.sp-pvc:active{cursor:grabbing;}
+  .sp-mwc{display:block;margin:0 auto;touch-action:none;cursor:grab;max-width:100%;}
+  .sp-pvbar{position:absolute;top:8px;inset-inline-end:8px;display:flex;flex-direction:column;gap:6px;z-index:2;}
+  .sp-pvbar button{width:42px;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.28);background:rgba(8,14,30,.62);color:#fff;font-size:1.15rem;cursor:pointer;padding:0;margin:0;line-height:1;}
+  .sp-pvbar button:active{background:rgba(60,90,170,.7);}
+  .sp-pvhud{position:absolute;bottom:8px;inset-inline-start:10px;color:#dfe8ff;font:600 .76rem var(--font-mono,monospace);background:rgba(0,0,0,.5);padding:3px 9px;border-radius:8px;line-height:1.5;z-index:2;}
+  .sp-mwv .sp-pvhud{bottom:auto;top:8px;}.sp-mwv{background:#000;}
+  .sp-pvctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 2px 6px;font-size:.85rem;}.sp-pvctl input[type=range]{flex:1 1 150px;min-width:110px;}.sp-pvsp{display:inline-flex;gap:5px;align-items:center;white-space:nowrap;}
+  .sp-pv.full{position:fixed;inset:0;z-index:100000;border-radius:0;margin:0;border:0;background:#02040c;}.sp-pv.full .sp-pvc{height:100vh;height:100dvh;}.sp-pv.full .sp-mwc{max-width:none;}
+  html.sp-nos,html.sp-nos body{overflow:hidden;}
+  .sp-pi{border-radius:50%;vertical-align:middle;}
   .sp-hero{display:flex;justify-content:center;padding:6px 0 2px;background:radial-gradient(ellipse at center,rgba(40,60,120,.35),transparent 70%);border-radius:14px;margin-bottom:8px;}.sp-hero img{width:min(240px,70%);height:auto;filter:drop-shadow(0 6px 18px rgba(0,0,0,.45));}
   .sp-sth i,.sp-li i{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none;}
   .sp-pc.active{border-color:var(--brass);background:rgba(184,134,59,.16);font-weight:700;}
@@ -24500,7 +24512,7 @@ if(typeof module !== 'undefined') module.exports = M;
   const SEC = [];   /* [id, icon, ar, en] */
   const R = {};     /* renderers */
   const SS = { jd:jdOf(Date.now()), play:false, speed:30, view:'all', sel:'earth', raf:0, last:0 };
-  let body = null, ANIM = 0;
+  let body = null, ANIM = 0, PVW = null, PVID = null, MWV = null;
   const stopAnim = ()=>{ SS.play = false; if(ANIM) cancelAnimationFrame(ANIM); ANIM = 0; };
   const chip = (id, list, cur)=> `<div class="img-chips sp-chips" id="${id}">${list.map(o=> `<button type="button" class="img-chip ${String(o[0]) === String(cur) ? 'active' : ''}" data-k="${o[0]}">${o[1]}</button>`).join('')}</div>`;
   const stat = (lab, val, hi)=> `<div class="ch-res ${hi ? 'hi' : ''}"><span>${lab}</span><b dir="ltr" style="direction:ltr">${val}</b></div>`;
@@ -24562,7 +24574,7 @@ if(typeof module !== 'undefined') module.exports = M;
   const SPR = {}, URL_ = {};
   const LDIR = (()=>{ const l = Math.hypot(-0.62, 0.28, 0.73); return [-0.62 / l, 0.28 / l, 0.73 / l]; })();
   const LANG_ = Math.atan2(-LDIR[1], LDIR[0]);   /* screen angle of the light in the sprite */
-  function sphere(id, px){
+  function sphereCPU(id, px){
     const key = id + ':' + px; if(SPR[key]) return SPR[key];
     const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d'), im = x.createImageData(px, px), d = im.data, rot = { earth:0.5, mars:2, jupiter:0, saturn:0, venus:1, mercury:1.2, moon:0, pluto:0, uranus:0, neptune:0, sun:0 }[id] || 0, cr = Math.cos(rot), sr = Math.sin(rot);
     for(let j = 0; j < px; j++) for(let i = 0; i < px; i++){
@@ -24581,6 +24593,563 @@ if(typeof module !== 'undefined') module.exports = M;
     }
     x.putImageData(im, 0, 0); SPR[key] = c; return c;
   }
+  /* ============ real-time planets (WebGL): geography of the Earth ============ */
+  /* coastlines, simplified (lon,lat in degrees). Rasterised at run time into a land mask. */
+  const EARTH_LAND = [
+    /* Eurasia */
+    '-9,37 -8.9,39 -9.5,41.8 -8.8,43.3 -5.5,43.6 -1.8,43.4 -1.2,46 -2.5,47.3 -4.7,48.3 -1.5,48.7 -1.6,49.7 0.2,49.5 1.6,50.9 3.5,51.4 4.6,52.6 5.2,53.4 8.6,53.8 8.2,55.5 8.3,57 10.5,57.7 10.5,56.2 9.8,54.9 11.2,54.2 14,54 18,54.8 19.5,54.4 21,55.3 21,57 24,57.2 24.4,59.3 30,59.9 27,60.5 22.5,60 21.3,61.5 21.4,63 25,65 25.4,65.6 22,65.7 21,64.2 18.2,62.6 17.3,61 17.5,60.2 19,59.7 18.2,59.3 16.6,57.5 16.3,56.2 14.3,55.4 12.9,55.4 12.5,56.3 11.8,57.7 11.2,58.9 10.6,59.8 9,58.9 8,58.1 5.6,58.9 5,60.5 5.3,62 7.5,63.2 10.5,64.5 12.5,66.2 14.5,68 16.5,69.2 19,70 23,70.8 27,71 30,70.2 31,69.8 33.5,69.4 36,69 40,67.8 41,66.5 40.5,66.5 42,66.5 44,66.3 44.2,68.2 46,68.3 48,67.7 52,68.4 54,68.5 58,68.9 60,69.9 64,69.4 66.5,69.3 67.5,71.3 69,72.8 72.5,72.7 73.5,71 72.8,68.5 75,68.7 77,71.2 80,72.7 83,71.5 87,73.7 92,75.8 100,76.5 104.3,77.7 107,76.5 112,75.8 113.5,73.9 118,73.5 123,73 129,72.2 131.5,70.8 136,71.5 140,72.6 146,72.3 150.5,71.5 155,71 160,69.7 165,69.5 170,70 176,69.8 180,69 180,65.5 177,65.1 175,64.8 177.5,62.5 173,61.5 170,60.2 166,59.8 163,58 162.5,56 161.5,54.8 160,53 158.5,52.2 156.7,51.1 155.6,54 155.9,56.5 158,58 160,60 163,61.5 160,62 157,61.7 153,59.3 150,59.2 143,59.3 141,58.4 138,56.5 137,54.6 139,54.2 141,53.2 140.7,51.5 140.3,48 138,46 135.5,43.8 133,42.8 131.9,43 130.6,42.4 129.8,41 128,39.8 129.5,37.3 129.4,35.3 127.5,34.6 126.3,34.5 126.6,37.1 125.2,37.8 125,39.5 124.3,39.9 121.2,40.9 119.5,39.4 117.8,38.6 118.9,37.3 122.6,37.2 120,35.8 119.2,34.7 121.9,32.5 121.8,30.9 122,29.7 121.2,28 120,26 119,25 117.3,23.7 115,22.7 113.5,22.2 111,21.4 110.2,20.3 109.7,21.5 108,21.5 106.8,20.7 105.8,19 106.5,18 108.8,15.5 109.3,13.2 109,11.8 107,10.5 106.4,9.6 105,8.7 104.8,10 104,10.5 102.5,12 101,12.7 100.5,13.4 99.9,12.5 99.2,10 99.8,8.5 100.3,6.8 101.5,6.8 102.5,5.8 103.4,4.2 103.5,2.5 104.2,1.4 103.4,1.4 101.3,2.9 100.4,5 100.2,6.5 98.3,8.2 98.4,10 98.6,13 97.7,16.4 97.5,17 96.2,16.6 95,16 94.4,17 94.3,18.7 93,20 92.2,21 91.5,22.5 90.5,22.2 89,21.8 87,21.5 86.8,20.5 85,19.6 83,17.9 81.5,16.5 80.3,15.4 80.1,13.3 79.8,11.8 79.1,10.3 78.1,8.9 77.5,8.1 76.6,8.9 75.8,11.2 74.8,13 74.2,15 73.3,17 72.8,19.2 72.6,21.2 72.6,22.3 72.2,21.5 70.2,20.9 69,22.3 70.2,23.1 68.5,23.5 67.4,24.1 66.7,25.4 63,25.2 61.5,25.2 58.6,25.5 57.3,25.7 56.7,27 55,26.7 54,26.7 52.5,27.5 51,28.8 50.2,30 49,30.3 48.2,29.9 47.9,29.2 48.5,28 49.5,27 50.2,26.5 50.2,25.5 50.8,25 51.4,24.5 51.8,24.1 53.5,24.2 54.5,24.4 55.5,25.2 56.1,26 56.3,26.3 56.4,24.9 57.2,24 58.5,23.6 59.7,22.5 59.2,21.6 58.6,20.4 57.8,19.2 56.6,18 55.2,17.1 53.5,16.7 52.2,15.8 51,15.2 49.2,14.6 48,14 46.5,13.3 45,12.8 43.5,12.7 43.1,13.5 42.8,15 42.6,16.5 41.8,18 41,19.5 40,20.8 39.2,21.8 39,23 38,24.2 37,26 36.5,27 35.5,28 34.9,29.4 34.5,29.5 34.3,28 33.9,27.7 33.2,28.3 32.6,29.9 32.3,31.2 34.2,31.3 34.8,32.6 35.5,34 35.9,35.4 36,36.5 34.5,36.8 33,36.2 32,36.2 30.6,36.6 29.2,36.7 28,36.7 27.2,37 26.3,38.2 26.9,39.4 26.2,40.1 27.5,40.4 29,40.9 29.1,41.2 30.5,41.1 31.5,41.2 33,42 35,42.1 36.5,41.3 38.3,40.9 40,41 41.6,41.6 41.5,42.6 40,43.4 38,44.5 37.5,45 38,46 39,47 37.5,47 36,46.6 35,46.2 33.8,46.2 32,46.5 30.8,46.5 30.3,45.8 29.7,45.2 28.9,44.4 28.6,43.4 27.9,42.7 28,41.9 28.8,41.2 27.8,40.9 26.2,40.8 25,40.9 24,40.6 23.5,40.2 22.9,40.5 22.6,40.2 22.9,39 23.4,39.2 22.8,38.5 24,38.1 23.1,36.5 22.4,36.5 21.6,36.9 21.1,38.3 20.3,39.4 19.4,40.4 19.4,41.8 18.5,42.5 17.2,43.2 15.7,44 14.5,45.2 13.7,45.6 12.4,45.3 12.4,44.4 13.6,43.6 14.5,42.2 16,41.9 16.1,41.4 18.4,40.2 17.2,40.4 16.6,39.7 17.1,38.9 16.1,38 15.7,38 15.7,39.9 14.9,40.2 13.5,41.2 12.3,41.8 11.1,42.4 10.3,43.5 9.3,44.3 8,43.9 6.7,43.1 4.8,43.4 3.2,43 3.2,41.9 1.5,41.2 0.7,40.7 0,39.7 -0.3,38.8 -0.7,37.6 -2.2,36.7 -4.5,36.7 -5.4,36 -6.4,36.8 -7.4,37.2',
+    /* Africa */
+    '32.6,29.9 33.6,27.5 34.5,26 35.5,24 36.8,22 37.3,20.5 38.5,18.3 39.5,16 40.5,14.8 41.7,13.4 42.5,12.5 43.2,11.8 44,10.5 46,10.7 48,11.2 51.2,11.8 51,10 50.5,8 48,4.5 45,2 42,-1 40.2,-2.8 39,-5 39.2,-7.5 40.5,-10.5 40.5,-15 37,-17.7 35,-20 35.4,-23.5 33,-25.5 32.8,-27 31,-29.8 28,-33 25.5,-34 22,-34.1 20,-34.8 18.4,-34 17.8,-31 16.5,-28.6 15,-26 14.5,-22.5 13.5,-20 11.8,-17.2 13.7,-12 12.5,-6 9,-1 9.5,1 9.7,3.9 8.7,4.4 6,4.3 4.5,6.2 1,6 -2,4.8 -4.5,5.2 -7.5,4.4 -9.5,6 -12.5,7.5 -13.5,9.5 -15,11 -16.7,12.5 -17.5,14.7 -16.5,19 -17,21 -14.8,26 -13,27.7 -10,29.5 -9.5,31 -8.5,33.5 -6.5,34 -5.5,35.8 -2,35.2 1,36.5 5,36.8 9.8,37.3 10.5,36.8 11,35.2 10,34 11,33 15,32.3 19,30.3 20,32.2 23,32.8 25,31.7 29,30.9 32,31.3',
+    /* North America */
+    '-168,65.5 -166,68.5 -156,71.3 -143,70 -130,70 -120,69 -110,68 -98,68 -95,71 -90,69 -86,68 -86,66.5 -90,64 -94.5,61.5 -94.2,58.8 -92,57 -88,56.5 -85,55.2 -82.3,53 -79.5,51.5 -79,54 -77,56 -78,58 -78,62 -73.5,62.3 -70,61 -68,58.5 -64,60 -62,57 -58,54 -56,52 -60,50 -65,50 -70,47 -65,48 -64,46 -61,45.5 -66,44 -70,43.5 -70,41.7 -74,40.5 -75.5,38 -76,35 -78,33.8 -81,31.5 -80,27 -80.2,25.2 -81.5,25.5 -82.8,28 -84,30 -87,30.3 -89.5,30 -90,29 -93.5,29.7 -97,27.5 -97.5,24 -97.8,21 -96,19 -94.5,18.2 -91,18.8 -90.4,21 -87,21.4 -87.5,18 -88.5,16 -84,15.8 -83.3,12 -83.8,10 -81.5,8.7 -79.5,9.5 -77.5,8.6 -77.4,8.5 -80.5,7.3 -83,8.2 -85.7,10 -87.5,13 -91,14 -94,16 -97,15.8 -101,17.5 -105.5,20 -106,23 -109,25.5 -112.5,29 -114.8,31.5 -114,28 -112,25 -110,23 -109.5,23.3 -112.5,26.5 -114.7,30 -115,31.8 -117,32.6 -118.5,34 -120.6,34.6 -122,37 -124,40 -124.3,43 -124,46.5 -124.7,48.4 -123,48.3 -122.5,49 -125,50 -128,51 -130,54 -133,56 -136,58.2 -140,59.8 -146,60.8 -150,59.5 -152,58 -157,57 -162,55 -164,54.7 -160,58.5 -162,60 -166,61.5 -165,63 -161,64.5',
+    /* South America */
+    '-77.3,8.7 -75.5,10.6 -72,12 -71.5,11.8 -70,12.2 -68,10.5 -64,10.6 -61.5,10.7 -60,8.6 -57,6 -54,5.8 -51,4.2 -50,1.8 -50,-0.2 -48,-1 -44.5,-2.3 -40,-2.9 -37,-4.8 -35,-6 -34.8,-8 -37,-11 -39,-13.5 -39,-17.8 -40.5,-20.5 -42,-23 -45,-23.8 -48.5,-26 -48.7,-28.5 -52,-32 -53.5,-34 -56.5,-34.9 -58.5,-34.5 -57.2,-36 -57.5,-38.2 -62,-39 -62.5,-41 -65,-41 -64.5,-42.8 -65.5,-45 -67.5,-46.5 -66,-48 -69,-51 -68.5,-52.4 -70.5,-54 -72.5,-53 -74.5,-51 -75.5,-47 -73.8,-43 -73.5,-38.5 -71.5,-33 -71.5,-28 -70.3,-23 -70.2,-18.5 -75,-15.5 -77.5,-12 -79.5,-8 -81.2,-5.8 -80,-3 -80.5,-1 -79.8,1.5 -78.5,2.7 -77.5,4 -77.5,6.5',
+    /* Australia, Tasmania */
+    '113.5,-22 114,-26 115,-30 115,-33.5 118,-35 122,-34 126,-32.5 131,-31.5 134,-32.8 136,-35 138,-34.5 138,-35.5 140,-37.8 144,-38.5 146,-39 148,-37.9 150,-37 151.5,-33.8 153,-31 153.5,-28 153,-25.5 150,-22.5 146,-19 145.5,-15 143.5,-14 142.5,-10.7 141.5,-13 141,-17 139,-17.5 136.5,-15.5 135.5,-12.5 132.5,-11.4 131,-12.3 129.5,-15 127,-14 125,-15 122,-17.5 121,-19.5 117,-20.7 114.5,-21.8',
+    '145,-40.8 148.3,-41 148,-43 146,-43.6 145,-42.2',
+    /* Greenland, Iceland, British Isles */
+    '-73,78 -67,80 -60,82 -42,83 -25,83.4 -17,81 -19,77 -20,74.5 -22,70.5 -26,68.5 -32,68 -40,65 -43,60 -48,61 -52,64 -54,67 -52,70 -55,72 -60,76 -68,76',
+    '-24,65.5 -22,66.4 -17,66.2 -14,65 -18,63.5 -22,63.8',
+    '-5.5,50 -3,50.5 1.4,51.2 1.7,52.8 0,53.5 -1.5,55.5 -2,56.5 -3,57.7 -5,58.6 -6,57 -5.5,55.5 -3,54.8 -3,53.4 -4.5,53 -5,51.7 -3,51.3 -4.5,50.3',
+    '-10,52 -6,52 -6,54.2 -8,55.2 -10,54',
+    /* Asian islands */
+    '130.9,34 132,35.5 135.5,35.7 137,37 139.5,38 140,40.5 141.5,41 142,39.5 141,38 140.8,35.8 139.8,35 138,34.6 135.8,33.5 134.5,34.2 132.5,34 131,33.8',
+    '140,41.5 141.5,45.4 145.4,43.3 143.2,42 141,42.5', '129.8,33.5 131.8,33.5 131.2,31 130.3,31.2', '142,46 143.5,49 143,53.5 142,54 141.8,50',
+    '95.3,5.5 98,4 100.5,2 103.7,-1 106,-3 105.8,-5.8 104.5,-5.8 102,-4 100,-1.5 98.5,1 96,3',
+    '105.3,-6.8 108,-6.5 111,-6.5 114.5,-7.7 114,-8.7 108,-7.8 105.5,-7',
+    '109,1.5 111,2 113,3.2 115,5 117,7 119,5 118,2 117.8,0.8 116.5,-2.5 115.5,-3.8 113.5,-3.3 111,-3 110.2,-1.5 109,0',
+    '119.5,-5.5 120.5,-2 119.8,0.8 121,1.3 125,1.5 123,0.3 121.5,-1 122.5,-4.5 121,-3 120.5,-5.5',
+    '131,-0.8 134,-0.9 137,-1.5 141,-2.6 145.5,-5 147.5,-6 150,-10.5 147,-10 143.5,-9 141,-9.2 138.5,-8.2 138,-5.5 135.5,-4.2 133,-4 132.5,-2.5',
+    '120.5,18.5 122.3,18.3 122,15 124,13 121.5,13.5 120.5,14.5 120,16', '122,7 124,8.6 126.5,8 126,6 125,5.7 123.5,7',
+    '79.8,9.5 81.8,7.5 81.2,6.2 80,6 79.8,8', '120.2,22.9 121.9,25 121.5,25.2 120.1,23.5', '108.7,19.8 111,19.9 110.5,18.3 109,18.4',
+    '-180,65.5 -172,64.5 -170,66 -175,67.5 -180,69',
+    /* Oceania */
+    '172.7,-34.5 175.5,-37 178.4,-37.7 177,-39.5 175.2,-41.6 174.8,-39.5 173.8,-39.3 174.5,-36.8',
+    '172.7,-40.5 174.3,-41.7 172.8,-43.8 170.7,-46 166.5,-46 168,-44 171.4,-42.5',
+    /* Madagascar, Mediterranean and Caribbean islands, Arctic islands */
+    '49.3,-12 50.4,-15.5 49.6,-17.5 47.5,-24.5 45,-25.5 43.5,-22.5 44.3,-17 46,-15.8 47.5,-14.5',
+    '12.5,38 15.6,38.3 15.1,36.7 12.5,37.5', '8.2,41 9.7,41.2 9.5,39 8.5,39 8.4,40', '8.6,42.5 9.5,43 9.5,41.4 8.7,41.9', '23.5,35.5 26,35.3 24,35.1', '32.3,35 34.5,35.6 33,34.6',
+    '-85,21.9 -82,23.2 -78,22.2 -74.2,20.2 -77.5,19.9 -80,21.8 -83.5,22.2', '-74.4,18.3 -72.8,19.9 -69.9,19.7 -68.4,18.6 -71.5,17.7',
+    '-59,47.6 -53,46.7 -52.7,47.6 -55.5,51.5 -57,51 -59,48.5',
+    '-80,73 -72,71.5 -68,70 -62,66.5 -65,62 -68,63 -74,64.5 -78,65.5 -73,68 -78,70 -90,72',
+    '-125,72 -117,73 -105,73 -100,70 -111,69 -118,70.5', '-90,77 -75,78 -62,82 -75,83 -90,81 -95,79',
+    '12,78 18,80 26,80 22,77.5 16,76.8', '52,71 56,73.5 68,76.8 60,75 55,72',
+    /* Antarctica */
+    '-180,-90 -180,-84 -170,-78.5 -160,-77.5 -150,-76.5 -130,-74.5 -110,-74 -100,-73.5 -90,-72 -75,-73 -72,-70 -68,-67 -62,-64.3 -57,-63.3 -60,-66 -62,-69 -58,-72 -62,-75 -75,-76 -60,-80.5 -40,-78 -30,-77.5 -20,-72 -5,-70.5 10,-69.5 25,-70 40,-68 50,-66.5 60,-67.5 70,-69.5 75,-69 85,-66.5 100,-66.5 115,-66 130,-66 140,-66.7 150,-69.5 160,-70.5 170,-72 165,-77 165,-78.5 180,-78.4 180,-90'
+  ];
+  const EARTH_WATER = [
+    /* Caspian Sea, Persian-side lakes, Great Lakes (rough) */
+    '47,45 49,46.5 53,46.6 53.5,45.3 51,44.5 50.2,44.5 51,43 52.8,41.6 53,40 53.9,37.3 51,36.7 49,37.6 48.8,39.5 49.7,40.5 49,41.8 47.5,43 47,44.5',
+    '-92,47 -88,48.5 -84,46.5 -85,46 -88,46.8',
+    '-88,42 -87,45.5 -85,46 -85.5,44 -86.5,42',
+    '-84,43 -83,42 -79,42.5 -79.5,43.5 -82,45 -84,45.5',
+    '-80,43.2 -77,43.6 -76.5,44.2 -79,44',
+    '32,0 34,0.5 34,-2.5 32,-2.5'
+  ];
+  /* ============ real-time planets (WebGL): shaders, renderer ============ */
+  const GL_VS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}';
+  const GL_COMMON = `
+precision highp float;
+uniform vec2 uRes; uniform float uDist,uTan,uOb,uOct,uTime,uBg,uRing,uAtmK,uAtmH;
+uniform mat3 uInv; uniform vec3 uL,uAtm; uniform sampler2D uTex;
+#define PI 3.14159265
+vec3 LB; float gSh=1.0;
+float h13(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
+float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f);
+  float a=h13(i),b=h13(i+vec3(1.,0.,0.)),c=h13(i+vec3(0.,1.,0.)),d=h13(i+vec3(1.,1.,0.)),e=h13(i+vec3(0.,0.,1.)),g=h13(i+vec3(1.,0.,1.)),h=h13(i+vec3(0.,1.,1.)),k=h13(i+vec3(1.,1.,1.));
+  return mix(mix(mix(a,b,f.x),mix(c,d,f.x),f.y),mix(mix(e,g,f.x),mix(h,k,f.x),f.y),f.z); }
+float fbm(vec3 p){ float a=0.,w=.5; for(int i=0;i<5;i++){ a+=w*vn(p); p=p*2.03+vec3(11.7,3.2,5.1); w*=.5; } return a*1.03; }
+float fbmx(vec3 p){ float a=0.,w=.5; for(int i=0;i<10;i++){ if(float(i)>=uOct) break; a+=w*vn(p); p=p*2.03+vec3(11.7,3.2,5.1); w*=.5; } return a*1.03; }
+vec2 ll(vec3 q){ return vec2(degrees(asin(clamp(q.y,-1.,1.))), degrees(atan(-q.z,q.x))); }
+float g1(float x,float c,float w){ float d=(x-c)/w; return exp(-d*d); }
+float blob(vec2 a,vec2 c,vec2 s){ float dl=mod(a.y-c.y+180.,360.)-180.; vec2 d=vec2((a.x-c.x)/s.x,dl*cos(radians(a.x))/s.y); return exp(-dot(d,d)); }
+vec3 bumpN(vec3 nb,vec3 sl,float k){ vec3 t=sl-nb*dot(sl,nb); return normalize(nb-k*t); }
+/* cratered terrain: accumulates slope and albedo change */
+void crat(vec3 p,float s,float seed,float dens,inout vec3 sl,inout float am){
+  vec3 q=p*s, b0=floor(q-.5);
+  for(int i=0;i<2;i++)for(int j=0;j<2;j++)for(int k=0;k<2;k++){
+    vec3 c=b0+vec3(float(i),float(j),float(k));
+    if(h13(c+seed)<dens){
+      vec3 cp=c+.5+(vec3(h13(c+seed+3.1),h13(c+seed+7.7),h13(c+seed+13.9))-.5)*.5;
+      float rad=.2+.3*h13(c+seed+21.3);
+      vec3 dv=q-cp; float d=length(dv)+1e-4; float x=d/rad;
+      if(x<2.4){
+        float bowl=(x<1.)?(1.-x*x):0.;
+        float rim=.55*exp(-pow((x-1.)/.2,2.));
+        float dh=3.6*x*bowl-rim*50.*(x-1.);
+        sl+=dh*dv/d*.34; am+=-.16*bowl*bowl+.13*rim*1.2;
+      }
+    }
+  }
+}
+float pol(float lat,float lo){ return 1.0; }
+`;
+  const GL_MAIN = `
+float ringA(float r,out vec3 rc){
+  float a=0.; rc=vec3(.8,.72,.58);
+  float n=vn(vec3(r*210.,1.3,2.1))*.5+vn(vec3(r*57.,3.1,9.3))*.5;
+  if(r>1.24&&r<1.53){ a=.22+.16*n; rc=vec3(.55,.5,.43); }
+  else if(r>=1.53&&r<1.95){ a=.74+.24*n; rc=vec3(.86,.77,.62)*(.88+.2*n); if(r<1.62) a*=smoothstep(1.53,1.62,r); }
+  else if(r>=1.95&&r<2.03){ a=.07+.07*n; rc=vec3(.5,.46,.4); }
+  else if(r>=2.03&&r<2.27){ a=.5+.28*n; rc=vec3(.8,.72,.6)*(.9+.18*n); if(r>2.2&&r<2.226) a*=.12; if(r>2.255) a*=.5; }
+  return clamp(a,0.,1.);
+}
+void main(){
+  vec2 uv=(gl_FragCoord.xy-.5*uRes)/(.5*min(uRes.x,uRes.y))*uTan;
+  vec3 rd=normalize(vec3(uv,-1.));
+  vec3 rob=uInv*vec3(0.,0.,uDist), rdb=uInv*rd; LB=normalize(uInv*uL);
+  vec3 sc=vec3(1.,1./uOb,1.); vec3 o=rob*sc, d=rdb*sc;
+  float a=dot(d,d), b=dot(o,d), c=dot(o,o)-1.;
+  float dm=sqrt(max(dot(o,o)-b*b/a,0.));
+  float pw=uDist*2.*uTan/min(uRes.x,uRes.y);
+  float cov=clamp((1.-dm)/pw+.5,0.,1.);
+  vec4 col=vec4(0.); float tp=1e9;
+  if(cov>0.){
+    float disc=max(b*b-a*c,0.); float t=(-b-sqrt(disc))/a; tp=t;
+    vec3 q=normalize(o+d*t);
+    vec3 nb=normalize(vec3(q.x,q.y/uOb,q.z));
+    vec3 n=nb*uInv;
+    vec3 Pv=vec3(0.,0.,uDist)+rd*t; vec3 V=normalize(vec3(0.,0.,uDist)-Pv);
+    if(uRing>.5){
+      vec3 P=vec3(q.x,q.y*uOb,q.z); float tl=-P.y/LB.y;
+      if(LB.y*P.y<0. && tl>0.){ vec3 hp=P+LB*tl; vec3 rcx; float ra=ringA(length(hp.xz),rcx); gSh=1.-ra*.9; }
+    }
+    float al=1.; vec3 rgb=shade(q,nb,n,V,al);
+    col=vec4(rgb,al*cov);
+  }
+  if(uRing>.5 && abs(rdb.y)>1e-4){
+    float tr=-rob.y/rdb.y;
+    if(tr>0.){
+      vec3 hp=rob+rdb*tr; float rr=length(hp.xz);
+      if(rr>1.2&&rr<2.3){
+        vec3 rcx; float ra=ringA(rr,rcx);
+        float lit=(rob.y*LB.y>0.)?1.:.0;
+        /* shadow of the planet on the rings */
+        vec3 so=(hp)*sc, sd=LB*sc; float qa=dot(sd,sd), qb=dot(so,sd), qc=dot(so,so)-1.; float qd=qb*qb-qa*qc;
+        float sh=(qd>0. && (-qb-sqrt(qd))/qa>0.)?.12:1.;
+        float tint=(lit>.5)?1.:.22;
+        float side=(rob.y*LB.y>0.)?1.:.0;
+        vec3 rcol=rcx*(.12+.95*sh)*(side>.5?1.:.3);
+        if(tr<tp){ col=vec4(rcol*ra+col.rgb*col.a*(1.-ra),ra+col.a*(1.-ra)); col.rgb=col.rgb/max(col.a,1e-4); }
+        else if(col.a<.99){ float ca=col.a; vec3 cc=col.rgb; float na=ca+ra*(1.-ca); col.rgb=(cc*ca+rcol*ra*(1.-ca))/max(na,1e-4); col.a=na; }
+      }
+    }
+  }
+  vec4 outc=vec4(col.rgb*col.a,col.a);
+  if(uAtmK>0.){
+    float g=max(dm-1.,0.);
+    vec3 pc=o+d*(-b/a); vec3 pn=normalize(vec3(pc.x,pc.y/uOb,pc.z)+1e-5);
+    float hz=exp(-g/uAtmK)*(1.-smoothstep(uAtmH*.6,uAtmH,g))*(1.-col.a);
+    float lit=smoothstep(-.35,.45,dot(pn,LB));
+    hz*=lit;
+    outc+=vec4(uAtm*hz,hz);
+  }
+  if(uBg>.5 && outc.a<.99){
+    vec2 cell=floor(gl_FragCoord.xy/2.); float hs=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453);
+    float st=step(.9965,hs)*(.35+.65*fract(hs*91.7)); outc.rgb+=vec3(st*(.8+.2*fract(hs*13.))*(1.-outc.a));
+  }
+  gl_FragColor=outc;
+}
+`;
+  const SH = {};
+  SH.earth = `
+vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
+  al=1.; vec2 a=ll(q); float lat=a.x,lon=a.y,la=abs(lat);
+  vec4 T=texture2D(uTex,vec2(lon/360.+.5,.5-lat/180.));
+  float nz=fbmx(q*34.)*.7+fbmx(q*160.)*.3;
+  float m=T.r+(nz-.5)*.34;
+  float land=smoothstep(.46,.54,m);
+  float ar=0.;
+  ar+=blob(a,vec2(23.,12.),vec2(9.,30.));
+  ar+=blob(a,vec2(22.,46.),vec2(9.,12.));
+  ar+=blob(a,vec2(32.,54.),vec2(8.,10.))*.8;
+  ar+=blob(a,vec2(43.,103.),vec2(6.,14.))*.9;
+  ar+=blob(a,vec2(-25.,134.),vec2(9.,14.))*.95;
+  ar+=blob(a,vec2(-23.,19.),vec2(6.,7.))*.8;
+  ar+=blob(a,vec2(-24.,-69.),vec2(6.,3.))*.9;
+  ar+=blob(a,vec2(34.,-112.),vec2(6.,8.))*.8;
+  ar+=blob(a,vec2(27.,71.),vec2(4.,5.))*.8;
+  ar+=blob(a,vec2(41.,62.),vec2(5.,10.))*.7;
+  ar+=blob(a,vec2(8.,44.),vec2(7.,6.))*.7;
+  ar+=blob(a,vec2(-40.,-68.),vec2(7.,5.))*.45;
+  float v=fbmx(q*18.);
+  ar=clamp(ar*(.8+.4*fbmx(q*8.)),0.,1.);
+  vec3 veg=mix(vec3(.25,.38,.17),vec3(.09,.29,.11),g1(lat,0.,14.));
+  veg=mix(veg,vec3(.12,.23,.13),smoothstep(48.,62.,la));
+  veg=mix(veg,vec3(.46,.45,.38),smoothstep(62.,72.,la));
+  veg*=.8+.42*v;
+  vec3 stp=vec3(.52,.5,.27)*(.8+.4*v);
+  vec3 dsr=mix(vec3(.86,.71,.47),vec3(.8,.53,.3),smoothstep(.42,.75,fbmx(q*5.+3.)))*(.9+.2*v);
+  vec3 lc=mix(veg,stp,smoothstep(.22,.55,ar));
+  lc=mix(lc,dsr,smoothstep(.45,.85,ar));
+  float mt=0.;
+  mt+=blob(a,vec2(31.,85.),vec2(7.,15.));
+  mt+=blob(a,vec2(46.5,10.),vec2(2.,7.))*.85;
+  mt+=blob(a,vec2(45.,-110.),vec2(9.,5.))*.9;
+  mt+=blob(a,vec2(33.,50.),vec2(4.,3.5))*.6;
+  mt+=blob(a,vec2(41.,76.),vec2(2.5,11.))*.8;
+  mt+=blob(a,vec2(9.,39.),vec2(5.,5.))*.7;
+  mt+=blob(a,vec2(21.,41.),vec2(5.,1.8))*.5;
+  mt+=blob(a,vec2(32.,-5.),vec2(2.,6.))*.6;
+  mt+=blob(a,vec2(62.,10.),vec2(5.,3.))*.5;
+  mt+=blob(a,vec2(60.,60.),vec2(7.,1.8))*.5;
+  mt+=blob(a,vec2(37.,-80.),vec2(4.,3.))*.4;
+  float andes=exp(-pow((lon+71.+(lat+30.)*-.12)/2.6,2.))*step(-54.,lat)*step(lat,9.);
+  mt=max(mt,andes*.62);
+  float rg=1.-abs(fbmx(q*42.)*2.-1.);
+  float mtc=clamp(mt*(.35+.9*rg),0.,1.);
+  lc=mix(lc,vec3(.47,.41,.33)*(.8+.4*v),smoothstep(.15,.6,mtc));
+  float snow=smoothstep(.8,1.,mtc)*.5*smoothstep(.45,.7,fbmx(q*30.));
+  float gl=blob(a,vec2(72.,-41.),vec2(13.,24.));
+  float ice=max(max(smoothstep(-62.,-67.,lat),smoothstep(.3,.6,gl)),smoothstep(75.,82.,lat))+snow*.85;
+  float fine=fbmx(q*230.)*.55+fbmx(q*820.)*.45; float ridge=fbmx(vec3(q.x*130.,q.y*130.,q.z*130.));
+  lc*=.74+.5*fine; lc=mix(lc,lc*(.82+.36*ridge),smoothstep(.3,.8,ar)*.7);
+  lc=mix(lc,vec3(.84,.88,.92),clamp(ice,0.,1.));
+  float shelf=smoothstep(.015,.22,T.g);
+  vec3 oc=mix(vec3(.012,.075,.24),vec3(.02,.2,.36),shelf);
+  oc*=.88+.24*fbm(q*7.)+(fbmx(q*400.)-.5)*.1*smoothstep(6.5,9.,uOct);
+  float sice=smoothstep(71.,79.,la)*(.6+.7*fbm(q*9.))+smoothstep(65.,70.,-lat)*(.5+.6*fbm(q*11.));
+  oc=mix(oc,vec3(.86,.92,.96),clamp(sice-.25,0.,1.)*.9);
+  vec3 cq=q*vec3(2.6,4.4,2.6)+vec3(uTime*.004,0.,0.);
+  float cw=fbmx(cq*1.5+vec3(fbm(q*3.2)*2.2));
+  float cf=g1(lat,0.,9.)*.35+g1(lat,50.,13.)*.5+g1(lat,-52.,13.)*.55-g1(lat,24.,7.)*.35-g1(lat,-24.,7.)*.35;
+  float cl=smoothstep(.56-cf*.2,.84-cf*.2,cw)*.92;
+  float csh=smoothstep(.56-cf*.2,.84-cf*.2,fbm(cq*1.5+vec3(fbm(q*3.2)*2.2)+LB*.05));
+  float raw=dot(n,uL);
+  float lit=smoothstep(-.03,.5,raw);
+  vec3 sf=mix(oc,lc,land)*(1.-.3*csh*(1.-cl));
+  vec3 H=normalize(uL+V);
+  float sp=pow(max(dot(n,H),0.),260.)*(1.-land)*(1.-cl)*(1.-clamp(sice,0.,1.));
+  vec3 day=sf*(.06+.95*lit)+vec3(1.,.96,.86)*sp*.7*lit;
+  vec3 ccol=vec3(.95,.96,.98)*(.05+.92*lit);
+  vec3 col=mix(day,ccol,cl);
+  float nm=smoothstep(.06,-.22,raw);
+  float pop=0.;
+  pop+=blob(a,vec2(50.,8.),vec2(8.,16.))*.9; pop+=blob(a,vec2(40.,-77.),vec2(6.,9.))*.9; pop+=blob(a,vec2(41.8,-87.6),vec2(3.,4.))*.7;
+  pop+=blob(a,vec2(34.,-118.),vec2(3.,4.))*.8; pop+=blob(a,vec2(32.,114.),vec2(8.,8.)); pop+=blob(a,vec2(25.,80.),vec2(7.,9.))*.9;
+  pop+=blob(a,vec2(36.,138.),vec2(3.5,3.5)); pop+=blob(a,vec2(37.5,127.),vec2(2.5,2.)); pop+=blob(a,vec2(-23.,-46.),vec2(4.,5.))*.9;
+  pop+=blob(a,vec2(30.5,31.),vec2(2.5,2.))*.9; pop+=blob(a,vec2(26.,50.),vec2(3.,4.))*.9; pop+=blob(a,vec2(24.7,46.7),vec2(1.7,1.7))*1.2;
+  pop+=blob(a,vec2(21.5,39.2),vec2(1.3,1.3))*1.1; pop+=blob(a,vec2(55.7,37.6),vec2(2.,3.))*.8; pop+=blob(a,vec2(6.5,3.4),vec2(2.,2.))*.7;
+  pop+=blob(a,vec2(19.4,-99.),vec2(2.,2.5))*.8; pop+=blob(a,vec2(-7.,110.),vec2(2.5,5.))*.9; pop+=blob(a,vec2(14.,101.),vec2(5.,5.))*.6;
+  pop+=blob(a,vec2(40.,30.),vec2(2.,5.))*.7; pop+=blob(a,vec2(35.7,51.4),vec2(2.,3.))*.8; pop+=blob(a,vec2(-34.,151.),vec2(2.,2.))*.7;
+  pop+=blob(a,vec2(-34.6,-58.4),vec2(2.5,2.5))*.7; pop=clamp(pop,0.,1.);
+  pop*=smoothstep(.36,.7,fbmx(q*95.)+pop*.28);
+  col+=vec3(1.,.72,.36)*pop*land*nm*(1.-cl*.8)*1.7;
+  col+=cl*vec3(.015,.022,.04)*nm;
+  col+=vec3(1.,.5,.2)*exp(-pow(raw/.1,2.))*(cl*.55+.12)*.55;
+  float fr=pow(1.-max(dot(n,V),0.),2.8);
+  col+=vec3(.25,.55,1.)*fr*smoothstep(-.35,.4,raw)*.95;
+  return col;
+}`;
+  SH.moon = `
+vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
+  al=1.; vec2 a=ll(q);
+  float h=fbmx(q*4.), hi=fbmx(q*22.);
+  float ma=0.;
+  ma+=blob(a,vec2(33.,-16.),vec2(11.,15.));  ma+=blob(a,vec2(28.,18.),vec2(7.,8.))*.95; ma+=blob(a,vec2(8.5,31.),vec2(8.,12.));
+  ma+=blob(a,vec2(17.,59.),vec2(5.,6.))*1.0; ma+=blob(a,vec2(-8.,51.),vec2(8.,6.))*.8; ma+=blob(a,vec2(-15.,35.),vec2(4.,5.))*.8;
+  ma+=blob(a,vec2(-21.,-16.),vec2(7.,10.))*.85; ma+=blob(a,vec2(-24.,-39.),vec2(5.,6.))*.9; ma+=blob(a,vec2(18.,-57.),vec2(20.,17.))*.85;
+  ma+=blob(a,vec2(56.,1.),vec2(3.,18.))*.6; ma+=blob(a,vec2(2.,-4.),vec2(5.,6.))*.7; ma+=blob(a,vec2(13.,-5.),vec2(3.,5.))*.6;
+  ma=smoothstep(.28,.62,ma*(.75+.5*h));
+  vec3 sl=vec3(0.); float am=0.;
+  crat(q,5.,1.7,.55,sl,am); crat(q,11.,4.3,.5,sl,am); crat(q,26.,8.9,.5,sl,am); crat(q,60.,13.1,.45,sl,am);
+  if(uOct>6.5) crat(q,140.,19.3,.4,sl,am); if(uOct>8.5) crat(q,320.,23.9,.4,sl,am);
+  float alb=mix(.60,.26,ma)*(.84+.3*hi)+am*(1.-.4*ma);
+  /* rays of Tycho and Copernicus */
+  float ty=blob(a,vec2(-43.,-11.),vec2(1.6,1.6)); float ray=pow(max(0.,1.-abs(sin((atan(a.x+43.,(a.y+11.)*.8)*5.)))),6.)*exp(-length(vec2(a.x+43.,a.y+11.))/20.);
+  alb+=ty*.3+ray*.12*(1.-ma*.5); alb+=blob(a,vec2(9.6,-20.),vec2(1.3,1.3))*.2;
+  vec3 col0=vec3(alb)*vec3(1.,.985,.95);
+  vec3 nn=bumpN(n,sl*vec3(1.,1.,1.),0.0);
+  vec3 nbb=bumpN(nb,sl,1.1); vec3 nv=nbb*uInv;
+  float raw=dot(nv,uL);
+  float lit=pow(clamp(raw*1.1+.05,0.,1.),.62);
+  return col0*(.015+1.25*lit);
+}`;
+  SH.mercury = `
+vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
+  al=1.; vec2 a=ll(q);
+  float h=fbmx(q*3.5), hi=fbmx(q*24.);
+  vec3 sl=vec3(0.); float am=0.;
+  crat(q,4.,2.3,.6,sl,am); crat(q,9.,5.1,.55,sl,am); crat(q,22.,9.7,.5,sl,am); crat(q,52.,15.,.5,sl,am); crat(q,120.,17.,.45,sl,am);
+  if(uOct>7.5) crat(q,270.,29.,.4,sl,am);
+  float cal=blob(a,vec2(30.,160.),vec2(15.,15.));
+  vec3 base=mix(vec3(.30,.285,.27),vec3(.50,.46,.41),smoothstep(.3,.7,h));
+  base=mix(base,vec3(.58,.5,.4),cal*.6);
+  base*=.82+.3*hi; base+=am*.7*vec3(1.,.97,.93);
+  base+=blob(a,vec2(-3.,-70.),vec2(1.6,1.6))*.22+blob(a,vec2(50.,-118.),vec2(2.,2.))*.16;
+  vec3 nbb=bumpN(nb,sl,1.15); vec3 nv=nbb*uInv; float raw=dot(nv,uL);
+  float lit=clamp(raw*1.08+.04,0.,1.); lit=pow(lit,.75);
+  return base*(.012+1.4*lit);
+}`;
+  SH.mars = `
+vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
+  al=1.; vec2 a=ll(q); float la=abs(a.x);
+  float h=fbmx(q*3.), hi=fbmx(q*20.), mid=fbmx(q*9.);
+  vec3 rust=mix(vec3(.55,.27,.16),vec3(.80,.42,.24),smoothstep(.25,.7,h));
+  rust=mix(rust,vec3(.88,.62,.42),smoothstep(.55,.85,mid)*.55);
+  float dk=0.;
+  dk+=blob(a,vec2(9.,69.),vec2(9.,13.));               /* Syrtis Major */
+  dk+=blob(a,vec2(46.,-22.),vec2(13.,28.))*.85;         /* Acidalia */
+  dk+=blob(a,vec2(-42.,-152.),vec2(9.,28.))*.8;         /* Terra Sirenum */
+  dk+=blob(a,vec2(-30.,12.),vec2(8.,22.))*.55;          /* Terra Cimmeria */
+  dk+=blob(a,vec2(-5.,15.),vec2(5.,15.))*.45; dk+=blob(a,vec2(48.,110.),vec2(9.,18.))*.5; dk+=blob(a,vec2(5.,-6.),vec2(6.,14.))*.45; dk+=blob(a,vec2(-45.,-40.),vec2(7.,10.))*.4;
+  dk=smoothstep(.22,.7,dk*(.7+.6*mid));
+  vec3 dkc=mix(vec3(.26,.17,.14),vec3(.36,.24,.19),hi);
+  vec3 alb=mix(rust,dkc,dk*.85);
+  alb=mix(alb,vec3(.94,.78,.62),blob(a,vec2(-42.,70.),vec2(9.,11.))*.9);          /* Hellas */
+  alb=mix(alb,vec3(.92,.84,.76),blob(a,vec2(-50.,-43.),vec2(5.,6.))*.8);
+  float oly=blob(a,vec2(18.6,-134.),vec2(4.6,5.6)); float tha=blob(a,vec2(5.,-112.),vec2(14.,12.));
+  alb=mix(alb,vec3(.66,.37,.26),clamp(tha*.5+oly*.9,0.,1.)*.6);
+  float vm=exp(-pow((a.x+12.+ (a.y+75.)*.06)/2.4,2.))*smoothstep(-92.,-76.,a.y)*(1.-smoothstep(-42.,-30.,a.y));
+  alb=mix(alb,vec3(.36,.2,.15),clamp(vm,0.,1.)*.7);
+  float pc=smoothstep(79.,84.,a.x+ (fbm(q*7.)-.5)*4.)+smoothstep(-81.,-86.,a.x+(fbm(q*7.)-.5)*4.);
+  alb=mix(alb,vec3(.96,.96,.96),clamp(pc,0.,1.));
+  vec3 sl=vec3(0.); float am=0.;
+  crat(q,6.,3.3,.22,sl,am); crat(q,15.,7.7,.3,sl,am); crat(q,38.,11.,.3,sl,am); crat(q,90.,18.,.3,sl,am);
+  if(uOct>7.5) crat(q,210.,27.,.4,sl,am);
+  alb*=1.+am*.9; alb*=.85+.3*hi;
+  vec3 rr=sl*.55+vec3((fbm(q*11.)-.5)*.35,(fbm(q*11.+4.)-.5)*.35,(fbm(q*11.+8.)-.5)*.35);
+  vec3 nbb=bumpN(nb,rr,1.0); vec3 nv=nbb*uInv; float raw=dot(nv,uL);
+  float lit=smoothstep(-.04,.5,raw)*.65+clamp(raw,0.,1.)*.5;
+  vec3 col=alb*(.035+1.15*lit);
+  float fr=pow(1.-max(dot(n,V),0.),3.); col+=vec3(.85,.55,.4)*fr*smoothstep(-.2,.5,raw)*.35;
+  return col;
+}`;
+  SH.venus = `
+vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
+  al=1.; vec2 a=ll(q);
+  float w=fbm(q*vec3(2.,4.,2.)+3.);
+  vec3 s=vec3(q.x*2.2+w*1.6,q.y*6.5,q.z*2.2+w*1.6);
+  float f=fbmx(s*1.4);
+  float f2=fbmx(vec3(q.x*5.,q.y*12.,q.z*5.)+w*2.);
+  vec3 c=mix(vec3(.78,.62,.36),vec3(.97,.90,.68),smoothstep(.25,.75,f));
+  c=mix(c,vec3(.55,.42,.27),smoothstep(.55,.85,f2)*.35*(.4+.6*g1(a.x,0.,45.)));
+  c=mix(c,vec3(1.,.97,.88),smoothstep(.62,.9,f)*.45);
+  float raw=dot(n,uL); float lit=pow(clamp(raw*.9+.2,0.,1.),.8);
+  vec3 col=c*(.02+1.15*lit);
+  float fr=pow(1.-max(dot(n,V),0.),2.2); col+=vec3(1.,.85,.5)*fr*smoothstep(-.3,.5,raw)*.4;
+  return col;
+}`;
+  SH.jupiter = `
+vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
+  al=1.; vec2 a=ll(q);
+  vec2 cg=vec2(-22.,40.);
+  float dl=mod(a.y-cg.y+180.,360.)-180.; vec2 dd=vec2(a.x-cg.x,dl);
+  float r2=pow(dd.x/9.,2.)+pow(dd.y/14.,2.);
+  float ang=2.4*exp(-r2*.55); float cs=cos(ang),sn=sin(ang);
+  vec2 sw=vec2(cs*dd.x-sn*dd.y*.6,(sn*dd.x/.6+cs*dd.y));
+  vec2 aw=vec2(cg.x+sw.x, cg.y+sw.y);
+  float wl=a.x;
+  if(r2<9.) wl=mix(a.x,aw.x,smoothstep(9.,2.,r2));
+  float tl=fbmx(vec3(q.x*2.2,q.y*20.,q.z*2.2)+3.)-.5;
+  float edge=.35+.65*(g1(wl,13.,7.)+g1(wl,-14.,7.)+g1(wl,26.,5.)+g1(wl,-30.,5.)+g1(wl,40.,4.));
+  float tl2=fbmx(q*vec3(7.,30.,7.)+9.)-.5;
+  float lat=wl+tl*7.*edge+tl2*2.4*edge;
+  float t=.80;
+  t-=.62*g1(lat,13.,4.6); t-=.6*g1(lat,-14.,5.2); t-=.36*g1(lat,26.,2.6); t-=.34*g1(lat,-30.,2.6); t-=.3*g1(lat,38.,2.4); t-=.3*g1(lat,-41.,2.4);
+  t-=.2*g1(lat,48.,2.); t-=.2*g1(lat,-50.,2.); t-=.35*smoothstep(55.,80.,abs(lat));
+  t+=.14*g1(lat,0.,3.2);
+  float st=fbmx(vec3(q.x*3.,q.y*46.,q.z*3.));
+  t+=(st-.5)*.34+(fbmx(q*70.)-.5)*.16;
+  vec3 zone=vec3(.93,.86,.73), belt=vec3(.62,.37,.24), dark=vec3(.45,.27,.2);
+  vec3 c=mix(belt,zone,clamp(t,0.,1.));
+  c=mix(c,dark,smoothstep(.0,-.3,t)*.8);
+  c=mix(c,vec3(.55,.5,.48),smoothstep(60.,85.,abs(lat))*.5);
+  float grs=exp(-r2*1.0);
+  float coll=exp(-pow((sqrt(r2)-1.25)/.28,2.));
+  c=mix(c,vec3(.86,.8,.72),coll*.5*smoothstep(.55,1.,1.-grs));
+  float spp=atan(dd.x/9.,dd.y/14.)*2.+sqrt(r2)*5.5; float spir=.5+.5*sin(spp+fbmx(q*12.)*3.5);
+  c=mix(c,mix(mix(vec3(.58,.22,.14),vec3(.9,.56,.4),spir),vec3(.8,.4,.28),fbmx(q*30.)*.5),smoothstep(.18,.85,grs)*.95);
+  c=mix(c,vec3(.94,.9,.84),blob(a,vec2(-33.,-30.),vec2(2.4,3.))*.9);
+  c=mix(c,vec3(.94,.9,.84),blob(a,vec2(-33.,-52.),vec2(1.6,2.))*.8);
+  c=mix(c,vec3(.92,.86,.78),blob(a,vec2(41.,100.),vec2(2.,3.))*.7);
+  c*=.92+.18*fbmx(q*26.);
+  float raw=dot(n,uL); float lit=pow(clamp(raw*1.05+.05,0.,1.),.8);
+  float mu=max(dot(n,V),0.); float limb=.55+.45*pow(mu,.55);
+  vec3 col=c*(.02+1.2*lit)*limb;
+  col+=vec3(.95,.85,.7)*pow(1.-mu,3.)*smoothstep(-.3,.5,raw)*.25;
+  return col;
+}`;
+  SH.saturn = `
+vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
+  al=1.; vec2 a=ll(q);
+  float tl=fbmx(vec3(q.x*2.,q.y*18.,q.z*2.)+7.)-.5;
+  float lat=a.x+tl*3.5;
+  float t=.52+.16*sin(lat*.42+.6)+.1*sin(lat*.93)+.07*sin(lat*1.7);
+  t+=(fbmx(vec3(q.x*2.6,q.y*38.,q.z*2.6))-.5)*.22;
+  t-=.12*g1(lat,-8.,3.)+.1*g1(lat,24.,3.);
+  vec3 c=mix(vec3(.62,.50,.33),vec3(.92,.82,.58),clamp(t,0.,1.));
+  c=mix(c,vec3(.74,.70,.58),smoothstep(58.,78.,lat)*.6);
+  c=mix(c,vec3(.5,.56,.62),smoothstep(60.,85.,-lat)*.25);
+  float colat=90.-a.x; float ph=mod(a.y,60.)-30.;
+  float rh=14.5*cos(radians(30.))/cos(radians(ph));
+  float hexa=smoothstep(rh+.6,rh-.6,colat)*step(70.,a.x);
+  c=mix(c,vec3(.36,.44,.48),hexa*.6);
+  c=mix(c,vec3(.97,.92,.8),blob(a,vec2(58.,40.),vec2(2.,4.))*.35);
+  c*=.94+.12*fbmx(q*24.);
+  float raw=dot(n,uL)*gSh; float lit=pow(clamp(raw*1.05+.05,0.,1.),.8);
+  float mu=max(dot(n,V),0.); float limb=.6+.4*pow(mu,.5);
+  vec3 col=c*(.02+1.2*lit)*limb;
+  col+=vec3(.95,.88,.7)*pow(1.-mu,3.)*smoothstep(-.3,.5,raw)*.18;
+  return col;
+}`;
+  SH.uranus = `
+vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
+  al=1.; vec2 a=ll(q);
+  float t=.5+.12*sin(a.x*.18+.5)+.05*sin(a.x*.7)+(fbmx(vec3(q.x*2.,q.y*20.,q.z*2.))-.5)*.1;
+  vec3 c=mix(vec3(.50,.76,.80),vec3(.72,.92,.93),clamp(t,0.,1.));
+  c=mix(c,vec3(.8,.95,.94),smoothstep(35.,85.,a.x)*.35);
+  c=mix(c,vec3(.95,.99,.98),blob(a,vec2(30.,60.),vec2(3.,6.))*.25);
+  float raw=dot(n,uL); float lit=pow(clamp(raw*1.05+.06,0.,1.),.85);
+  float mu=max(dot(n,V),0.); float limb=.72+.28*pow(mu,.5);
+  vec3 col=c*(.02+1.15*lit)*limb; col+=vec3(.5,.85,.95)*pow(1.-mu,3.)*smoothstep(-.3,.5,raw)*.3;
+  return col;
+}`;
+  SH.neptune = `
+vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
+  al=1.; vec2 a=ll(q);
+  float w=fbmx(vec3(q.x*2.4,q.y*9.,q.z*2.4))-.5;
+  float t=.5+.2*sin(a.x*.2+w*3.)+.08*sin(a.x*.55);
+  vec3 c=mix(vec3(.10,.22,.66),vec3(.26,.46,.93),clamp(t,0.,1.));
+  float gd=blob(a,vec2(-20.,70.),vec2(5.5,9.5));
+  c=mix(c,vec3(.04,.09,.36),gd*.85);
+  float ci=smoothstep(.6,.8,fbmx(vec3(q.x*3.,q.y*26.,q.z*3.)+5.))*(.35+.65*g1(abs(a.x),30.,14.));
+  ci+=blob(a,vec2(-42.,60.),vec2(2.,5.))*.8+blob(a,vec2(-30.,95.),vec2(1.6,3.))*.6+blob(a,vec2(-20.,70.),vec2(2.5,12.))*.35*gd;
+  c=mix(c,vec3(.86,.92,1.),clamp(ci,0.,1.)*.85);
+  float raw=dot(n,uL); float lit=pow(clamp(raw*1.05+.06,0.,1.),.85);
+  float mu=max(dot(n,V),0.); float limb=.7+.3*pow(mu,.5);
+  vec3 col=c*(.02+1.15*lit)*limb; col+=vec3(.3,.5,1.)*pow(1.-mu,3.)*smoothstep(-.3,.5,raw)*.35;
+  return col;
+}`;
+  SH.pluto = `
+vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
+  al=1.; vec2 a=ll(q);
+  float h=fbmx(q*4.), hi=fbmx(q*26.);
+  vec3 c=mix(vec3(.42,.30,.22),vec3(.72,.60,.48),smoothstep(.3,.72,h));
+  c=mix(c,vec3(.78,.7,.6),smoothstep(.62,.85,fbmx(q*9.+4.))*.5);
+  c=mix(c,vec3(.34,.17,.12),blob(a,vec2(-8.,92.),vec2(11.,46.))*.85);
+  c=mix(c,vec3(.55,.35,.26),smoothstep(60.,85.,abs(a.x))*.4);
+  float dl=mod(a.y-190.+180.,360.)-180.;
+  vec2 hp=vec2(dl*cos(radians(a.x))/24.,(a.x-18.)/20.);
+  hp.y=hp.y*1.0+.12;
+  float f=pow(hp.x*hp.x+hp.y*hp.y-1.,3.)-hp.x*hp.x*hp.y*hp.y*hp.y;
+  float heart=smoothstep(.05,-.05,f+(fbmx(q*8.)-.5)*.16);
+  float lobe=heart*(.8+.2*fbmx(q*14.));
+  c=mix(c,mix(vec3(.86,.78,.66),vec3(.95,.9,.8),hi),lobe*(.55+.4*smoothstep(.15,-.6,hp.x)));
+  c=mix(c,vec3(.8,.66,.52),blob(a,vec2(20.,214.),vec2(5.,10.))*.5);
+  c*=.88+.26*hi;
+  vec3 sl=vec3(0.); float am=0.; crat(q,14.,3.1,.12,sl,am); crat(q,44.,9.1,.1,sl,am);
+  c*=1.+am*.5;
+  vec3 nbb=bumpN(nb,sl*.6,.7); vec3 nv=nbb*uInv; float raw=dot(nv,uL);
+  float lit=pow(clamp(raw*1.05+.04,0.,1.),.78);
+  vec3 col=c*(.015+1.25*lit);
+  col+=vec3(.35,.5,.9)*pow(1.-max(dot(n,V),0.),3.)*smoothstep(-.3,.5,raw)*.28;
+  return col;
+}`;
+  SH.sun = `
+vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
+  al=1.; vec2 a=ll(q);
+  vec3 sp=q+vec3(uTime*.002,0.,0.);
+  float g1_=fbmx(sp*30.), g2=fbmx(sp*85.+3.), big=fbm(sp*7.);
+  float gr=smoothstep(.25,.75,g1_*.65+g2*.45);
+  vec3 c=mix(vec3(.98,.5,.08),vec3(1.,.8,.3),gr);
+  c=mix(c,vec3(1.,.95,.7),smoothstep(.6,.95,g1_*.6+g2*.5)*.8);
+  c*=.86+.3*big;
+  float sp1=blob(a,vec2(14.,25.),vec2(3.5,6.))+blob(a,vec2(-11.,-20.),vec2(2.8,5.))*.9+blob(a,vec2(8.,70.),vec2(2.,3.5))*.8+blob(a,vec2(-6.,115.),vec2(1.8,3.))*.7;
+  float um=smoothstep(.55,.9,sp1*(.8+.5*fbm(q*40.)));
+  float pn=smoothstep(.12,.5,sp1*(.8+.5*fbm(q*40.)));
+  c=mix(c,vec3(.55,.16,.03),pn*.8); c=mix(c,vec3(.06,.02,.01),um);
+  float fac=blob(a,vec2(16.,30.),vec2(6.,9.))*.5; c+=fac*vec3(.2,.15,.05);
+  float mu=max(dot(n,V),0.);
+  vec3 col=c*(.35+.9*pow(mu,.55))*1.12;
+  return col;
+}`;
+  /* defaults per body: view latitude/longitude (deg), start distance, ellipsoid flattening, atmosphere glow, rings */
+  const PCFG = {
+    sun:{ ob:1, d0:3.3, lat:12, lon:20, atm:[1, 0.6, 0.18], ak:0.11, ah:0.7, r:696340 },
+    mercury:{ ob:1, d0:3.2, lat:12, lon:150, r:2439.7 },
+    venus:{ ob:1, d0:3.2, lat:10, lon:0, atm:[1, 0.85, 0.5], ak:0.022, ah:0.12, r:6051.8 },
+    earth:{ ob:1, d0:3.2, lat:22, lon:46, atm:[0.28, 0.55, 1], ak:0.026, ah:0.11, r:6371 },
+    moon:{ ob:1, d0:3.2, lat:4, lon:0, r:1737.4 },
+    mars:{ ob:1, d0:3.2, lat:2, lon:-95, atm:[0.95, 0.6, 0.4], ak:0.012, ah:0.07, r:3389.5 },
+    jupiter:{ ob:0.935, d0:3.3, lat:6, lon:42, atm:[0.9, 0.8, 0.62], ak:0.011, ah:0.07, r:69911 },
+    saturn:{ ob:0.902, d0:5.8, lat:20, lon:30, ring:1, atm:[0.95, 0.88, 0.65], ak:0.01, ah:0.06, r:58232 },
+    uranus:{ ob:0.977, d0:3.2, lat:30, lon:0, atm:[0.55, 0.9, 0.95], ak:0.02, ah:0.1, r:25362 },
+    neptune:{ ob:0.983, d0:3.2, lat:12, lon:60, atm:[0.3, 0.5, 1], ak:0.02, ah:0.1, r:24622 },
+    pluto:{ ob:1, d0:3.2, lat:16, lon:190, atm:[0.4, 0.55, 0.9], ak:0.008, ah:0.05, r:1188.3 }
+  };
+  /* ---- Earth land mask (equirectangular, 1024x512) built from the coastline polygons ---- */
+  let EARTH_CV = null;
+  function boxBlur(src, W, H, r){
+    const tmp = new Float32Array(W * H), out = new Float32Array(W * H), n = 2 * r + 1;
+    for(let y = 0; y < H; y++){ let s = 0; const o = y * W; for(let i = -r; i <= r; i++) s += src[o + ((i + W) % W)]; for(let x = 0; x < W; x++){ tmp[o + x] = s / n; s += src[o + ((x + r + 1) % W)] - src[o + ((x - r + W) % W)]; } }
+    for(let x = 0; x < W; x++){ let s = 0; for(let i = -r; i <= r; i++) s += tmp[Math.min(H - 1, Math.max(0, i)) * W + x]; for(let y = 0; y < H; y++){ out[y * W + x] = s / n; s += tmp[Math.min(H - 1, y + r + 1) * W + x] - tmp[Math.max(0, y - r) * W + x]; } }
+    return out;
+  }
+  function earthMask(){
+    if(EARTH_CV) return EARTH_CV;
+    const W = 1024, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+    const X = lon=> (lon + 180) / 360 * W, Y = lat=> (90 - lat) / 180 * H;
+    const poly = (s, col)=>{ const p = s.split(' ').map(t=> t.split(',').map(Number)); x.fillStyle = col; x.beginPath(); p.forEach((q, i)=>{ if(i) x.lineTo(X(q[0]), Y(q[1])); else x.moveTo(X(q[0]), Y(q[1])); }); x.closePath(); x.fill(); };
+    EARTH_LAND.forEach(s=> poly(s, '#fff')); EARTH_WATER.forEach(s=> poly(s, '#000'));
+    const d = x.getImageData(0, 0, W, H).data, m = new Float32Array(W * H); for(let i = 0; i < W * H; i++) m[i] = d[i * 4] / 255;
+    const fine = boxBlur(m, W, H, 1), mid = boxBlur(boxBlur(m, W, H, 5), W, H, 5), wide = boxBlur(boxBlur(m, W, H, 14), W, H, 14);
+    const im = x.createImageData(W, H), o = im.data;
+    for(let i = 0; i < W * H; i++){ o[i * 4] = Math.round(fine[i] * 255); o[i * 4 + 1] = Math.round(wide[i] * 255); o[i * 4 + 2] = Math.round(mid[i] * 255); o[i * 4 + 3] = 255; }
+    x.putImageData(im, 0, 0); return (EARTH_CV = c);
+  }
+  /* ---- WebGL renderer for one canvas ---- */
+  const UNI = ['uRes', 'uDist', 'uTan', 'uOb', 'uOct', 'uTime', 'uBg', 'uRing', 'uAtmK', 'uAtmH', 'uInv', 'uL', 'uAtm', 'uTex'];
+  function makeGL(canvas, keep){
+    let gl = null; try{ gl = canvas.getContext('webgl', { alpha:true, premultipliedAlpha:true, antialias:false, depth:false, stencil:false, preserveDrawingBuffer:!!keep }) || canvas.getContext('experimental-webgl'); }catch(e){ gl = null; }
+    if(!gl) return null;
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const progs = {}; let eTex = null, dTex = null;
+    const mkSh = (type, src)=>{ const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)){ const msg = gl.getShaderInfoLog(s); gl.deleteShader(s); throw new Error('shader: ' + msg); } return s; };
+    function prog(id){
+      if(progs[id]) return progs[id];
+      const pr = gl.createProgram(); gl.attachShader(pr, mkSh(gl.VERTEX_SHADER, GL_VS)); gl.attachShader(pr, mkSh(gl.FRAGMENT_SHADER, GL_COMMON + SH[id] + GL_MAIN)); gl.linkProgram(pr);
+      if(!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(pr));
+      const u = {}; UNI.forEach(n=> u[n] = gl.getUniformLocation(pr, n));
+      return (progs[id] = { pr, u, a:gl.getAttribLocation(pr, 'a') });
+    }
+    function tex(kind){
+      if(kind === 'earth'){
+        if(!eTex){ eTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, eTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, earthMask()); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
+        return eTex;
+      }
+      if(!dTex){ dTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, dTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255])); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
+      return dTex;
+    }
+    function draw(id, s){
+      const p = prog(id), cfg = PCFG[id], w = canvas.width, h = canvas.height;
+      gl.viewport(0, 0, w, h); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(p.pr); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(p.a); gl.vertexAttribPointer(p.a, 2, gl.FLOAT, false, 0, 0);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex(id === 'earth' ? 'earth' : 'dummy')); gl.uniform1i(p.u.uTex, 0);
+      const la = s.lat, lo = s.lon, sl = Math.sin(la), cl = Math.cos(la), so = Math.sin(lo), co = Math.cos(lo);
+      gl.uniformMatrix3fv(p.u.uInv, false, new Float32Array([-so, 0, -co, -sl * co, cl, sl * so, cl * co, sl, -cl * so]));
+      gl.uniform2f(p.u.uRes, w, h); gl.uniform1f(p.u.uDist, s.dist); gl.uniform1f(p.u.uTan, s.tan); gl.uniform1f(p.u.uOb, cfg.ob || 1); gl.uniform1f(p.u.uOct, s.oct || 6);
+      gl.uniform1f(p.u.uTime, s.time || 0); gl.uniform1f(p.u.uBg, s.bg ? 1 : 0); gl.uniform1f(p.u.uRing, s.ring && cfg.ring ? 1 : 0);
+      const at = cfg.atm; gl.uniform1f(p.u.uAtmK, at ? cfg.ak : 0); gl.uniform1f(p.u.uAtmH, cfg.ah || 0.1); gl.uniform3f(p.u.uAtm, at ? at[0] : 0, at ? at[1] : 0, at ? at[2] : 0);
+      const L = s.L, ll_ = Math.hypot(L[0], L[1], L[2]); gl.uniform3f(p.u.uL, L[0] / ll_, L[1] / ll_, L[2] / ll_);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    return { gl, draw, prog, canvas };
+  }
+  /* ---- static sprites (planet pictures for the map, chips and tables) ---- */
+  let SPG = null;
+  function sphereGL(id, px){
+    if(SPG === false) return null;
+    try{
+      if(!SPG){ const cv = document.createElement('canvas'); cv.width = cv.height = 8; const r = makeGL(cv, false); if(!r){ SPG = false; return null; } SPG = { cv, r }; }
+      const cfg = PCFG[id]; if(!cfg || !SH[id]) return null;
+      SPG.cv.width = SPG.cv.height = px; const D = 3, f = 0.96;
+      SPG.r.draw(id, { dist:D, tan:Math.tan(Math.asin(1 / D)) / f, lat:cfg.lat * Math.PI / 180, lon:cfg.lon * Math.PI / 180, L:[-0.62, 0.28, 0.73], oct:6, time:0, bg:0, ring:0 });
+      const c = document.createElement('canvas'); c.width = c.height = px; c.getContext('2d').drawImage(SPG.cv, 0, 0); return c;
+    }catch(e){ console.error('planet sprite', id, e); SPG = false; return null; }
+  }
+  function sphere(id, px){ const key = id + ':' + px; if(SPR[key]) return SPR[key]; const g = sphereGL(id, px); if(g) return (SPR[key] = g); return sphereCPU(id, px); }
   const sphereURL = (id, px)=>{ const k = id + ':' + px; return URL_[k] || (URL_[k] = sphere(id, px).toDataURL('image/png')); };
   const pimg = (id, px)=> `<img class="sp-pi" alt="" width="${px}" height="${px}" src="${sphereURL(id, 96)}">`;
   /* Saturn's rings, drawn around (0,0) with the planet radius R; part = 'back' (far half) or 'front' (near half) */
@@ -24599,6 +25168,236 @@ if(typeof module !== 'undefined') module.exports = M;
     return URL_[key] = c.toDataURL('image/png');
   }
 
+  /* ---- interactive planet viewer: drag to rotate, pinch / buttons / wheel to zoom ---- */
+  const LMK = {
+    earth:[['🇸🇦 السعودية', '🇸🇦 Saudi Arabia', 24, 45, 0.6], ['🏔 الهيمالايا', '🏔 Himalaya', 30, 85, 0.62], ['🌳 الأمازون', '🌳 Amazon', -5, -62, 0.55], ['🏜 أستراليا', '🏜 Australia', -25, 134, 0.5], ['🧊 القطب الجنوبي', '🧊 Antarctica', -80, 20, 0.45]],
+    mercury:[['حوض كالوريس', 'Caloris Basin', 30, 160, 0.55]],
+    mars:[['🌋 أوليمبوس مونس', '🌋 Olympus Mons', 18.6, -134, 0.65], ['وادي مارينر', 'Valles Marineris', -13, -62, 0.62], ['القلنسوة القطبية', 'North polar cap', 82, 0, 0.5], ['حوض هيلاس', 'Hellas basin', -42, 70, 0.55]],
+    jupiter:[['🔴 البقعة الحمراء العظمى', '🔴 Great Red Spot', -22, 40, 0.58], ['البيضاوي الأبيض', 'White oval', -33, -30, 0.58]],
+    saturn:[['⬡ السداسي القطبي', '⬡ Polar hexagon', 78, 0, 0.55], ['الحلقات من الجانب', 'Rings edge-on', 2, 0, 0.1]],
+    neptune:[['البقعة المظلمة العظمى', 'Great Dark Spot', -20, 70, 0.58]],
+    pluto:[['💗 قلب بلوتو', '💗 Tombaugh Regio', 18, 190, 0.55]],
+    sun:[['البقع الشمسية', 'Sunspots', 14, 25, 0.6]]
+  };
+  function planetViewer(host, fallbackSrc){
+    const noGL = ()=>{ host.innerHTML = `<div class="sp-hero"><img src="${fallbackSrc()}" alt=""></div><div class="sp-small">${B('متصفحك لا يدعم الرسم ثلاثي الأبعاد، فتُعرض صورة ثابتة.', 'Your browser does not support 3D drawing, so a still picture is shown.')}</div>`; return { show(id){ const i = host.querySelector('img'); if(i) i.src = fallbackSrc(id); }, dispose(){} }; };
+    host.innerHTML = `<div class="sp-pv" id="sp-pvw"><canvas class="sp-pvc" id="sp-pvc" aria-label="${B('الكوكب بثلاثة أبعاد', 'The planet in 3D')}"></canvas>
+      <div class="sp-pvbar"><button type="button" id="sp-pvin" aria-label="${B('تقريب', 'Zoom in')}">＋</button><button type="button" id="sp-pvout" aria-label="${B('تبعيد', 'Zoom out')}">－</button><button type="button" id="sp-pvrs" aria-label="${B('إعادة', 'Reset')}">⟲</button><button type="button" id="sp-pvfs" aria-label="${B('ملء الشاشة', 'Full screen')}">⛶</button></div>
+      <div class="sp-pvhud" id="sp-pvh"></div></div>
+      <div class="sp-pvctl"><label for="sp-pvz">🔍 ${B('تقريب', 'Zoom')}</label><input type="range" id="sp-pvz" min="0" max="1000" value="0"><label class="sp-pvsp"><input type="checkbox" id="sp-pvs" checked> ${B('دوران', 'Spin')}</label></div>
+      <div class="sp-pch" id="sp-pvlm"></div><div class="sp-small" id="sp-pvt">${B('اسحب بإصبعك لتدوير الكوكب، واقرص أو استخدم ＋ و － أو شريط التقريب للاقتراب منه.', 'Drag to turn the planet; pinch, use ＋ / － or the slider to get closer.')}</div>`;
+    const cv = $('sp-pvc'), wrap = $('sp-pvw'), hud = $('sp-pvh'), zs = $('sp-pvz'); let r = null;
+    try{ r = makeGL(cv, false); if(r) r.prog('moon'); }catch(e){ console.error('planet viewer', e); r = null; }
+    if(!r) return noGL();
+    const st = { id:'earth', lat:0, lon:0, z:0, spin:true, tw:null, raf:0, last:0, drag:false, ptr:new Map(), armed:false, q:1, vis:true, dead:false };
+    const cfg = ()=> PCFG[st.id], dist = ()=>{ const d0 = cfg().d0; return d0 * Math.pow(1.035 / d0, st.z); };
+    const setZ = z=>{ st.z = clamp(z, 0, 1); zs.value = Math.round(st.z * 1000); cv.style.touchAction = st.z < 0.02 ? 'pan-y' : 'none'; kick(); };
+    function size(){
+      const w = cv.clientWidth || 320, h = cv.clientHeight || 320; let k = Math.min(window.devicePixelRatio || 1, 1.6) * st.q, pw = Math.round(w * k), ph = Math.round(h * k); const cap = 850000;
+      if(pw * ph > cap){ const f = Math.sqrt(cap / (pw * ph)); pw = Math.round(pw * f); ph = Math.round(ph * f); }
+      if(cv.width !== pw || cv.height !== ph){ cv.width = pw; cv.height = ph; }
+    }
+    function render(ts){
+      size(); const D = dist(), c = cfg();
+      try{ r.draw(st.id, { dist:D, tan:0.42, lat:st.lat, lon:st.lon, L:[-0.5, 0.3, 0.8], oct:6 + 4 * st.z, time:ts / 1000, bg:1, ring:1 }); }catch(e){ console.error('planet draw', e); st.dead = true; return; }
+      const alt = (D - 1) * c.r, zx = (c.d0 - 1) / Math.max(0.03, D - 1);
+      hud.style.direction = lang() === 'en' ? 'ltr' : 'rtl'; hud.textContent = B('الارتفاع عن السطح: ', 'Altitude: ') + nf(alt, 0) + B(' كم', ' km') + B('  ·  تكبير ×', '  ·  zoom ×') + nf(zx, zx < 10 ? 1 : 0);
+    }
+    function frame(ts){
+      st.raf = 0; if(st.dead || !cv.isConnected){ return; } if(!cv.offsetParent && !wrap.classList.contains('full')) return;
+      const dt = st.last ? Math.min(0.1, (ts - st.last) / 1000) : 0; st.last = ts; let go = false;
+      if(st.tw){ const t = st.tw, k = Math.min(1, (ts - t.t0) / t.dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; st.lat = t.a[0] + (t.b[0] - t.a[0]) * e; st.lon = t.a[1] + (t.b[1] - t.a[1]) * e; setZ(t.a[2] + (t.b[2] - t.a[2]) * e); if(k >= 1) st.tw = null; go = true; }
+      else if(st.spin && !st.drag){ st.lon -= 0.13 * dt * (1 - 0.85 * st.z); go = true; }
+      if(st.drag) go = true;
+      render(ts); if(go && st.vis) kick(); else st.last = 0;
+    }
+    function kick(){ if(!st.raf && !st.dead) st.raf = requestAnimationFrame(frame); }
+    const goTo = (lat, lon, z)=>{ let dl = lon - st.lon; dl = Math.atan2(Math.sin(dl), Math.cos(dl)); st.tw = { t0:performance.now(), dur:1100, a:[st.lat, st.lon, st.z], b:[lat, st.lon + dl, z] }; st.last = 0; kick(); };
+    const perPx = ()=> Math.max(0.0006, (dist() - 1) * 2 * 0.42 / Math.max(1, Math.min(cv.clientWidth, cv.clientHeight)));
+    cv.addEventListener('pointerdown', e=>{ try{ cv.setPointerCapture(e.pointerId); }catch(_){} st.ptr.set(e.pointerId, { x:e.clientX, y:e.clientY }); st.armed = true; st.drag = true; st.tw = null; st.q = 0.7; kick(); });
+    cv.addEventListener('pointermove', e=>{
+      const p = st.ptr.get(e.pointerId); if(!p) return;
+      if(st.ptr.size === 1){ const dx = e.clientX - p.x, dy = e.clientY - p.y, k = perPx(); st.lon -= dx * k; if(e.pointerType === 'mouse' || st.z >= 0.02) st.lat = clamp(st.lat + dy * k, -1.45, 1.45); p.x = e.clientX; p.y = e.clientY; }
+      else if(st.ptr.size === 2){ const ids = [...st.ptr.keys()], a = st.ptr.get(ids[0]), b = st.ptr.get(ids[1]), d0 = Math.hypot(a.x - b.x, a.y - b.y); p.x = e.clientX; p.y = e.clientY; const d1 = Math.hypot(a.x - b.x, a.y - b.y); if(d0 > 5 && d1 > 5){ const D = dist() / (d1 / d0), d00 = cfg().d0; setZ(Math.log(D / d00) / Math.log(1.035 / d00)); } }
+      kick();
+    });
+    const up = e=>{ st.ptr.delete(e.pointerId); if(!st.ptr.size){ st.drag = false; st.q = 1; st.last = 0; } kick(); };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('pointerleave', e=>{ if(e.pointerType === 'mouse') st.armed = false; });
+    cv.addEventListener('wheel', e=>{ if(!(st.armed || e.ctrlKey)) return; e.preventDefault(); setZ(st.z - e.deltaY * 0.0011); }, { passive:false });
+    cv.addEventListener('dblclick', ()=> setZ(st.z + 0.15));
+    $('sp-pvin').addEventListener('click', ()=> setZ(st.z + 0.13)); $('sp-pvout').addEventListener('click', ()=> setZ(st.z - 0.13));
+    $('sp-pvrs').addEventListener('click', ()=>{ const c = cfg(); goTo(c.lat * Math.PI / 180, c.lon * Math.PI / 180, 0); });
+    zs.addEventListener('input', ()=>{ st.tw = null; setZ(+zs.value / 1000); });
+    $('sp-pvs').addEventListener('change', e=>{ st.spin = e.target.checked; st.last = 0; kick(); });
+    let esc_ = null;
+    const fs = on=>{ wrap.classList.toggle('full', on); document.documentElement.classList.toggle('sp-nos', on); $('sp-pvfs').textContent = on ? '✕' : '⛶'; if(on){ esc_ = ev=>{ if(ev.key === 'Escape') fs(false); }; document.addEventListener('keydown', esc_); } else if(esc_){ document.removeEventListener('keydown', esc_); esc_ = null; } st.last = 0; kick(); setTimeout(kick, 60); };
+    $('sp-pvfs').addEventListener('click', ()=> fs(!wrap.classList.contains('full')));
+    $('sp-pvlm').addEventListener('click', e=>{ const b = e.target.closest('.sp-pc'); if(!b) return; const m = LMK[st.id][+b.dataset.i]; st.spin = false; $('sp-pvs').checked = false; goTo(m[2] * Math.PI / 180, m[3] * Math.PI / 180, m[4]); });
+    let io = null; if('IntersectionObserver' in window){ io = new IntersectionObserver(es=>{ st.vis = es[0].isIntersecting; if(st.vis){ st.last = 0; kick(); } }); io.observe(cv); }
+    cv.addEventListener('webglcontextlost', e=>{ e.preventDefault(); st.dead = true; hud.textContent = B('توقف الرسم، أعد فتح القسم.', 'Drawing stopped, reopen the section.'); });
+    return {
+      show(id){
+        if(!PCFG[id] || !SH[id]) id = 'earth'; const c = PCFG[id]; st.id = id; st.lat = c.lat * Math.PI / 180; st.lon = c.lon * Math.PI / 180; st.tw = null; st.spin = true; $('sp-pvs').checked = true; setZ(0);
+        $('sp-pvlm').innerHTML = (LMK[id] || []).map((m, i)=> `<button type="button" class="sp-pc" data-i="${i}">${B(m[0], m[1])}</button>`).join(''); st.last = 0; kick();
+      },
+      dispose(){ st.dead = true; if(st.raf) cancelAnimationFrame(st.raf); if(io) io.disconnect(); if(esc_) document.removeEventListener('keydown', esc_); document.documentElement.classList.remove('sp-nos'); }
+    };
+  }
+  /* ============ the Milky Way: a zoomable map from the whole galaxy down to our neighbourhood ============ */
+  const MW = (function(){
+    const R0 = 26000, TP = 0.2217, SP = 0.2164, BAR = -Math.PI / 2 - 0.471, HALF = 62000, NI = 900;
+    const ARMS = [
+      { r:16300, w:1.0, ar:'ذراع الدرع–قنطورس', en:'Scutum–Centaurus Arm', az:1.9 },
+      { r:21500, w:0.62, ar:'ذراع القوس', en:'Sagittarius Arm', az:-1.2 },
+      { r:32000, w:1.0, ar:'ذراع فرساوس', en:'Perseus Arm', az:0.9 },
+      { r:44000, w:0.55, ar:'الذراع الخارجي', en:'Outer Arm', az:-0.9 }
+    ];
+    ARMS.forEach(a=> a.t0 = -Math.PI / 2 - Math.log(a.r / 10000) / TP);
+    const sstep = (a, b, x)=>{ const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+    const hsh = (a, b, c)=>{ let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+    const vn2 = (x, y)=>{ const xi = Math.floor(x), yi = Math.floor(y), xf = sm(x - xi), yf = sm(y - yi); return lerp(lerp(hsh(xi, yi, 3), hsh(xi + 1, yi, 3), xf), lerp(hsh(xi, yi + 1, 3), hsh(xi + 1, yi + 1, 3), xf), yf); };
+    const fb2 = (x, y)=> vn2(x, y) * 0.5 + vn2(x * 2.1 + 5, y * 2.1 + 3) * 0.28 + vn2(x * 4.3 + 9, y * 4.3 + 1) * 0.15 + vn2(x * 8.7 + 2, y * 8.7 + 7) * 0.07;
+    /* density pieces at a point of the galactic plane (galaxy centre at 0,0; the Sun at 0,-26000) */
+    function parts(x, y, o){
+      const R = Math.hypot(x, y), th = Math.atan2(y, x), cb = Math.cos(BAR), sb = Math.sin(BAR), u = x * cb + y * sb, v = -x * sb + y * cb;
+      o.bar = Math.exp(-(Math.pow(Math.abs(u) / 13500, 2.6) + Math.pow(Math.abs(v) / 3300, 2)));
+      o.bulge = Math.exp(-Math.pow(R / 2600, 1.1)); o.disk = Math.exp(-R / 9500);
+      let arms = 0, dust = 0; const lr = Math.log(Math.max(R, 1) / 10000) / TP;
+      for(let i = 0; i < 4; i++){
+        const a = ARMS[i]; let ph = th - lr - a.t0; ph -= 6.283185307 * Math.round(ph / 6.283185307);
+        const c = ph * R * SP, sg = 1400 + 0.035 * R, ramp = sstep(9000, 15500, R) * Math.exp(-R / 30000) * 1.5;
+        arms += a.w * ramp * Math.exp(-0.5 * (c / sg) * (c / sg));
+        const cd = (c - 0.62 * sg) / (0.5 * sg); dust += a.w * ramp * Math.exp(-0.5 * cd * cd);
+      }
+      /* the Orion spur: a short arm through the Sun */
+      { const dx = x - 0, dy = y + R0, ca = Math.cos(0.17), sa = Math.sin(0.17), uu = dx * ca + dy * sa, vv = -dx * sa + dy * ca; arms += 0.62 * Math.exp(-0.5 * (uu / 6500) * (uu / 6500) - 0.5 * (vv / 1700) * (vv / 1700)); }
+      o.arms = arms; o.dust = dust + 0.35 * Math.exp(-Math.pow((Math.abs(v) - 4300) / 1500, 2)) * sstep(-15000, -3000, -Math.abs(u)); o.cut = 1 - sstep(50000, 62000, R); o.R = R;
+      return o;
+    }
+    const tmp = {};
+    function rho(x, y){ const o = parts(x, y, tmp); return (o.bulge * 2.8 + o.bar * 1.6 + o.disk * 0.35 + o.arms * 1.1) * o.cut; }
+    /* the overview picture: per-pixel light of bulge, bar, disk and arms, with dust lanes and pink nebulae */
+    let IMG = null, BUILD = null; const WAIT = [];
+    function buildImage(cb){
+      if(IMG){ cb && cb(); return IMG; } if(cb) WAIT.push(cb); if(BUILD) return null;
+      const N = NI, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), im = x.createImageData(N, N), d = im.data, o = {}; let j = 0;
+      BUILD = true;
+      const slice = ()=>{
+        const t0 = performance.now();
+        while(j < N && performance.now() - t0 < 24){
+          for(let i = 0; i < N; i++){
+            const wx = (i + 0.5) / N * 2 * HALF - HALF, wy = HALF - (j + 0.5) / N * 2 * HALF; parts(wx, wy, o);
+            const nx = wx / 5200, ny = wy / 5200, n1 = fb2(nx, ny), n2 = fb2(nx * 1.7 + 11, ny * 1.7 - 4), n3 = fb2(nx * 3.1 + 4, ny * 3.1 + 8), core = Math.exp(-o.R / 900);
+            const warm = o.bulge * 2.7 + o.bar * 1.5 + core * 6, disk = o.disk * 0.3 * (0.8 + 0.4 * n1), arm = o.arms * (0.7 + 0.6 * n2) * 1.15;
+            const dk = Math.exp(-2.4 * o.dust * sstep(0.3, 0.78, n3));
+            let L0 = warm * 255 * 0.9, L1 = warm * 205 * 0.9, L2 = warm * 140 * 0.9;
+            L0 += disk * 255; L1 += disk * 232; L2 += disk * 196; L0 += arm * 150; L1 += arm * 188; L2 += arm * 255;
+            L0 *= dk; L1 *= dk; L2 *= dk;
+            const hii = o.arms * sstep(0.56, 0.86, fb2(nx * 2.2 + 30, ny * 2.2 + 12)) * 0.8; L0 += hii * 255; L1 += hii * 100; L2 += hii * 145;
+            const k = 1.9 / 255, e = o.cut, p = (i + j * N) * 4;
+            d[p] = 255 * (1 - Math.exp(-L0 * k * e)); d[p + 1] = 255 * (1 - Math.exp(-L1 * k * e)); d[p + 2] = 255 * (1 - Math.exp(-L2 * k * e)); d[p + 3] = 255;
+          }
+          j++;
+        }
+        if(j < N){ BUILD = { p:j / N }; setTimeout(slice, 0); } else { x.putImageData(im, 0, 0); IMG = c; BUILD = null; WAIT.splice(0).forEach(f=> f()); }
+      };
+      setTimeout(slice, 0); return null;
+    }
+    /* real stars (from the stars list) placed around the Sun using their galactic coordinates */
+    const NEAR = [];
+    function nearStars(){
+      if(NEAR.length) return NEAR; const D = Math.PI / 180, ra0 = 192.85948 * D, de0 = 27.12825 * D, ln0 = 122.93192 * D;
+      ST.forEach(s=>{ const a = s.ra * 15 * D, de = s.dec * D, sb = Math.sin(de) * Math.sin(de0) + Math.cos(de) * Math.cos(de0) * Math.cos(a - ra0), b = Math.asin(sb), l = ln0 - Math.atan2(Math.cos(de) * Math.sin(a - ra0), Math.sin(de) * Math.cos(de0) - Math.cos(de) * Math.sin(de0) * Math.cos(a - ra0));
+        NEAR.push({ s, x:-s.ly * Math.cos(b) * Math.sin(l), y:-R0 + s.ly * Math.cos(b) * Math.cos(l), z:s.ly * sb }); });
+      NEAR.push({ s:{ id:'proxima', en:'Proxima Centauri', ar:'بروكسيما قنطورس', ly:4.24, mag:11, col:'#ff9a7a' }, x:-4.24 * Math.cos(-1.1) * Math.sin(5.2), y:-R0 + 4.24 * Math.cos(-1.1) * Math.cos(5.2), z:-3.9 });
+      return NEAR;
+    }
+    const STCOL = ['#ffffff', '#ffe9c4', '#fff4e0', '#cfe0ff', '#b4ccff', '#ffd2a1'];
+    function create(cv, onView){
+      const V = { x:0, y:0, s:0.0056, w:0, h:0, tw:null, raf:0, dead:false, ptr:new Map(), armed:false, labels:true, q:1 };
+      const sMin = ()=> Math.min(V.w, V.h) / (2 * HALF) * 1.02, sMax = 6;
+      const x = cv.getContext('2d');
+      function size(){ const full = cv.parentNode.classList.contains('full'), w = full ? window.innerWidth : Math.max(240, Math.min(cv.parentNode.clientWidth || 360, 760)), h = full ? window.innerHeight : Math.round(Math.min(w, 560)), d = Math.min(2, window.devicePixelRatio || 1); if(V.w !== w || V.h !== h || V.d !== d){ V.w = w; V.h = h; V.d = d; cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(w * d); cv.height = Math.round(h * d); } x.setTransform(V.d, 0, 0, V.d, 0, 0); }
+      const sx = wx=> V.w / 2 + (wx - V.x) * V.s, sy = wy=> V.h / 2 - (wy - V.y) * V.s;
+      const FONT = 'px "IBM Plex Sans Arabic",system-ui,sans-serif';
+      let LQ = [];
+      const label = (t, px, py, size, col, align, pri)=>{ LQ.push({ t, px, py, size, col, align:align || 'center', pri:pri || 10 }); };
+      function flushLabels(){
+        LQ.sort((a, b)=> b.pri - a.pri); const boxes = [];
+        LQ.forEach(l=>{ x.font = '600 ' + l.size + FONT; const w = x.measureText(l.t).width, h = l.size + 3; let x0 = l.align === 'left' ? l.px : l.align === 'right' ? l.px - w : l.px - w / 2; const y0 = l.py - h + 3;
+          if(x0 < 2 || x0 + w > V.w - 2 || y0 < 2 || y0 + h > V.h - 2) return;
+          if(l.pri < 200 && boxes.some(b=> x0 < b[0] + b[2] + 3 && x0 + w + 3 > b[0] && y0 < b[1] + b[3] && y0 + h > b[1])) return;
+          boxes.push([x0, y0, w, h]); x.textAlign = 'left'; x.lineWidth = 3.5; x.strokeStyle = 'rgba(2,4,12,.85)'; x.strokeText(l.t, x0, l.py); x.fillStyle = l.col || '#fff'; x.fillText(l.t, x0, l.py); });
+        LQ = [];
+      }
+      function draw(){
+        if(V.dead) return; size(); const W = V.w, H = V.h, s = V.s;
+        x.fillStyle = '#000'; x.fillRect(0, 0, W, H); LQ = [];
+        const iA = 1 - sstep(0.012, 0.14, s);
+        if(iA > 0.01){ const img = buildImage(kick); if(!img){ label(B('جارٍ رسم المجرة…', 'Drawing the galaxy…'), W / 2, H / 2, 14, '#cfe0ff', 'center', 400); } else { const sc = (2 * HALF) / NI * s; let dx = sx(-HALF), dy = sy(HALF), dw = NI * sc;
+          const sx0 = Math.max(0, -dx / sc), sy0 = Math.max(0, -dy / sc), sx1 = Math.min(NI, (W - dx) / sc), sy1 = Math.min(NI, (H - dy) / sc);
+          if(sx1 > sx0 && sy1 > sy0){ x.globalAlpha = iA; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(img, sx0, sy0, sx1 - sx0, sy1 - sy0, dx + sx0 * sc, dy + sy0 * sc, (sx1 - sx0) * sc, (sy1 - sy0) * sc); x.globalAlpha = 1; } } }
+        /* individual stars, generated on a grid of cells at several scales, so more appear as you zoom in */
+        const pA = sstep(0.003, 0.012, s) * (0.5 + 0.5 * sstep(0.02, 0.2, s));
+        if(pA > 0.01){
+          const x0 = V.x - W / 2 / s, x1 = V.x + W / 2 / s, y0 = V.y - H / 2 / s, y1 = V.y + H / 2 / s; for(let L = 0; L < 22; L++){
+            const cs = 80000 / Math.pow(2, L), px = cs * s; if(px < 3.6) break; if(px > Math.max(W, H) * 1.5 && L < 21 && px > 3000) continue;
+            const fade = sstep(3.6, 12, px), size = 0.6 + 0.5 * Math.log2(px / 3.6) * 0.5, i0 = Math.floor(x0 / cs), i1 = Math.floor(x1 / cs), j0 = Math.floor(y0 / cs), j1 = Math.floor(y1 / cs);
+            if((i1 - i0 + 1) * (j1 - j0 + 1) > 80000) continue;
+            for(let j = j0; j <= j1; j++) for(let i = i0; i <= i1; i++){
+              const h1 = hsh(i, j, L * 7 + 1); if(h1 > 0.95) continue;
+              const wx = (i + hsh(i, j, L * 7 + 2)) * cs, wy = (j + hsh(i, j, L * 7 + 3)) * cs, r = rho(wx, wy) * 0.85 + 0.03; if(h1 > r) continue;
+              const k = hsh(i, j, L * 7 + 4), sz = Math.min(2.6, size * (0.8 + hsh(i, j, L * 7 + 5) * 0.8));
+              x.globalAlpha = Math.min(1, (0.3 + 0.7 * fade) * pA * (0.55 + 0.45 * hsh(i, j, L * 7 + 6))); x.fillStyle = STCOL[Math.floor(k * 6)]; x.fillRect(sx(wx) - sz / 2, sy(wy) - sz / 2, sz, sz);
+            }
+          }
+          x.globalAlpha = 1;
+        }
+        const sunx = sx(0), suny = sy(-R0);
+        /* distance rings around the Sun */
+        if(s > 0.0009){ [10, 100, 1000, 10000].forEach(rr=>{ const pr = rr * s; if(pr > 26 && pr < Math.max(W, H) * 0.9){ x.strokeStyle = 'rgba(255,214,120,.28)'; x.lineWidth = 1; x.setLineDash([4, 5]); x.beginPath(); x.arc(sunx, suny, pr, 0, 6.2832); x.stroke(); x.setLineDash([]); if(V.labels && s > 0.02){ const lx = sunx + pr * 0.7071, ly = suny - pr * 0.7071; if(lx > 20 && lx < W - 40 && ly > 14 && ly < H - 8) label(nf(rr) + B(' سنة ضوئية', ' ly'), lx, ly, 10.5, 'rgba(255,224,150,.95)', 'center', 20); } } }); }
+        /* real stars near the Sun */
+        if(s > 0.04){ nearStars().forEach(n=>{ const px = sx(n.x), py = sy(n.y); if(px < -20 || px > W + 20 || py < -20 || py > H + 20) return; const big = n.s.mag < 1.6, show = s > 0.8 || (s > 0.2 && big) || (s > 0.06 && n.s.mag < 0.5);
+          x.fillStyle = n.s.col; x.shadowColor = n.s.col; x.shadowBlur = 8; x.beginPath(); x.arc(px, py, Math.max(2, 3.6 - n.s.mag * 0.5), 0, 6.2832); x.fill(); x.shadowBlur = 0;
+          if(V.labels && show){ label((lang() === 'en' ? n.s.en : (n.s.ar || n.s.en)).split(' (')[0] + ' · ' + nf(n.s.ly, n.s.ly < 100 ? 1 : 0) + B(' س.ض', ' ly'), px, py - 9, 10.5, '#fff', 'center', 60 - n.s.mag * 6); } }); }
+        /* Sun */
+        if(sunx > -40 && sunx < W + 40 && suny > -40 && suny < H + 40){ const g = x.createRadialGradient(sunx, suny, 0, sunx, suny, 16); g.addColorStop(0, 'rgba(255,224,120,1)'); g.addColorStop(0.3, 'rgba(255,200,80,.6)'); g.addColorStop(1, 'rgba(255,190,60,0)'); x.fillStyle = g; x.beginPath(); x.arc(sunx, suny, 16, 0, 6.2832); x.fill(); x.fillStyle = '#fff3c0'; x.beginPath(); x.arc(sunx, suny, 2.6, 0, 6.2832); x.fill();
+          if(V.labels) label('☀ ' + B('نحن هنا (الشمس)', 'You are here (the Sun)'), sunx, suny + 24, 12.5, '#ffe28a', 'center', 150); }
+        /* labels */
+        if(V.labels){
+          const gc = sy(0), gx = sx(0);
+          if(s < 0.2){ label(s < 0.012 ? 'Sgr A*' : B('مركز المجرة: ثقب أسود هائل (Sgr A*)', 'Galactic centre: a giant black hole (Sgr A*)'), gx, gc + (s < 0.012 ? 34 : 14), 11, 'rgba(255,236,190,.95)', 'center', 90); x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.arc(gx, gc, 1.8, 0, 6.2832); x.fill(); }
+          if(s > 0.0035 && s < 0.03){ if(s < 0.012) label(B('القضيب المركزي', 'Central bar'), sx(-Math.cos(BAR) * 9500), sy(-Math.sin(BAR) * 9500) - 8, 11, 'rgba(255,225,170,.9)', 'center', 80); }
+          if(s > 0.003 && s < 0.05){ ARMS.forEach(a=>{ const t = -Math.PI / 2 + a.az, R = a.r * Math.exp(TP * (t + Math.PI / 2)), wx = R * Math.cos(t), wy = R * Math.sin(t); label(B(a.ar, a.en), sx(wx), sy(wy), 11, 'rgba(176,205,255,.95)', 'center', 75); });
+            if(s > 0.008) label(B('ذراع الجبّار (فرع صغير)', 'Orion Spur (a small branch)'), sunx + 14, suny - 22, 11, 'rgba(176,205,255,.95)', 'left', 76); }
+        }
+        /* scale bar */
+        { const targets = [1, 2, 5]; let best = 1, pxl = 0; const want = 90 / s; let mag = Math.pow(10, Math.floor(Math.log10(want))); for(const m of [mag, mag * 2, mag * 5, mag * 10]) if(m * s <= 130){ best = m; pxl = m * s; }
+          if(pxl > 20){ x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 2; x.beginPath(); x.moveTo(14, H - 18); x.lineTo(14 + pxl, H - 18); x.moveTo(14, H - 23); x.lineTo(14, H - 13); x.moveTo(14 + pxl, H - 23); x.lineTo(14 + pxl, H - 13); x.stroke(); label(nf(best) + B(' سنة ضوئية', ' light years'), 14, H - 28, 11, '#fff', 'left', 300); } }
+        flushLabels();
+        if(onView) onView(V);
+      }
+      const kick = ()=>{ if(!V.raf && !V.dead) V.raf = requestAnimationFrame(()=>{ V.raf = 0; step(); }); };
+      function step(){ if(V.dead || !cv.isConnected) return; if(V.tw){ const t = V.tw, k = Math.min(1, (performance.now() - t.t0) / t.dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; V.x = lerp(t.a[0], t.b[0], e); V.y = lerp(t.a[1], t.b[1], e); V.s = Math.exp(lerp(Math.log(t.a[2]), Math.log(t.b[2]), e)); if(k >= 1) V.tw = null; draw(); if(V.tw) kick(); } else draw(); }
+      const clampView = ()=>{ V.s = clamp(V.s, sMin(), sMax); V.x = clamp(V.x, -HALF * 1.1, HALF * 1.1); V.y = clamp(V.y, -HALF * 1.1 - R0 * 0, HALF * 1.1); };
+      function zoomAt(f, px, py){ const wx = V.x + (px - V.w / 2) / V.s, wy = V.y - (py - V.h / 2) / V.s; V.s = clamp(V.s * f, sMin(), sMax); V.x = wx - (px - V.w / 2) / V.s; V.y = wy + (py - V.h / 2) / V.s; clampView(); kick(); }
+      function goTo(wx, wy, ss){ V.tw = { t0:performance.now(), dur:1400, a:[V.x, V.y, V.s], b:[wx, wy, clamp(ss, sMin(), sMax)] }; kick(); }
+      cv.addEventListener('pointerdown', e=>{ try{ cv.setPointerCapture(e.pointerId); }catch(_){} V.ptr.set(e.pointerId, { x:e.clientX, y:e.clientY }); V.armed = true; V.tw = null; });
+      cv.addEventListener('pointermove', e=>{ const p = V.ptr.get(e.pointerId); if(!p) return;
+        if(V.ptr.size === 1){ V.x -= (e.clientX - p.x) / V.s; V.y += (e.clientY - p.y) / V.s; p.x = e.clientX; p.y = e.clientY; clampView(); kick(); }
+        else if(V.ptr.size === 2){ const ids = [...V.ptr.keys()], a = V.ptr.get(ids[0]), b = V.ptr.get(ids[1]), d0 = Math.hypot(a.x - b.x, a.y - b.y); p.x = e.clientX; p.y = e.clientY; const d1 = Math.hypot(a.x - b.x, a.y - b.y), r = cv.getBoundingClientRect(); if(d0 > 5 && d1 > 5) zoomAt(d1 / d0, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); } });
+      const up = e=>{ V.ptr.delete(e.pointerId); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', e=>{ if(e.pointerType === 'mouse') V.armed = false; });
+      cv.addEventListener('wheel', e=>{ if(!(V.armed || e.ctrlKey)) return; e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0016), e.clientX - r.left, e.clientY - r.top); }, { passive:false });
+      cv.addEventListener('dblclick', e=>{ const r = cv.getBoundingClientRect(); zoomAt(2.2, e.clientX - r.left, e.clientY - r.top); });
+      size(); V.s = sMin(); return {
+        V, draw:()=>{ kick(); }, redraw:draw, zoomBy:f=> zoomAt(f, V.w / 2, V.h / 2), setT:t=>{ V.tw = null; V.s = Math.exp(lerp(Math.log(sMin()), Math.log(sMax), t)); clampView(); kick(); }, tOf:()=> (Math.log(V.s) - Math.log(sMin())) / (Math.log(sMax) - Math.log(sMin())),
+        goTo, home:()=> goTo(0, 0, sMin()), sun:(ss)=> goTo(0, -R0, ss), labels:on=>{ V.labels = on; kick(); }, dispose:()=>{ V.dead = true; if(V.raf) cancelAnimationFrame(V.raf); }
+      };
+    }
+    return { create, R0 };
+  })();
+
   /* ============ 1. SOLAR SYSTEM ============ */
   const SPEEDS = [[1, '1'], [10, '10'], [30, '30'], [91, '91'], [365, '365'], [3650, '3650']];
   R.solar = ()=>{
@@ -24613,6 +25412,7 @@ if(typeof module !== 'undefined') module.exports = M;
       ${chip('sp-view', [['all', B('النظام كله (مقياس مضغوط)', 'Whole system (compressed)')], ['inner', B('الكواكب الداخلية', 'Inner planets')], ['true', B('بمقياس حقيقي', 'True scale')]], SS.view)}
       <div class="sp-cvwrap"><canvas id="sp-cv" aria-label="${B('مخطط المجموعة الشمسية', 'Solar system diagram')}"></canvas><div class="sp-cvdate" id="sp-cvdate"></div></div>
       <div class="sp-pch" id="sp-pch">${[SUN].concat(PL).map(p=> `<button type="button" class="sp-pc ${((p === SUN ? 'sun' : p.id) === SS.sel) ? 'active' : ''}" data-k="${p === SUN ? 'sun' : p.id}">${pimg(p === SUN ? 'sun' : p.id, 22)}${nm(p)}</button>`).join('')}</div>
+      <div id="sp-pvhost"></div>
       <div id="sp-pinfo"></div>
       <div class="ch-note sp-did">💡 <span id="sp-did">${did()}</span> <button type="button" class="btn secondary" id="sp-did-b">${B('معلومة أخرى', 'Another fact')}</button></div>`;
     $('sp-date').addEventListener('change', ()=>{ const v = $('sp-date').value; if(!v) return; const t = Date.parse(v + 'T12:00:00Z'); if(isFinite(t)){ SS.jd = jdOf(t); drawSolar(); info(); } });
@@ -24624,6 +25424,7 @@ if(typeof module !== 'undefined') module.exports = M;
     $('sp-did-b').addEventListener('click', ()=>{ $('sp-did').textContent = did(); });
     const cv = $('sp-cv');
     cv.addEventListener('click', e=>{ const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top; let best = null, bd = 22; (cv._hit || []).forEach(h=>{ const d = Math.hypot(h.x - mx, h.y - my); if(d < bd){ bd = d; best = h; } }); if(best){ SS.sel = best.id; document.querySelectorAll('#sp-pch .sp-pc').forEach(x=> x.classList.toggle('active', x.dataset.k === SS.sel)); drawSolar(); info(); } });
+    PVID = null; PVW = planetViewer($('sp-pvhost'), id=> bigPic(id || SS.sel, 240));
     drawSolar(); info();
   };
   function tick(ts){
@@ -24659,13 +25460,14 @@ if(typeof module !== 'undefined') module.exports = M;
   }
   function info(){
     const host = $('sp-pinfo'); if(!host) return; const id = SS.sel;
+    if(PVW && PVID !== id){ PVID = id; PVW.show(id); }
     if(id === 'sun'){
-      host.innerHTML = `<div class="sp-card"><div class="sp-hero"><img src="${bigPic('sun', 240)}" alt=""></div><h3>${pimg('sun', 26)}${B('الشمس', 'The Sun')}</h3><p>${B('نجم متوسط الحجم من النوع الأصفر (قزم أصفر G2). تحوّل الهيدروجين إلى هيليوم في قلبها فتنتج الطاقة التي تُبقي الأرض دافئة. وهي تحوي 99.86% من كتلة المجموعة الشمسية كلها.', 'An ordinary yellow dwarf star (G2). Fusing hydrogen into helium in its core makes the energy that keeps Earth warm. It holds 99.86% of the mass of the entire Solar System.')}</p><div class="ch-resgrid">
+      host.innerHTML = `<div class="sp-card"><h3>${pimg('sun', 26)}${B('الشمس', 'The Sun')}</h3><p>${B('نجم متوسط الحجم من النوع الأصفر (قزم أصفر G2). تحوّل الهيدروجين إلى هيليوم في قلبها فتنتج الطاقة التي تُبقي الأرض دافئة. وهي تحوي 99.86% من كتلة المجموعة الشمسية كلها.', 'An ordinary yellow dwarf star (G2). Fusing hydrogen into helium in its core makes the energy that keeps Earth warm. It holds 99.86% of the mass of the entire Solar System.')}</p><div class="ch-resgrid">
         ${stat(B('القطر', 'Diameter'), nf(1392700) + ' km')}${stat(B('الحجم', 'Size'), '109 × ' + B('الأرض (قطراً)', 'Earth (width)'))}${stat(B('الكتلة', 'Mass'), '333,000 × ' + B('الأرض', 'Earth'))}${stat(B('حرارة السطح', 'Surface'), '≈ 5,500 °C')}${stat(B('حرارة القلب', 'Core'), '≈ 15,000,000 °C')}${stat(B('العمر', 'Age'), '≈ 4.6 ' + B('مليار سنة', 'billion yr'))}${stat(B('وقت وصول ضوئها', 'Light to Earth'), '8 min 20 s')}${stat(B('الجاذبية', 'Gravity'), '274 m/s²')}</div>
         <p class="sp-fact">⭐ ${B('بعد نحو 5 مليارات سنة سينتفخ وينتهي به الأمر قزماً أبيض. وهذا بعيد جداً، فلا قلق.', 'In about 5 billion years it will swell into a red giant and end as a white dwarf. That is very far off, so no worries.')}</p></div>`; return;
     }
     const p = PLBY[id], h = helio(id, SS.jd), e = helio('earth', SS.jd), dE = Math.hypot(h.x - e.x, h.y - e.y, h.z - e.z), kmS = Math.sqrt(GM_SUN * (2 / (h.r * AU_KM * 1000) - 1 / (h.a * AU_KM * 1000))) / 1000;
-    host.innerHTML = `<div class="sp-card"><div class="sp-hero"><img src="${bigPic(id, 240)}" alt=""></div><h3>${pimg(id, 26)}${nm(p)} <small>${B(p.typ[0], p.typ[1])}</small></h3>
+    host.innerHTML = `<div class="sp-card"><h3>${pimg(id, 26)}${nm(p)} <small>${B(p.typ[0], p.typ[1])}</small></h3>
       <div class="sp-sub">${B('الآن (' + dshow(msOf(SS.jd)) + ')', 'Right now (' + dshow(msOf(SS.jd)) + ')')}</div>
       <div class="ch-resgrid">${stat(B('البعد عن الشمس', 'From the Sun'), nf(h.r, 2) + ' AU · ' + nf(h.r * AU_KM / 1e6, 0) + 'M km', true)}${id === 'earth' ? '' : stat(B('البعد عن الأرض', 'From Earth'), nf(dE, 2) + ' AU · ' + nf(dE * AU_KM / 1e6, 0) + 'M km', true)}${id === 'earth' ? '' : stat(B('ضوؤه يصلنا بعد', 'Light takes'), dur(dE * AU_KM / C_KM))}${stat(B('سرعته في مداره', 'Orbital speed'), nf(kmS, 1) + ' km/s')}</div>
       <div class="sp-sub">${B('خصائصه', 'Properties')}</div>
@@ -24825,7 +25627,13 @@ if(typeof module !== 'undefined') module.exports = M;
     const hz = SS.hz == null ? 2 : SS.hz, L = SS.hzL || HZS[2][3];
     body.innerHTML = `
       <details class="mt-box" open><summary>${B('🌌 مجرّتنا درب التبانة', '🌌 Our galaxy, the Milky Way')}</summary><div class="sp-in">
-        <div class="sp-cvwrap"><canvas id="sp-mw" aria-label="${B('رسم تخيلي لدرب التبانة', 'Artist impression of the Milky Way')}"></canvas></div><div class="sp-sub">${B('رسم تقريبي: مجرّة حلزونية ذات قضيب في المركز. الشمس نقطة صغيرة في أحد أذرعها.', 'An approximate sketch: a barred spiral galaxy. The Sun is a tiny dot on one of its arms.')}</div>
+        <p class="hint">${B('هذه خريطة تفاعلية لمجرّتنا كما يتخيّلها الفلكيون (لا يمكن تصويرها من الخارج، فنحن بداخلها). اسحب لتحريكها، واقرص أو استخدم ＋ و － للتقريب، أو اضغط «نحن هنا» لتصل إلى موقع الشمس ثم إلى أقرب النجوم.', 'An interactive map of our galaxy as astronomers picture it (we cannot photograph it from outside, we live inside it). Drag to move, pinch or use ＋ / － to zoom, or tap “You are here” to reach the Sun and then its nearest stars.')}</p>
+        <div class="sp-pv sp-mwv" id="sp-mwwrap"><canvas id="sp-mw" class="sp-mwc" aria-label="${B('خريطة مجرة درب التبانة', 'Map of the Milky Way')}"></canvas>
+          <div class="sp-pvbar"><button type="button" id="sp-mwin" aria-label="${B('تقريب', 'Zoom in')}">＋</button><button type="button" id="sp-mwout" aria-label="${B('تبعيد', 'Zoom out')}">－</button><button type="button" id="sp-mwhome" aria-label="${B('المجرة كلها', 'Whole galaxy')}">⌂</button><button type="button" id="sp-mwfs" aria-label="${B('ملء الشاشة', 'Full screen')}">⛶</button></div>
+          <div class="sp-pvhud" id="sp-mwh"></div></div>
+        <div class="sp-pvctl"><label for="sp-mwz">🔍 ${B('تقريب', 'Zoom')}</label><input type="range" id="sp-mwz" min="0" max="1000" value="0"><label class="sp-pvsp"><input type="checkbox" id="sp-mwl" checked> ${B('الأسماء', 'Names')}</label></div>
+        <div class="sp-pch" id="sp-mwp"><button type="button" class="sp-pc" data-k="all">🌌 ${B('المجرة كلها', 'Whole galaxy')}</button><button type="button" class="sp-pc" data-k="orion">☀ ${B('نحن هنا', 'You are here')}</button><button type="button" class="sp-pc" data-k="hood">🔭 ${B('جوار الشمس', 'Sun’s neighbourhood')}</button><button type="button" class="sp-pc" data-k="stars">⭐ ${B('أقرب النجوم', 'Nearest stars')}</button><button type="button" class="sp-pc" data-k="gc">🕳 ${B('مركز المجرة', 'Galactic centre')}</button></div>
+        <div class="ch-note" id="sp-mwi"></div>
         <div class="ch-resgrid">${stat(B('عدد النجوم', 'Stars'), '100–400 ' + B('مليار', 'billion'))}${stat(B('القطر', 'Diameter'), '≈ 100,000 ' + B('سنة ضوئية', 'ly'))}${stat(B('بعد الشمس عن المركز', 'Sun from centre'), '≈ 26,000 ' + B('سنة ضوئية', 'ly'))}${stat(B('سرعة الشمس حول المركز', 'Sun’s orbital speed'), '≈ 230 km/s')}${stat(B('دورة الشمس حول المجرة', 'Sun’s galactic year'), '≈ 230 ' + B('مليون سنة', 'million yr'))}${stat(B('الثقب الأسود المركزي', 'Central black hole'), 'Sgr A* ≈ 4.3M ' + B('شمس', 'Suns'))}</div>
         <p>${B('ما نراه في الليل من نجوم كلها تقريباً داخل مجرّتنا. والشريط الباهت الذي يمتد في سماء صيفية مظلمة هو «درب التبانة»: ضوء مليارات النجوم البعيدة التي نراها من الداخل ونحن في قرصها. وأقرب مجرّة كبيرة إلينا هي أندروميدا على بعد نحو 2.5 مليون سنة ضوئية، وتقترب منا.', 'Almost every star you see at night is inside our galaxy. The pale band across a dark summer sky is the Milky Way itself: the light of billions of distant stars seen edge-on from inside its disc. The nearest large galaxy is Andromeda, about 2.5 million light years away, and it is approaching us.')}</p>
         <p>${B('وفي الكون المرصود تريليونات المجرّات بحسب التقديرات الحديثة. فلو كان في كل مجرّة مئات المليارات من النجوم، فعدد النجوم يفوق الخيال.', 'The observable Universe holds on the order of trillions of galaxies by recent estimates. With hundreds of billions of stars in each, the number of stars is beyond imagination.')}</p></div></details>
@@ -24845,17 +25653,27 @@ if(typeof module !== 'undefined') module.exports = M;
       $('sp-hzo').innerHTML = `<div class="sp-hzbar"><div class="sp-hzband" style="left:${pc(a)}%;width:${pc(b) - pc(a)}%"></div>${marks.map(m=> `<i class="sp-hzp" style="left:${pc(m[1])}%;background:${PLBY[m[0]].col}" title="${nm(PLBY[m[0]])}"></i>`).join('')}<span class="sp-hz0">0</span><span class="sp-hz1">${nf(mx, mx < 1 ? 3 : 1)} AU</span></div>
         <div class="ch-resgrid">${stat(B('بداية النطاق', 'Inner edge'), nf(a, a < 0.1 ? 3 : 2) + ' AU', true)}${stat(B('نهاية النطاق', 'Outer edge'), nf(b, b < 0.1 ? 3 : 2) + ' AU', true)}${stat(B('ضوء النجم عند 1 AU', 'Starlight at 1 AU'), nf(l, l < 1 ? 3 : 1) + '× ' + B('الأرض', 'Earth'))}</div>
         <div class="ch-note">${l > 1.1 ? B('لو وُضعت الأرض عند مسافة 1 AU من هذا النجم لاحترقت، فالنطاق الصالح هنا أبعد.', 'Earth at 1 AU from this star would be scorched; its habitable zone is farther out.') : l < 0.36 ? B('الأرض عند 1 AU من هذا النجم ستتجمّد، فالنطاق الصالح هنا أقرب بكثير (ولهذا تدور كواكب الأقزام الحمراء حول نجمها في أيام قليلة).', 'Earth at 1 AU from this star would freeze; its habitable zone is much closer in (so planets of red dwarfs circle in only days).') : B('الأرض عند 1 AU ضمن النطاق الصالح. وعلى المعيار نفسه يقع المريخ عند حافة الخارجي، والزهرة عند حافته الداخلية القاسية.', 'Earth at 1 AU sits inside the zone. By the same yardstick Mars lies near the outer edge and Venus just inside the harsh inner edge.')}</div><div class="sp-small">${B('الحدود تقريبية (نموذج كوباراباو 2013 المحافظ) وتعتمد على الغلاف الجوي للكوكب.', 'Limits are approximate (the conservative Kopparapu 2013 model) and depend on a planet’s atmosphere.')}</div>`; }
-    hzGo(); drawMW();
-    document.querySelectorAll('#sp-body details').forEach(d=> d.addEventListener('toggle', ()=>{ if(d.open) drawMW(); }));
+    hzGo(); mwInit();
   };
-  function drawMW(){
-    const cv = $('sp-mw'); if(!cv || !cv.offsetParent) return; const z = cvSize(cv, 0.8), x = z.x, w = z.w, h = z.h, cx = w / 2, cy = h / 2, Rr = Math.min(w / 2, h / 2) - 8;
-    x.fillStyle = '#04060f'; x.fillRect(0, 0, w, h); let s = 5; const rnd = ()=>{ s = (s * 16807) % 2147483647; return s / 2147483647; };
-    const gg = x.createRadialGradient(cx, cy, 2, cx, cy, Rr); gg.addColorStop(0, 'rgba(255,230,160,.9)'); gg.addColorStop(0.18, 'rgba(255,200,120,.35)'); gg.addColorStop(1, 'rgba(120,150,255,0)'); x.fillStyle = gg; x.beginPath(); x.arc(cx, cy, Rr, 0, 7); x.fill();
-    const bar = -0.45; x.save(); x.translate(cx, cy); x.rotate(bar); x.fillStyle = 'rgba(255,215,150,.35)'; x.beginPath(); x.ellipse(0, 0, Rr * 0.3, Rr * 0.075, 0, 0, 7); x.fill(); x.restore();
-    for(let arm = 0; arm < 4; arm++){ for(let i = 0; i < 520; i++){ const t = rnd(), th = bar + arm * Math.PI / 2 + t * 5.2, r = Rr * (0.14 + t * 0.86) * (0.95 + rnd() * 0.1), sp = (rnd() - 0.5) * (0.18 + t * 0.32) * Rr * 0.35; x.globalAlpha = 0.18 + rnd() * 0.55; x.fillStyle = rnd() < 0.2 ? '#9db8ff' : rnd() < 0.5 ? '#fff1d0' : '#cdd9ff'; x.fillRect(cx + (r) * Math.cos(th) + sp * -Math.sin(th), cy + r * Math.sin(th) + sp * Math.cos(th), 1.4, 1.4); } }
-    x.globalAlpha = 1; const sunA = bar + 1.2, sr = Rr * 0.52, sx = cx + sr * Math.cos(sunA), sy = cy + sr * Math.sin(sunA); x.fillStyle = '#ffd45a'; x.shadowColor = '#ffd45a'; x.shadowBlur = 10; x.beginPath(); x.arc(sx, sy, 3.5, 0, 7); x.fill(); x.shadowBlur = 0;
-    x.fillStyle = '#fff'; x.font = '700 12px "IBM Plex Sans Arabic",system-ui,sans-serif'; x.textAlign = 'center'; x.fillText(B('نحن هنا ☝', 'You are here ☝'), sx, sy + 20); x.fillStyle = 'rgba(255,255,255,.7)'; x.fillText('Sgr A*', cx, cy - 12);
+  function mwInit(){
+    const cv = $('sp-mw'); if(!cv) return; let last = '';
+    const txt = { a:B('المجرة كلها: قطرها نحو 100 ألف سنة ضوئية، ويحتاج الضوء 100 ألف سنة ليعبرها. في الوسط «قضيب» من نجوم قديمة صفراء، وحوله أذرع حلزونية زرقاء فيها نجوم فتيّة وسُحب وردية (مناطق ولادة نجوم) وممرات غبار داكنة. تدور المجرة مع عقارب الساعة كما نراها من فوق.', 'The whole galaxy: about 100,000 light years across, so light needs 100,000 years to cross it. A “bar” of old yellow stars sits in the middle, wrapped by blue spiral arms full of young stars, pink star-forming clouds and dark dust lanes. Seen from above, it turns clockwise.'),
+      b:B('ذراع الجبّار: لسنا على ذراع رئيسي، بل على فرع صغير بين ذراعي القوس وفرساوس، على بعد نحو 26 ألف سنة ضوئية من المركز. ندور حول المركز بسرعة ≈ 230 كم/ث، فندور دورة كاملة كل ≈ 230 مليون سنة.', 'Orion Spur: we are not on a main arm but on a small branch between the Sagittarius and Perseus arms, about 26,000 light years from the centre. We circle the centre at ≈ 230 km/s, one full turn every ≈ 230 million years.'),
+      c:B('جوارنا: الحلقات المنقّطة تبعد 10 و100 و1000 سنة ضوئية عن الشمس. معظم النجوم التي تراها بعينك المجرّدة داخل دائرة الـ 1000 سنة ضوئية. النقاط الخافتة نجوم مولّدة بكثافة واقعية، أما النجوم المسمّاة فمواقعها حقيقية.', 'Our neighbourhood: the dotted rings are 10, 100 and 1,000 light years from the Sun. Most stars you see with the naked eye lie inside the 1,000 light-year ring. The faint dots are generated stars with realistic density; the named stars are in their real positions.'),
+      d:B('أقرب النجوم: مواقع حقيقية محسوبة من إحداثيات النجوم (مسقطة على مستوى المجرة). أقرب نجم، بروكسيما قنطورس، يبعد 4.24 سنة ضوئية فقط، ومع ذلك تحتاج أسرع مركبة صنعها البشر آلاف السنين لتصل إليه.', 'Nearest stars: real positions computed from the stars’ coordinates (projected onto the galactic plane). The nearest, Proxima Centauri, is only 4.24 light years away, yet our fastest spacecraft would need thousands of years to get there.') };
+    MWV = MW.create(cv, V=>{
+      const span = V.w / V.s, hud = $('sp-mwh'), zs = $('sp-mwz'), inf = $('sp-mwi'); if(!hud) return;
+      hud.textContent = B('عرض الشاشة ≈ ', 'Screen width ≈ ') + nf(span, span < 10 ? 1 : 0) + B(' سنة ضوئية', ' ly');
+      if(zs && document.activeElement !== zs) zs.value = Math.round(MWV.tOf() * 1000);
+      const k = V.s < 0.012 ? 'a' : V.s < 0.09 ? 'b' : V.s < 0.9 ? 'c' : 'd'; if(k !== last && inf){ last = k; inf.textContent = txt[k]; }
+    });
+    const wrap = $('sp-mwwrap'); let esc2 = null;
+    const fs = on=>{ wrap.classList.toggle('full', on); document.documentElement.classList.toggle('sp-nos', on); $('sp-mwfs').textContent = on ? '✕' : '⛶'; if(on){ esc2 = ev=>{ if(ev.key === 'Escape') fs(false); }; document.addEventListener('keydown', esc2); } else if(esc2){ document.removeEventListener('keydown', esc2); esc2 = null; } setTimeout(()=> MWV && MWV.redraw(), 30); };
+    $('sp-mwin').addEventListener('click', ()=> MWV.zoomBy(1.8)); $('sp-mwout').addEventListener('click', ()=> MWV.zoomBy(1 / 1.8)); $('sp-mwhome').addEventListener('click', ()=> MWV.home());
+    $('sp-mwfs').addEventListener('click', ()=> fs(!wrap.classList.contains('full')));
+    $('sp-mwz').addEventListener('input', e=> MWV.setT(+e.target.value / 1000)); $('sp-mwl').addEventListener('change', e=> MWV.labels(e.target.checked));
+    $('sp-mwp').addEventListener('click', e=>{ const b = e.target.closest('.sp-pc'); if(!b) return; const k = b.dataset.k; if(k === 'all') MWV.home(); else if(k === 'orion') MWV.sun(0.022); else if(k === 'hood') MWV.sun(0.3); else if(k === 'stars') MWV.sun(3.4); else MWV.V.tw = null, MWV.goTo(0, 0, 0.04); });
+    setTimeout(()=> MWV && MWV.redraw(), 20);
   }
   /* ============ 7. COSMIC SCALE & TRAVEL ============ */
   const DEST = [['moon', 'القمر', 'The Moon', 384400], ['mars', 'المريخ (أقرب اقتراب)', 'Mars (closest approach)', 54.6e6], ['sun', 'الشمس', 'The Sun', AU_KM], ['jup', 'المشتري (أقرب اقتراب)', 'Jupiter (closest approach)', 588e6], ['nep', 'نبتون', 'Neptune', 4.3e9], ['prox', 'بروكسيما قنطورس (4.24 سنة ضوئية)', 'Proxima Centauri (4.24 ly)', 4.24 * LY_KM], ['sirius', 'الشعرى اليمانية (8.6 سنة ضوئية)', 'Sirius (8.6 ly)', 8.6 * LY_KM], ['gc', 'مركز مجرّتنا (26,000 سنة ضوئية)', 'Galactic centre (26,000 ly)', 26000 * LY_KM], ['andro', 'مجرّة أندروميدا (2.5 مليون سنة ضوئية)', 'Andromeda galaxy (2.5 million ly)', 2.5e6 * LY_KM]];
@@ -24919,7 +25737,7 @@ if(typeof module !== 'undefined') module.exports = M;
   /* ============ shell ============ */
   const MODES = [['solar', '🪐', 'المجموعة الشمسية', 'Solar system'], ['compare', '📊', 'قارن الكواكب', 'Compare planets'], ['you', '🧑‍🚀', 'أنت على الكواكب', 'You on the planets'], ['stars', '⭐', 'النجوم وأسماؤها', 'Stars & names'], ['sky', '🌌', 'سماء الليلة', 'Tonight’s sky'], ['galaxy', '🌀', 'درب التبانة والكواكب الأخرى', 'Milky Way & other worlds'], ['scale', '📏', 'أبعاد الكون والرحلات', 'Cosmic scale & trips'], ['quiz', '🏆', 'اختبار', 'Quiz']];
   function setMode(m){
-    if(!R[m]) m = 'solar'; stopAnim(); SS.mode = m; store.set('mode', m);
+    if(!R[m]) m = 'solar'; stopAnim(); if(PVW){ PVW.dispose(); PVW = null; } if(MWV){ MWV.dispose(); MWV = null; } SS.mode = m; store.set('mode', m);
     document.querySelectorAll('#sp-modes .img-chip').forEach(c=> c.classList.toggle('active', c.dataset.m === m));
     try{ R[m](); }catch(e){ console.error('space', m, e); body.innerHTML = `<div class="ch-err">${B('تعذّر عرض هذا القسم.', 'This section could not be shown.')}</div>`; }
   }
@@ -24930,7 +25748,7 @@ if(typeof module !== 'undefined') module.exports = M;
     $('sp-modes').addEventListener('click', e=>{ const c = e.target.closest('.img-chip'); if(c) setMode(c.dataset.m); });
     new MutationObserver(()=> setTimeout(()=>{ root.querySelectorAll('#sp-modes [data-ar]').forEach(e=>{ e.textContent = lang() === 'en' ? e.dataset.en : e.dataset.ar; }); const h = root.querySelector('h2'); if(h) h.textContent = B('🪐 الفلك والكون', '🪐 Astronomy & the Universe'); if(SS.mode && $('sp-body') && $('sp-root').offsetParent) setMode(SS.mode); }, 20)).observe(document.documentElement, { attributes:true, attributeFilter:['lang'] });
     document.addEventListener('stu-open', e=>{ if(e.detail === 'space') setTimeout(()=> setMode(SS.mode || store.get('mode', 'solar')), 30); else stopAnim(); });
-    window.addEventListener('resize', ()=>{ if(!$('sp-root') || !$('sp-root').offsetParent) return; if(SS.mode === 'solar') drawSolar(); else if(SS.mode === 'sky') drawSky(); else if(SS.mode === 'galaxy') drawMW(); });
+    window.addEventListener('resize', ()=>{ if(!$('sp-root') || !$('sp-root').offsetParent) return; if(SS.mode === 'solar') drawSolar(); else if(SS.mode === 'sky') drawSky(); else if(SS.mode === 'galaxy' && MWV) MWV.redraw(); });
     window.uddahSpace = { setMode, helio, geoEq, sunEq, altAz, SS, QZ };
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
