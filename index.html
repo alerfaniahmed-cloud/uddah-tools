@@ -841,6 +841,7 @@
   .sp-pv.full{position:fixed;inset:0;z-index:100000;border-radius:0;margin:0;border:0;background:#02040c;}.sp-pv.full .sp-pvc{height:100vh;height:100dvh;}.sp-pv.full .sp-mwc{max-width:none;}
   html.sp-nos,html.sp-nos body{overflow:hidden;}
   .sp-pi{border-radius:50%;vertical-align:middle;}
+  .sp-pc.active{border-color:var(--brass);background:rgba(184,134,59,.16);font-weight:700;}
   .sp-hero{display:flex;justify-content:center;padding:6px 0 2px;background:radial-gradient(ellipse at center,rgba(40,60,120,.35),transparent 70%);border-radius:14px;margin-bottom:8px;}.sp-hero img{width:min(240px,70%);height:auto;filter:drop-shadow(0 6px 18px rgba(0,0,0,.45));}
   .sp-sth i,.sp-li i{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none;}
   .sp-pc.active{border-color:var(--brass);background:rgba(184,134,59,.16);font-weight:700;}
@@ -24512,7 +24513,7 @@ if(typeof module !== 'undefined') module.exports = M;
   const SEC = [];   /* [id, icon, ar, en] */
   const R = {};     /* renderers */
   const SS = { jd:jdOf(Date.now()), play:false, speed:30, view:'all', sel:'earth', raf:0, last:0 };
-  let body = null, ANIM = 0, PVW = null, PVID = null, MWV = null;
+  let body = null, ANIM = 0, PVW = null, PVID = null, MWV = null, EXV = null;
   const stopAnim = ()=>{ SS.play = false; if(ANIM) cancelAnimationFrame(ANIM); ANIM = 0; };
   const chip = (id, list, cur)=> `<div class="img-chips sp-chips" id="${id}">${list.map(o=> `<button type="button" class="img-chip ${String(o[0]) === String(cur) ? 'active' : ''}" data-k="${o[0]}">${o[1]}</button>`).join('')}</div>`;
   const stat = (lab, val, hi)=> `<div class="ch-res ${hi ? 'hi' : ''}"><span>${lab}</span><b dir="ltr" style="direction:ltr">${val}</b></div>`;
@@ -25078,6 +25079,96 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
     neptune:{ ob:0.983, d0:3.2, lat:12, lon:60, atm:[0.3, 0.5, 1], ak:0.02, ah:0.1, r:24622 },
     pluto:{ ob:1, d0:3.2, lat:16, lon:190, atm:[0.4, 0.55, 0.9], ak:0.008, ah:0.05, r:1188.3 }
   };
+  /* ---- imagined worlds beyond the Solar System (artist impressions built from what is known about them) ---- */
+  const LITE_END = `
+  float raw=dot(n,uL); float lit=smoothstep(-.03,.5,raw);
+`;
+  SH.terra = `
+vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
+  al=1.; vec2 a=ll(q); float la=abs(a.x);
+  float c=fbmx(q*2.0+vec3(4.,1.,7.))*.75+fbmx(q*5.)*.25;
+  float land=smoothstep(.49,.53,c+(fbmx(q*40.)-.5)*.1);
+  float v=fbmx(q*14.), fine=fbmx(q*200.)*.6+fbmx(q*700.)*.4;
+  vec3 lc=mix(vec3(.32,.40,.17),vec3(.12,.28,.12),smoothstep(.35,.7,v));
+  float ar=smoothstep(.45,.75,fbmx(q*3.+9.))*(1.-g1(a.x,0.,14.));
+  lc=mix(lc,vec3(.78,.62,.4),ar); lc=mix(lc,vec3(.48,.42,.36),smoothstep(.6,.78,c)*.6); lc*=.74+.5*fine;
+  lc=mix(lc,vec3(.9,.93,.96),smoothstep(64.,74.,la));
+  vec3 oc=mix(vec3(.01,.07,.24),vec3(.03,.3,.46),smoothstep(.4,.5,c)); oc=mix(oc,vec3(.86,.92,.96),smoothstep(68.,78.,la));
+  float cw=fbmx(q*vec3(2.8,4.4,2.8)*1.5+vec3(fbm(q*3.)*2.));
+  float cf=g1(a.x,0.,9.)*.3+g1(a.x,48.,12.)*.5+g1(a.x,-48.,12.)*.5-g1(a.x,24.,7.)*.3-g1(a.x,-24.,7.)*.3;
+  float cl=smoothstep(.54-cf*.2,.82-cf*.2,cw)*.92;
+  float raw=dot(n,uL); float lit=smoothstep(-.03,.5,raw);
+  vec3 sf=mix(oc,lc,land); vec3 H=normalize(uL+V);
+  float sp=pow(max(dot(n,H),0.),240.)*(1.-land)*(1.-cl);
+  vec3 col=mix(sf*(.06+.95*lit)+vec3(1.,.95,.85)*sp*.7*lit,vec3(.95,.96,.98)*(.05+.92*lit),cl);
+  col+=vec3(1.,.5,.2)*exp(-pow(raw/.1,2.))*(cl*.5+.1)*.5;
+  col+=vec3(.25,.55,1.)*pow(1.-max(dot(n,V),0.),2.8)*smoothstep(-.35,.4,raw)*.9;
+  return col;
+}`;
+  SH.hycean = `
+vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
+  al=1.; vec2 a=ll(q);
+  float w=fbm(q*vec3(2.,3.,2.)+2.);
+  float b=fbmx(vec3(q.x*2.4+w*2.2,q.y*7.,q.z*2.4+w*2.2));
+  float f=fbmx(q*9.+w*3.);
+  vec3 c=mix(vec3(.05,.22,.42),vec3(.26,.58,.74),smoothstep(.3,.7,b));
+  c=mix(c,vec3(.9,.95,.98),smoothstep(.58,.82,f)*.7);
+  c=mix(c,vec3(.04,.14,.3),smoothstep(.5,.2,b)*.3);
+  float raw=dot(n,uL); float lit=smoothstep(-.03,.5,raw);
+  vec3 H=normalize(uL+V); float sp=pow(max(dot(n,H),0.),160.)*.35;
+  vec3 col=c*(.05+1.0*lit)+vec3(1.,.97,.9)*sp*lit;
+  col+=vec3(.35,.65,1.)*pow(1.-max(dot(n,V),0.),2.5)*smoothstep(-.35,.4,raw)*.9;
+  return col;
+}`;
+  SH.eyeball = `
+vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
+  al=1.; float raw=dot(n,uL);
+  float ang=acos(clamp(raw,-1.,1.));
+  float rock=fbmx(q*5.)*.7+fbmx(q*22.)*.3;
+  float eye=smoothstep(1.05,.72,ang+(rock-.5)*.5);
+  float ice=smoothstep(1.2,1.7,ang+(rock-.5)*.35);
+  vec3 land=mix(vec3(.25,.12,.08),vec3(.5,.28,.18),rock);
+  vec3 sea=mix(vec3(.02,.1,.2),vec3(.05,.3,.42),smoothstep(.5,1.,eye));
+  vec3 surf=mix(land,sea,eye); surf=mix(surf,vec3(.88,.92,.96)*(.8+.3*rock),ice);
+  float cw=fbmx(q*vec3(3.,3.,3.)+vec3(uTime*.01)); float cl=smoothstep(.55,.8,cw)*eye*.85;
+  float lit=smoothstep(-.7,.3,raw)*.9+.1; lit=mix(.09,1.,lit);
+  vec3 sun=vec3(1.,.62,.36);
+  vec3 col=mix(surf,vec3(1.,.9,.85),cl)*sun*lit*1.15;
+  col+=vec3(1.,.4,.15)*pow(1.-max(dot(n,V),0.),2.8)*.5*smoothstep(-.8,.3,raw);
+  return col;
+}`;
+  SH.lava = `
+vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
+  al=1.; float raw=dot(n,uL);
+  float rk=fbmx(q*5.)*.6+fbmx(q*24.)*.4;
+  float cr=1.-abs(fbmx(q*9.+3.)*2.-1.); cr=pow(cr,8.)+pow(1.-abs(fbmx(q*28.)*2.-1.),9.)*.5;
+  float hot=smoothstep(-.5,.7,raw);
+  vec3 crust=mix(vec3(.04,.025,.02),vec3(.16,.09,.06),rk);
+  vec3 glow=mix(vec3(1.,.25,.03),vec3(1.,.8,.3),smoothstep(.5,1.,cr)); 
+  float gm=clamp(cr*(.3+.9*hot),0.,1.);
+  vec3 col=mix(crust*(.3+.9*smoothstep(0.,.6,raw)),glow*(1.2+hot),gm);
+  col+=vec3(1.,.3,.05)*pow(1.-max(dot(n,V),0.),2.4)*(.25+.7*hot);
+  return col;
+}`;
+  SH.hotjup = `
+vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
+  al=1.; vec2 a=ll(q);
+  float w=fbmx(vec3(q.x*2.4,q.y*14.,q.z*2.4))-.5;
+  float t=.5+.22*sin(a.x*.17+w*2.)+.12*sin(a.x*.5);
+  t+=(fbmx(vec3(q.x*3.,q.y*40.,q.z*3.))-.5)*.2;
+  vec3 c=mix(vec3(.62,.46,.32),vec3(.95,.84,.66),clamp(t,0.,1.));
+  float raw=dot(n,uL); float lit=pow(clamp(raw*1.05+.05,0.,1.),.8); float mu=max(dot(n,V),0.);
+  vec3 col=c*(.03+1.15*lit)*(.6+.4*pow(mu,.5));
+  col+=vec3(1.,.45,.12)*smoothstep(-.1,.8,raw)*.12+vec3(1.,.5,.2)*pow(1.-mu,3.)*smoothstep(-.4,.5,raw)*.45;
+  return col;
+}`;
+  Object.assign(PCFG, {
+    kepler452b:{ ob:1, d0:3.2, lat:15, lon:30, atm:[0.4, 0.62, 1], ak:0.028, ah:0.12, r:10200, shader:'terra' },
+    k218b:{ ob:1, d0:3.2, lat:12, lon:0, atm:[0.45, 0.7, 1], ak:0.045, ah:0.16, r:16500, shader:'hycean' },
+    proximab:{ ob:1, d0:3.2, lat:8, lon:0, atm:[1, 0.5, 0.3], ak:0.025, ah:0.12, r:7000, shader:'eyeball' },
+    cancrie:{ ob:1, d0:3.2, lat:10, lon:0, atm:[1, 0.35, 0.1], ak:0.03, ah:0.12, r:11970, shader:'lava' },
+    pegasib:{ ob:1, d0:3.3, lat:8, lon:0, atm:[1, 0.6, 0.3], ak:0.014, ah:0.08, r:133000, shader:'hotjup' }
+  });
   /* ---- Earth land mask (equirectangular, 1024x512) built from the coastline polygons ---- */
   let EARTH_CV = null;
   function boxBlur(src, W, H, r){
@@ -25109,7 +25200,7 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
     const mkSh = (type, src)=>{ const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)){ const msg = gl.getShaderInfoLog(s); gl.deleteShader(s); throw new Error('shader: ' + msg); } return s; };
     function prog(id){
       if(progs[id]) return progs[id];
-      const pr = gl.createProgram(); gl.attachShader(pr, mkSh(gl.VERTEX_SHADER, GL_VS)); gl.attachShader(pr, mkSh(gl.FRAGMENT_SHADER, GL_COMMON + SH[id] + GL_MAIN)); gl.linkProgram(pr);
+      const pr = gl.createProgram(); gl.attachShader(pr, mkSh(gl.VERTEX_SHADER, GL_VS)); gl.attachShader(pr, mkSh(gl.FRAGMENT_SHADER, GL_COMMON + SH[(PCFG[id] && PCFG[id].shader) || id] + GL_MAIN)); gl.linkProgram(pr);
       if(!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(pr));
       const u = {}; UNI.forEach(n=> u[n] = gl.getUniformLocation(pr, n));
       return (progs[id] = { pr, u, a:gl.getAttribLocation(pr, 'a') });
@@ -25238,7 +25329,7 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
     cv.addEventListener('webglcontextlost', e=>{ e.preventDefault(); st.dead = true; hud.textContent = B('توقف الرسم، أعد فتح القسم.', 'Drawing stopped, reopen the section.'); });
     return {
       show(id){
-        if(!PCFG[id] || !SH[id]) id = 'earth'; const c = PCFG[id]; st.id = id; st.lat = c.lat * Math.PI / 180; st.lon = c.lon * Math.PI / 180; st.tw = null; st.spin = true; $('sp-pvs').checked = true; setZ(0);
+        if(!PCFG[id] || !(SH[id] || SH[PCFG[id].shader])) id = 'earth'; const c = PCFG[id]; st.id = id; st.lat = c.lat * Math.PI / 180; st.lon = c.lon * Math.PI / 180; st.tw = null; st.spin = true; $('sp-pvs').checked = true; setZ(0);
         $('sp-pvlm').innerHTML = (LMK[id] || []).map((m, i)=> `<button type="button" class="sp-pc" data-i="${i}">${B(m[0], m[1])}</button>`).join(''); st.last = 0; kick();
       },
       dispose(){ st.dead = true; if(st.raf) cancelAnimationFrame(st.raf); if(io) io.disconnect(); if(esc_) document.removeEventListener('keydown', esc_); document.documentElement.classList.remove('sp-nos'); }
@@ -25639,6 +25730,7 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
         <p>${B('وفي الكون المرصود تريليونات المجرّات بحسب التقديرات الحديثة. فلو كان في كل مجرّة مئات المليارات من النجوم، فعدد النجوم يفوق الخيال.', 'The observable Universe holds on the order of trillions of galaxies by recent estimates. With hundreds of billions of stars in each, the number of stars is beyond imagination.')}</p></div></details>
       <details class="mt-box"><summary>${B('🪐 كواكب في مجرّتنا غير كواكبنا', '🪐 Other worlds in our galaxy')}</summary><div class="sp-in">
         <p>${B('أول كواكب خارج المجموعة الشمسية اكتُشفت عام 1992 حول نجم نابض، وأول كوكب حول نجم شبيه بالشمس عام 1995. واليوم تجاوز عدد الكواكب المؤكدة 6000 كوكب بحسب أرشيف ناسا (2025)، ويرتفع كل عام. وتشير الدراسات إلى أن معظم النجوم لها كواكب، وأن مجرّتنا تحوي مليارات الكواكب بحجم الأرض تقريباً، بعضها في النطاق الذي قد يسمح بوجود الماء السائل.', 'The first planets outside our Solar System were found in 1992 around a pulsar, and the first around a Sun-like star in 1995. Today more than 6,000 planets are confirmed according to NASA’s archive (2025), and the count rises every year. Studies suggest most stars have planets and that our galaxy holds billions of roughly Earth-sized ones, some in the zone where liquid water could exist.')}</p>
+        <div id="sp-exhost"></div><div class="sp-pch" id="sp-exch"></div><div id="sp-exinfo"></div>
         <div class="sp-exo">${EXO.map(e=> `<div class="sp-card"><h3>${B(e[1], e[0])} <small>${B(e[0], e[1])}</small></h3><div class="sp-tags"><span>${B('يبعد', 'Distance')}: ${nf(e[2])} ${B('سنة ضوئية', 'ly')}</span></div><p>${B(e[3], e[4])}</p></div>`).join('')}</div></div></details>
       <details class="mt-box"><summary>${B('💧 النطاق الصالح للحياة', '💧 The habitable zone')}</summary><div class="sp-in">
         <p>${B('النطاق الصالح للحياة (منطقة «غولديلوكس») هو المسافة من النجم التي قد تسمح بوجود ماء سائل على سطح كوكب: لا حارة فتتبخّر المياه ولا باردة فتتجمّد. اختر نوع النجم وانظر أين يقع النطاق.', 'The habitable (“Goldilocks”) zone is the range of distances from a star where liquid water could exist on a planet’s surface: not so hot that it boils away, not so cold that it freezes. Pick a star type and see where it lies.')}</p>
@@ -25653,8 +25745,24 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
       $('sp-hzo').innerHTML = `<div class="sp-hzbar"><div class="sp-hzband" style="left:${pc(a)}%;width:${pc(b) - pc(a)}%"></div>${marks.map(m=> `<i class="sp-hzp" style="left:${pc(m[1])}%;background:${PLBY[m[0]].col}" title="${nm(PLBY[m[0]])}"></i>`).join('')}<span class="sp-hz0">0</span><span class="sp-hz1">${nf(mx, mx < 1 ? 3 : 1)} AU</span></div>
         <div class="ch-resgrid">${stat(B('بداية النطاق', 'Inner edge'), nf(a, a < 0.1 ? 3 : 2) + ' AU', true)}${stat(B('نهاية النطاق', 'Outer edge'), nf(b, b < 0.1 ? 3 : 2) + ' AU', true)}${stat(B('ضوء النجم عند 1 AU', 'Starlight at 1 AU'), nf(l, l < 1 ? 3 : 1) + '× ' + B('الأرض', 'Earth'))}</div>
         <div class="ch-note">${l > 1.1 ? B('لو وُضعت الأرض عند مسافة 1 AU من هذا النجم لاحترقت، فالنطاق الصالح هنا أبعد.', 'Earth at 1 AU from this star would be scorched; its habitable zone is farther out.') : l < 0.36 ? B('الأرض عند 1 AU من هذا النجم ستتجمّد، فالنطاق الصالح هنا أقرب بكثير (ولهذا تدور كواكب الأقزام الحمراء حول نجمها في أيام قليلة).', 'Earth at 1 AU from this star would freeze; its habitable zone is much closer in (so planets of red dwarfs circle in only days).') : B('الأرض عند 1 AU ضمن النطاق الصالح. وعلى المعيار نفسه يقع المريخ عند حافة الخارجي، والزهرة عند حافته الداخلية القاسية.', 'Earth at 1 AU sits inside the zone. By the same yardstick Mars lies near the outer edge and Venus just inside the harsh inner edge.')}</div><div class="sp-small">${B('الحدود تقريبية (نموذج كوباراباو 2013 المحافظ) وتعتمد على الغلاف الجوي للكوكب.', 'Limits are approximate (the conservative Kopparapu 2013 model) and depend on a planet’s atmosphere.')}</div>`; }
-    hzGo(); mwInit();
+    hzGo(); mwInit(); exInit();
   };
+  const EXD = [
+    ['proximab', 'بروكسيما b', 'Proxima b', 4.24, '≥ 1.07 × ' + 'الأرض', '≥ 1.07 × Earth', '11.2', '≈ −39', 'يُرجَّح أنه «مقفل مدّياً»: وجه واحد دائماً نحو نجمه الأحمر الخافت ووجه في ليل أبدي. تخيّله الرسم «عيناً» من محيط سائل في وجه النهار، وجليد على وجه الليل. لا نعرف إن كان له غلاف جوي أصلاً.', 'Probably “tidally locked”: one face always toward its dim red star, the other in endless night. The picture shows an “eye” of liquid ocean on the day side and ice on the night side. We do not even know if it has an atmosphere.'],
+    ['kepler452b', 'كبلر-452b', 'Kepler-452b', 1800, '≈ 1.6 × قطر الأرض', '≈ 1.6 × Earth’s width', '385', '≈ −8', 'يدور حول نجم يشبه الشمس تقريباً وفي نطاقه الصالح للحياة. لا نعرف إن كان صخرياً أم غازياً صغيراً، والرسم يفترض أنه صخري بمحيطات وقارات وغيوم. هذا افتراض لا حقيقة مؤكدة.', 'It orbits a nearly Sun-like star inside its habitable zone. We do not know if it is rocky or a small gas world; the picture assumes rocky, with oceans, continents and clouds. That is an assumption, not a fact.'],
+    ['k218b', 'K2-18 b', 'K2-18 b', 124, '≈ 2.6 × قطر الأرض', '≈ 2.6 × Earth’s width', '33', '≈ −18', 'يرى بعض العلماء أنه «عالم هيسيني»: محيط عميق تحت غلاف غني بالهيدروجين. وآخرون يرونه كوكباً مختلفاً تماماً. الجدل قائم ولم يثبت وجود حياة عليه.', 'Some scientists think it is a “hycean world”: a deep ocean under a hydrogen-rich atmosphere. Others think it is something quite different. The debate continues and no life has been found.'],
+    ['cancrie', '55 السرطان e', '55 Cancri e', 41, '≈ 1.9 × قطر الأرض', '≈ 1.9 × Earth’s width', '0.74 (17.7 ساعة)', '≈ 2,000+', 'عالم صخري قريب من نجمه حتى إن سنته أقل من يوم. جانبه المواجه للنجم شديد الحرارة، وقد يكون سطحه صخراً منصهراً وشقوقاً متوهجة. الرسم تصوّر لذلك.', 'A rocky world so close to its star that its year is shorter than a day. Its star-facing side is scorching and may be molten rock with glowing cracks. The picture is an interpretation.'],
+    ['pegasib', '51 بيجاسي b', '51 Pegasi b', 50, '≈ 0.47 × كتلة المشتري', '≈ 0.47 × Jupiter’s mass', '4.2', '≈ 1,000+', 'أول كوكب يُكتشف حول نجم شبيه بالشمس (1995). عملاق غازي يدور أقرب إلى نجمه بكثير من عطارد إلى الشمس، فيسخن إلى نحو ألف درجة. ألوانه في الرسم تقدير لا مشاهدة.', 'The first planet found around a Sun-like star (1995). A gas giant orbiting far closer to its star than Mercury does to the Sun, heated to about a thousand degrees. Its colours in the picture are an estimate, not an observation.']
+  ];
+  function exInit(){
+    const hostEl = $('sp-exhost'); if(!hostEl) return;
+    $('sp-exch').innerHTML = EXD.map(e=> `<button type="button" class="sp-pc" data-k="${e[0]}">${B(e[1], e[2])}</button>`).join('');
+    EXV = planetViewer(hostEl, id=> sphereURL(id || 'proximab', 96));
+    const show = k=>{ const e = EXD.find(x=> x[0] === k) || EXD[0]; EXV.show(e[0]); document.querySelectorAll('#sp-exch .sp-pc').forEach(b=> b.classList.toggle('active', b.dataset.k === e[0]));
+      $('sp-exinfo').innerHTML = `<div class="sp-card"><h3>${B(e[1], e[2])}</h3><div class="ch-resgrid">${stat(B('البعد عنا', 'Distance'), nf(e[3]) + B(' سنة ضوئية', ' ly'))}${stat(B('الحجم', 'Size'), B(e[4], e[5]))}${stat(B('طول سنته (أيام)', 'Year (days)'), e[6])}${stat(B('الحرارة التقديرية °C', 'Estimated temperature °C'), e[7])}</div><p class="sp-fact">🔭 ${B(e[8], e[9])}</p><p class="sp-small">${B('لم يُصوَّر أي كوكب خارجي بهذا التفصيل. هذه تصورات فنية بُنيت على ما نعرفه من الحجم والمسافة من النجم ودرجة الحرارة التقديرية.', 'No exoplanet has been photographed in this detail. These are artist impressions built from what is known: size, distance from the star and estimated temperature.')}</p></div>`; };
+    $('sp-exch').addEventListener('click', ev=>{ const b = ev.target.closest('.sp-pc'); if(b) show(b.dataset.k); });
+    show('proximab');
+  }
   function mwInit(){
     const cv = $('sp-mw'); if(!cv) return; let last = '';
     const txt = { a:B('المجرة كلها: قطرها نحو 100 ألف سنة ضوئية، ويحتاج الضوء 100 ألف سنة ليعبرها. في الوسط «قضيب» من نجوم قديمة صفراء، وحوله أذرع حلزونية زرقاء فيها نجوم فتيّة وسُحب وردية (مناطق ولادة نجوم) وممرات غبار داكنة. تدور المجرة مع عقارب الساعة كما نراها من فوق.', 'The whole galaxy: about 100,000 light years across, so light needs 100,000 years to cross it. A “bar” of old yellow stars sits in the middle, wrapped by blue spiral arms full of young stars, pink star-forming clouds and dark dust lanes. Seen from above, it turns clockwise.'),
@@ -25737,7 +25845,7 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
   /* ============ shell ============ */
   const MODES = [['solar', '🪐', 'المجموعة الشمسية', 'Solar system'], ['compare', '📊', 'قارن الكواكب', 'Compare planets'], ['you', '🧑‍🚀', 'أنت على الكواكب', 'You on the planets'], ['stars', '⭐', 'النجوم وأسماؤها', 'Stars & names'], ['sky', '🌌', 'سماء الليلة', 'Tonight’s sky'], ['galaxy', '🌀', 'درب التبانة والكواكب الأخرى', 'Milky Way & other worlds'], ['scale', '📏', 'أبعاد الكون والرحلات', 'Cosmic scale & trips'], ['quiz', '🏆', 'اختبار', 'Quiz']];
   function setMode(m){
-    if(!R[m]) m = 'solar'; stopAnim(); if(PVW){ PVW.dispose(); PVW = null; } if(MWV){ MWV.dispose(); MWV = null; } SS.mode = m; store.set('mode', m);
+    if(!R[m]) m = 'solar'; stopAnim(); if(PVW){ PVW.dispose(); PVW = null; } if(MWV){ MWV.dispose(); MWV = null; } if(EXV){ EXV.dispose(); EXV = null; } SS.mode = m; store.set('mode', m);
     document.querySelectorAll('#sp-modes .img-chip').forEach(c=> c.classList.toggle('active', c.dataset.m === m));
     try{ R[m](); }catch(e){ console.error('space', m, e); body.innerHTML = `<div class="ch-err">${B('تعذّر عرض هذا القسم.', 'This section could not be shown.')}</div>`; }
   }
