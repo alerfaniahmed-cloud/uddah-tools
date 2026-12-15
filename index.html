@@ -4661,7 +4661,14 @@ document.querySelectorAll('#tabs button').forEach(btn=>{
    ============================================================ */
 let currentLang = localStorage.getItem('uddah-lang') || 'ar';
 /* All calendar-date math uses UTC so results never depend on the viewer's time zone (dates are built with Date.UTC). */
-const HIJRI_FMT = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', {year:'numeric', month:'numeric', day:'numeric', timeZone:'UTC'});
+/* Some browsers (e.g. older iOS Safari) silently ignore an unsupported calendar and fall back to Gregorian, so verify the calendar that was actually applied. */
+const HIJRI_FMT = (()=>{
+  const mk = cal=> new Intl.DateTimeFormat('en-u-ca-' + cal + '-nu-latn', {year:'numeric', month:'numeric', day:'numeric', timeZone:'UTC'});
+  for(const cal of ['islamic-umalqura', 'islamic-civil', 'islamic']){
+    try{ const f = mk(cal), y = f.formatToParts(new Date(Date.UTC(2026,11,15))).find(p=> p.type === 'year'); if(y && parseInt(y.value, 10) < 1700) return f; }catch(e){}
+  }
+  return mk('islamic-umalqura');
+})();
 const HIJRI_MONTHS = {
   ar: ["محرم","صفر","ربيع الأول","ربيع الآخر","جمادى الأولى","جمادى الآخرة","رجب","شعبان","رمضان","شوال","ذو القعدة","ذو الحجة"],
   en: ["Muharram","Safar","Rabi' al-Awwal","Rabi' al-Thani","Jumada al-Awwal","Jumada al-Thani","Rajab","Sha'ban","Ramadan","Shawwal","Dhu al-Qi'dah","Dhu al-Hijjah"]
@@ -4761,7 +4768,7 @@ function findCurrentManzila(date){
 /* Live stamp in header */
 function paintStamp(){
   const now = new Date();
-  const locale = currentLang === 'en' ? 'en-US' : 'ar-SA-u-nu-latn';
+  const locale = currentLang === 'en' ? 'en-US' : 'ar-SA-u-ca-gregory-nu-latn';
   document.getElementById('stampGreg').textContent = now.toLocaleDateString(locale,{year:'numeric',month:'2-digit',day:'2-digit'});
   document.getElementById('stampHijri').textContent = formatHijri(gregorianToHijri(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))));
   document.getElementById('stampDayName').textContent = now.toLocaleDateString(currentLang === 'en' ? 'en-US' : 'ar-SA',{weekday:'long'});
@@ -4817,7 +4824,7 @@ document.getElementById('h2g-btn').addEventListener('click', ()=>{
     errBox.style.display = 'block';
     return;
   }
-  const locale = currentLang === 'en' ? 'en-US' : 'ar-SA-u-nu-latn';
+  const locale = currentLang === 'en' ? 'en-US' : 'ar-SA-u-ca-gregory-nu-latn';
   paintDateOut('h2g-out', g.getUTCDate(), g.getUTCMonth()+1, g.getUTCFullYear(), currentLang === 'en' ? '' : 'م', g.toLocaleDateString(currentLang === 'en' ? 'en-US' : 'ar-SA-u-ca-gregory-nu-latn',{month:'long', timeZone:'UTC'}), I18N[currentLang].dtMonthGreg);
   resBox.style.display = 'block';
 });
@@ -4828,7 +4835,7 @@ document.getElementById('h2g-btn').addEventListener('click', ()=>{
 /* --- Umm al-Qura official-calendar style times: prayers rounded UP to the next minute, sunrise rounded DOWN,
        and Isha = Maghrib + 120 min during Ramadan (90 min otherwise) --- */
 function uddahIsRamadan(date){
-  try{ return new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {month:'numeric'}).format(date) === '9'; }catch(e){ return false; }
+  try{ return gregorianToHijri(new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))).month === 9; }catch(e){ return false; }
 }
 function uddahPrayerTimes(lat, lng, date){
   const c = new adhan.Coordinates(lat, lng);
@@ -4860,7 +4867,7 @@ function renderPrayerOverview(){
   const tbody = document.getElementById('prayer-overview-body');
   if(!tbody || typeof adhan === 'undefined') return;
   const today = new Date();
-  const locale = currentLang === 'en' ? 'en-US' : 'ar-SA-u-nu-latn';
+  const locale = currentLang === 'en' ? 'en-US' : 'ar-SA-u-ca-gregory-nu-latn';
   const fmt = (d) => d.toLocaleTimeString(locale, {hour:'2-digit', minute:'2-digit', hour12:true, timeZone:'Asia/Riyadh'});
 
   tbody.innerHTML = '';
@@ -4929,7 +4936,7 @@ document.getElementById('prayer-btn').addEventListener('click', async ()=>{
     const prayerTimes = uddahPrayerTimes(coords.lat, coords.lng, dateObj);
 
     const tzOptions = coords.isSaudiCity ? {timeZone:'Asia/Riyadh'} : {};
-    const locale = currentLang === 'en' ? 'en-US' : 'ar-SA-u-nu-latn';
+    const locale = currentLang === 'en' ? 'en-US' : 'ar-SA-u-ca-gregory-nu-latn';
     const fmt = (d) => d.toLocaleTimeString(locale, {hour:'2-digit', minute:'2-digit', hour12:true, ...tzOptions});
 
     document.getElementById('prayer-fajr').textContent = fmt(prayerTimes.fajr);
@@ -7072,7 +7079,7 @@ function styleDateInputs(){
         if(input.value){
           const [y,m,d] = input.value.split('-').map(Number);
           const dateObj = new Date(Date.UTC(y, m-1, d));
-          const locale = currentLang === 'en' ? 'en-US' : 'ar-SA-u-nu-latn';
+          const locale = currentLang === 'en' ? 'en-US' : 'ar-SA-u-ca-gregory-nu-latn';
           label.textContent = dateObj.toLocaleDateString(locale, {year:'numeric', month:'2-digit', day:'2-digit', timeZone:'UTC'});
           label.classList.remove('placeholder');
         } else {
@@ -9313,7 +9320,7 @@ function buildPrintableHTML(title, rows, note){
       <td style="padding:14px 12px;border-bottom:1px solid #E3DDCF;font-size:15px;color:#2B2A28;">${r.label}</td>
       <td style="padding:14px 12px;border-bottom:1px solid #E3DDCF;font-size:15px;font-family:'IBM Plex Mono',monospace;font-weight:600;color:#2B2A28;">${r.value}</td>
     </tr>`).join('');
-  const todayStr = new Date().toLocaleDateString('ar-SA-u-nu-latn',{year:'numeric',month:'long',day:'numeric'});
+  const todayStr = new Date().toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{year:'numeric',month:'long',day:'numeric'});
   return `
     <div style="width:700px;background:#ffffff;padding:44px;font-family:'IBM Plex Sans Arabic',sans-serif;direction:rtl;color:#2B2A28;">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;">
@@ -13407,7 +13414,7 @@ function paCityName(){
   return o ? o.textContent.replace(/^📍\s*/, '') : '';
 }
 function paFmtTime(d){
-  const locale = currentLang === 'en' ? 'en-US' : 'ar-SA-u-nu-latn';
+  const locale = currentLang === 'en' ? 'en-US' : 'ar-SA-u-ca-gregory-nu-latn';
   const o = { hour:'2-digit', minute:'2-digit', hour12:true };
   if(paState.city !== 'auto') o.timeZone = 'Asia/Riyadh';
   return d.toLocaleTimeString(locale, o);
