@@ -726,6 +726,8 @@
   .ocr-sbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;}
   .ocr-sbar .btn{width:auto;margin:0;padding:6px 12px;font-size:.82rem;min-height:38px;}
   .ocr-sbar label{font-size:.82rem;display:flex;align-items:center;gap:6px;}
+  .ocr-sbar select{padding:6px 8px;font-size:.82rem;min-height:38px;border-radius:8px;}
+  .ocr-sbar input[type=color]{width:40px;height:38px;padding:2px;border-radius:8px;}
   .ocr-sstat{font-size:.82rem;color:var(--brass-light);min-height:1.1em;margin-bottom:4px;}
   .ocr-sscroll{overflow:auto;max-height:78vh;border:1px solid var(--border);border-radius:10px;background:var(--bg-elev-2);padding:10px;}
   .ocr-sheet{position:relative;width:100%;margin:0 auto;background:#fff;color:#111;box-shadow:0 2px 14px rgba(0,0,0,.25);overflow:hidden;direction:ltr;--ss:1;}
@@ -19461,7 +19463,7 @@ const CV_TPLS = [
     ocrxDelLine:['حذف السطر','Delete line'], ocrxNew:['ملفات جديدة','New files'],
     ocrxSheetTab:['📄 الورقة (مثل الأصل)','📄 Page (like the original)'], ocrxLinesTab:['☰ قائمة الأسطر','☰ Line list'],
     ocrxSheetHint:['هذه نفس ورقتك بشعارها وصورها. اضغط على أي نص أو رقم تريد تغييره وعدّله مكانه، وكل ما لا تلمسه يبقى كما هو في الأصل. المظلّل بالبرتقالي مشكوك فيه فراجعه.','This is your own page with its logo and pictures. Tap any text or number you want to change and edit it in place; everything you do not touch stays exactly as in the original. Orange-shaded text is doubtful, so check it.'],
-    ocrxAddText:['➕ إضافة نص','➕ Add text'], ocrxAddHint:['اضغط على المكان الذي تريد إضافة النص فيه.','Tap where you want the new text.'], ocrxNewText:['نص جديد','New text'],
+    ocrxAddText:['➕ إضافة نص','➕ Add text'], ocrxFont:['الخط','Font'], ocrxFontAuto:['تلقائي','Auto'], ocrxBold:['عريض','Bold'], ocrxColor:['اللون','Colour'], ocrxAddHint:['اضغط على المكان الذي تريد إضافة النص فيه.','Tap where you want the new text.'], ocrxNewText:['نص جديد','New text'],
     ocrxDelSel:['🗑 حذف النص المحدد','🗑 Delete selected text'], ocrxNoSel:['اضغط على نص أولاً ثم احذفه.','Tap a text first, then delete it.'],
     ocrxOrig:['إظهار النص الأصلي فوقها (للمقارنة)','Show the original text over it (to compare)'],
     ocrxPrintSheet:['🖨 طباعة / حفظ PDF بنفس الورقة','🖨 Print / save PDF of the same page'], ocrxPngSheet:['🖼 تنزيل صورة PNG','🖼 Download PNG image'], ocrxHtmlSheet:['💾 تنزيل HTML قابل للتعديل','💾 Download editable HTML'],
@@ -19494,6 +19496,11 @@ const CV_TPLS = [
         <div class="ocr-sbar">
           <button type="button" class="btn secondary" id="ocr-sadd" data-i18n="ocrxAddText"></button><button type="button" class="btn secondary" id="ocr-sdel" data-i18n="ocrxDelSel"></button>
           <button type="button" class="btn secondary" id="ocr-szout" data-i18n="ocrxZout"></button><button type="button" class="btn secondary" id="ocr-szin" data-i18n="ocrxZin"></button><button type="button" class="btn secondary" id="ocr-szfit" data-i18n="ocrxZfit"></button>
+        </div>
+        <div class="ocr-sbar">
+          <label><span data-i18n="ocrxFont"></span><select id="ocr-sfont"><option value="auto" data-i18n="ocrxFontAuto"></option><option value="Tahoma,sans-serif">Tahoma</option><option value="Arial,sans-serif">Arial</option><option value="'Segoe UI',sans-serif">Segoe UI</option><option value="'Times New Roman',serif">Times New Roman</option><option value="'Traditional Arabic',Amiri,serif">Traditional Arabic</option><option value="'Courier New',monospace">Courier New</option></select></label>
+          <button type="button" class="btn secondary" id="ocr-ssmall">A−</button><button type="button" class="btn secondary" id="ocr-sbig">A+</button><button type="button" class="btn secondary" id="ocr-sbold"><b data-i18n="ocrxBold"></b></button>
+          <label><span data-i18n="ocrxColor"></span><input type="color" id="ocr-scol" value="#111111"></label>
         </div>
         <div class="ocr-sstat" id="ocr-sstat"></div>
         <div class="ocr-sscroll"><div class="ocr-sheet" id="ocr-sheet"></div></div>
@@ -19776,7 +19783,8 @@ const CV_TPLS = [
   const ocrLnRtl = l=>{ if(ocr.dir !== 'auto') return ocr.dir === 'rtl'; if(l.rtl == null) l.rtl = ocrFirstRtl(l.text); return l.rtl; };
   const ocrLineLow = l=> !!(l.words && !l.edited && l.words.some(w=> ocrIsLow(w)));
   const ocrLoadImg = url=> new Promise((res, rej)=>{ const i = new Image(); i.onload = ()=> res(i); i.onerror = rej; i.src = url; });
-  const ocrPadOf = b=> Math.max(2, (b.y1 - b.y0) * 0.12);
+  const ocrPadOf = b=> Math.max(3, (b.y1 - b.y0) * 0.2);
+  const ocrFam = ()=> ocr.font && ocr.font !== 'auto' ? ocr.font + ',' + OCR_FONT : OCR_FONT;
   /* reads the page once: per text, the paper colour around it (to wipe it cleanly) and the ink colour (to rewrite it the same) */
   function ocrBackdrop(pg){
     if(pg.bgP) return pg.bgP;
@@ -19796,9 +19804,9 @@ const CV_TPLS = [
           const ix0 = cl(Math.floor(b.x0 * sx), W - 1), ix1 = cl(Math.ceil(b.x1 * sx), W - 1), iy0 = cl(Math.floor(b.y0 * sy), Hh - 1), iy1 = cl(Math.ceil(b.y1 * sy), Hh - 1);
           for(let py = iy0; py <= iy1; py += 2) for(let px = ix0; px <= ix1; px += 2){ const i = (py * W + px) * 4, dist = Math.abs(d[i] - br) + Math.abs(d[i + 1] - bg) + Math.abs(d[i + 2] - bb); if(dist > 110) cand.push([dist, d[i], d[i + 1], d[i + 2]]); }
           let col = (br + bg + bb) / 3 > 140 ? '#111' : '#f4f4f4';
-          if(cand.length >= 4){ cand.sort((p, q)=> q[0] - p[0]); const n = Math.max(2, Math.ceil(cand.length * 0.2)); let r = 0, g = 0, bl = 0; for(let k = 0; k < n; k++){ r += cand[k][1]; g += cand[k][2]; bl += cand[k][3]; } col = 'rgb(' + Math.round(r / n) + ',' + Math.round(g / n) + ',' + Math.round(bl / n) + ')'; }
+          if(cand.length >= 4){ cand.sort((p, q)=> q[0] - p[0]); const n = Math.max(2, Math.ceil(cand.length * 0.08)); let r = 0, g = 0, bl = 0; for(let k = 0; k < n; k++){ r += cand[k][1]; g += cand[k][2]; bl += cand[k][3]; } col = 'rgb(' + Math.round(r / n) + ',' + Math.round(g / n) + ',' + Math.round(bl / n) + ')'; }
           const bgc = 'rgb(' + br + ',' + bg + ',' + bb + ')';
-          ls.forEach(l=>{ l.col = col; l.bgc = bgc; });
+          const area = (ix1 - ix0 + 1) * (iy1 - iy0 + 1); ls.forEach(l=>{ l.col = col; l.bgc = bgc; l.ink = cand.length * 4 / Math.max(1, area); });
         });
         pg.bgCanvas = c; return true;
       }catch(e){ pg.bgCanvas = null; return false; }
@@ -19812,17 +19820,30 @@ const CV_TPLS = [
       const W = c.width, Hh = c.height, sx = W / pg.w, sy = Hh / pg.h, pad = ocrPadOf(b), cl = (v, m)=> Math.max(0, Math.min(m, v));
       const X0 = cl(Math.floor((b.x0 - pad) * sx), W - 1), X1 = cl(Math.ceil((b.x1 + pad) * sx), W - 1), Y0 = cl(Math.floor((b.y0 - pad) * sy), Hh - 1), Y1 = cl(Math.ceil((b.y1 + pad) * sy), Hh - 1);
       const w = X1 - X0 + 1, h = Y1 - Y0 + 1; if(w < 2 || h < 2) return null;
-      const m = 3, ys0 = Math.max(0, Y0 - m), ys1 = Math.min(Hh - 1, Y1 + m), tn = Y0 - ys0, bn = ys1 - Y1, rows = ys1 - ys0 + 1;
-      const d = c.getContext('2d', { willReadFrequently:true }).getImageData(X0, ys0, w, rows).data;
+      const m = 4, ys0 = Math.max(0, Y0 - m), ys1 = Math.min(Hh - 1, Y1 + m), tn = Y0 - ys0, bn = ys1 - Y1, rows = ys1 - ys0 + 1;
+      const ctx = c.getContext('2d', { willReadFrequently:true }), d = ctx.getImageData(X0, ys0, w, rows).data;
       const avg = (x, r0, n)=>{ let r = 0, g = 0, bl = 0; for(let k = 0; k < n; k++){ const i = ((r0 + k) * w + x) * 4; r += d[i]; g += d[i + 1]; bl += d[i + 2]; } return [r / n, g / n, bl / n]; };
       let T = [], B = [];
       for(let x = 0; x < w; x++){ T.push(tn > 0 ? avg(x, 0, tn) : null); B.push(bn > 0 ? avg(x, rows - bn, bn) : null); }
       for(let x = 0; x < w; x++){ if(!T[x]) T[x] = B[x]; if(!B[x]) B[x] = T[x]; }
       if(!T[0]) return null;
-      const sm = A=>{ const R = 8, o = []; for(let x = 0; x < w; x++){ let r = 0, g = 0, bl = 0, n = 0; for(let k = Math.max(0, x - R); k <= Math.min(w - 1, x + R); k++){ r += A[k][0]; g += A[k][1]; bl += A[k][2]; n++; } o.push([r / n, g / n, bl / n]); } return o; };
+      const sm = A=>{ const R = 10, o = []; for(let x = 0; x < w; x++){ let r = 0, g = 0, bl = 0, n = 0; for(let k = Math.max(0, x - R); k <= Math.min(w - 1, x + R); k++){ r += A[k][0]; g += A[k][1]; bl += A[k][2]; n++; } o.push([r / n, g / n, bl / n]); } return o; };
       T = sm(T); B = sm(B);
+      /* expected paper at (x,y): straight blend between the clean rows above and below */
+      const ex = (x, y)=>{ const t = (y + 0.5) / h, a = T[x], z = B[x]; return [a[0] * (1 - t) + z[0] * t, a[1] * (1 - t) + z[1] * t, a[2] * (1 - t) + z[2] * t]; };
+      /* the paper's own grain, measured on the clean rows, sets how far a pixel must differ to count as ink */
+      let nd = 0, nn = 0; for(let x = 0; x < w; x++){ for(let k = 0; k < tn; k++){ const i = (k * w + x) * 4; nd += Math.abs(d[i] - T[x][0]) + Math.abs(d[i + 1] - T[x][1]) + Math.abs(d[i + 2] - T[x][2]); nn++; } }
+      const thr = Math.max(34, (nn ? nd / nn : 0) * 4);
+      let mk = new Uint8Array(w * h);
+      for(let y = 0; y < h; y++){ for(let x = 0; x < w; x++){ const i = ((y + tn) * w + x) * 4, e = ex(x, y); if(Math.abs(d[i] - e[0]) + Math.abs(d[i + 1] - e[1]) + Math.abs(d[i + 2] - e[2]) > thr) mk[y * w + x] = 1; } }
+      const r = Math.max(2, Math.round(h * 0.07)), dil = (src, horiz)=>{ const o = new Uint8Array(w * h);
+        for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){ if(!src[y * w + x]) continue; if(horiz){ for(let k = Math.max(0, x - r); k <= Math.min(w - 1, x + r); k++) o[y * w + k] = 1; } else { for(let k = Math.max(0, y - r); k <= Math.min(h - 1, y + r); k++) o[k * w + x] = 1; } }
+        return o; };
+      mk = dil(dil(mk, true), false);
       const p = document.createElement('canvas'); p.width = w; p.height = h; const px = p.getContext('2d'), im = px.createImageData(w, h);
-      for(let y = 0; y < h; y++){ const t = (y + 0.5) / h; for(let x = 0; x < w; x++){ const i = (y * w + x) * 4; im.data[i] = T[x][0] * (1 - t) + B[x][0] * t; im.data[i + 1] = T[x][1] * (1 - t) + B[x][1] * t; im.data[i + 2] = T[x][2] * (1 - t) + B[x][2] * t; im.data[i + 3] = 255; } }
+      for(let y = 0; y < h; y++){ for(let x = 0; x < w; x++){ const i = (y * w + x) * 4, s = ((y + tn) * w + x) * 4;
+        if(mk[y * w + x]){ const e = ex(x, y); im.data[i] = e[0]; im.data[i + 1] = e[1]; im.data[i + 2] = e[2]; } else { im.data[i] = d[s]; im.data[i + 1] = d[s + 1]; im.data[i + 2] = d[s + 2]; }
+        im.data[i + 3] = 255; } }
       px.putImageData(im, 0, 0); b._pt = { canvas:p, url:p.toDataURL('image/png') }; return b._pt;
     }catch(e){ return null; }
   }
@@ -19838,6 +19859,15 @@ const CV_TPLS = [
     pg.snap.forEach(l=>{ if(l.bbox && !pg.lines.includes(l) && !live.has(l.bbox) && !seen.has(l.bbox)){ seen.add(l.bbox); out.push(l); } });
     return out;
   }
+  /* bold or regular: compare the ink density of the real text with the same text drawn regular */
+  function ocrAutoWeight(l, bw, bh){
+    try{
+      const w = Math.max(8, Math.ceil(bw)), h = Math.max(8, Math.ceil(bh)), c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d', { willReadFrequently:true }); x.font = '400 ' + l.fs + 'px ' + OCR_FONT; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = '#000'; x.fillText(l.text, 0, h / 2);
+      const d = x.getImageData(0, 0, w, h).data; let n = 0; for(let i = 3; i < d.length; i += 4) if(d[i] > 128) n++;
+      return l.ink > (n / (w * h)) * 1.35 ? 700 : 400;
+    }catch(e){ return 400; }
+  }
   function ocrSheetItems(pg){
     const out = []; let prev = null, same = 0;
     pg.lines.forEach((l, li)=>{
@@ -19845,6 +19875,7 @@ const CV_TPLS = [
       const b = l.bbox, bw = Math.max(1, b.x1 - b.x0), bh = Math.max(1, b.y1 - b.y0), pad = ocrPadOf(b);
       same = prev && prev === b ? same + 1 : 0; prev = b;   /* lines split from one line share its box: stack them */
       if(l.fs == null){ const w100 = l.text ? ocrTw(l.text, 100) : 0; let fs = w100 > 0 ? bw / w100 * 100 : bh; fs = Math.min(fs, bh * 1.1); l.fs = Math.max(5, fs); }
+      if(l.fw == null && l.ink != null && l.text) l.fw = ocrAutoWeight(l, bw, bh);
       out.push({ li, l, same, b, x0:b.x0 - pad, x1:b.x1 + pad, ty:b.y0 - pad + same * bh * 1.15, w:bw + 2 * pad, h:bh + 2 * pad, fs:l.fs, rtl:ocrLnRtl(l) });
     });
     return out;
@@ -19868,6 +19899,7 @@ const CV_TPLS = [
       d.style.setProperty('--c', it.l.col || '#111'); d.style.setProperty('--b', it.l.bgc || 'transparent');
       d._pb = ()=>{ if(it.same || !pg.bgCanvas) return; d.style.setProperty('--b', ocrWipeCss(pg, it.l, it.rtl, 'calc(var(--ss) * ' + it.w.toFixed(1) + 'px)', 'calc(var(--ss) * ' + it.h.toFixed(1) + 'px)')); };
       if(it.l.edited) d._pb();
+      d.style.fontFamily = ocrFam(); d.style.fontWeight = String(it.l.fw || 400);
       d.style.top = (it.ty / pg.h * 100) + '%'; d.style.fontSize = 'calc(var(--ss) * ' + it.fs.toFixed(2) + 'px)';
       d.style.minWidth = 'calc(var(--ss) * ' + it.w.toFixed(1) + 'px)'; d.style.lineHeight = 'calc(var(--ss) * ' + it.h.toFixed(1) + 'px)'; d.style.height = 'calc(var(--ss) * ' + it.h.toFixed(1) + 'px)';
       if(it.rtl) d.style.right = ((1 - it.x1 / pg.w) * 100) + '%'; else d.style.left = (it.x0 / pg.w * 100) + '%';
@@ -19884,7 +19916,7 @@ const CV_TPLS = [
     ocrSheetItems(pg).forEach(it=>{
       if(!it.l.edited) return;
       const pp = it.same ? null : ocrPatch(pg, it.b); if(pp) x.drawImage(pp.canvas, it.x0 * sc, it.ty * sc, it.w * sc, it.h * sc); else { x.fillStyle = it.l.bgc || 'rgba(0,0,0,0)'; x.fillRect(it.x0 * sc, it.ty * sc, it.w * sc, it.h * sc); }
-      if(!it.l.text) return; x.fillStyle = it.l.col || '#111'; x.font = '400 ' + (it.fs * sc) + 'px ' + OCR_FONT; x.direction = it.rtl ? 'rtl' : 'ltr'; x.textAlign = it.rtl ? 'right' : 'left';
+      if(!it.l.text) return; x.fillStyle = it.l.col || '#111'; x.font = (it.l.fw || 400) + ' ' + (it.fs * sc) + 'px ' + ocrFam(); x.direction = it.rtl ? 'rtl' : 'ltr'; x.textAlign = it.rtl ? 'right' : 'left';
       x.fillText(it.l.text, (it.rtl ? it.x1 : it.x0) * sc, (it.ty + it.h / 2) * sc);
     });
     return toBlob(c, 'image/png');
@@ -19897,7 +19929,7 @@ const CV_TPLS = [
       const k = pg.k, W = pg.w * k, H = pg.h * k; maxW = Math.max(maxW, W);
       const pt = v=> (v * k).toFixed(2) + 'pt';
       const covers = ocrGone(pg).map(l=>{ const b = l.bbox, pad = ocrPadOf(b); return '<div class="cv" style="background:' + ocrWipeCss(pg, l, false, '100%', '100%').replace(/"/g, "'") + ';left:' + pt(b.x0 - pad) + ';top:' + pt(b.y0 - pad) + ';width:' + pt(b.x1 - b.x0 + 2 * pad) + ';height:' + pt(b.y1 - b.y0 + 2 * pad) + '"></div>'; }).join('');
-      const items = ocrSheetItems(pg).map(it=> '<div class="sl' + (it.l.edited ? ' ed' : '') + '" contenteditable="true" spellcheck="false" dir="' + (it.rtl ? 'rtl' : 'ltr') + '" style="--c:' + (it.l.col || '#111') + ';--b:' + (it.same ? (it.l.bgc || 'transparent') : ocrWipeCss(pg, it.l, it.rtl, pt(it.w), pt(it.h))).replace(/"/g, "'") + ';top:' + pt(it.ty) + ';min-width:' + pt(it.w) + ';height:' + pt(it.h) + ';line-height:' + pt(it.h) + ';font-size:' + pt(it.fs) + ';' + (it.rtl ? 'right:' + pt(pg.w - it.x1) : 'left:' + pt(it.x0)) + '">' + e(it.l.text) + '</div>').join('');
+      const items = ocrSheetItems(pg).map(it=> '<div class="sl' + (it.l.edited ? ' ed' : '') + '" contenteditable="true" spellcheck="false" dir="' + (it.rtl ? 'rtl' : 'ltr') + '" style="--c:' + (it.l.col || '#111') + ';--b:' + (it.same ? (it.l.bgc || 'transparent') : ocrWipeCss(pg, it.l, it.rtl, pt(it.w), pt(it.h))).replace(/"/g, "'") + ';top:' + pt(it.ty) + ';min-width:' + pt(it.w) + ';height:' + pt(it.h) + ';line-height:' + pt(it.h) + ';font-size:' + pt(it.fs) + ';font-weight:' + (it.l.fw || 400) + ';font-family:' + ocrFam().replace(/"/g, "'") + ';' + (it.rtl ? 'right:' + pt(pg.w - it.x1) : 'left:' + pt(it.x0)) + '">' + e(it.l.text) + '</div>').join('');
       const bgd = pg.bgCanvas ? 'background:#fff url(' + pg.bgCanvas.toDataURL('image/jpeg', 0.9) + ') 0 0/100% 100% no-repeat;' : '';
       return '<section class="pg" style="' + bgd + 'width:' + pt(pg.w) + ';height:' + pt(pg.h) + '">' + covers + items + '</section>';
     });
@@ -19933,7 +19965,7 @@ const CV_TPLS = [
       const pg = ocrPg(), r = sh.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * pg.w, y = (e.clientY - r.top) / r.height * pg.h;
       const fss = pg.lines.map(l=> l.fs).filter(v=> v).sort((a, b)=> a - b), fs = fss.length ? fss[fss.length >> 1] : 24, txt = t('ocrxNewText');
       const rtl = ocr.dir === 'auto' ? ocrIsRtl(txt) : ocr.dir === 'rtl', w = Math.max(fs * 3, ocrTw(txt, fs)), b = rtl ? { x0:x - w, x1:x } : { x0:x, x1:x + w };
-      const ln = { text:txt, c:100, words:null, bbox:{ x0:b.x0, x1:b.x1, y0:y - fs * 0.625, y1:y + fs * 0.625 }, edited:true, newPara:true, fs, rtl, col:'#111', bgc:'transparent' };
+      const ln = { text:txt, c:100, words:null, bbox:{ x0:b.x0, x1:b.x1, y0:y - fs * 0.625, y1:y + fs * 0.625 }, edited:true, newPara:true, fs, col:'#111', bgc:'transparent' };
       let at = pg.lines.findIndex(l=> l.bbox && l.bbox.y0 > ln.bbox.y0 + fs * 0.5); if(at < 0) at = pg.lines.length;
       pg.lines.splice(at, 0, ln); setAdd(false); ocrLines(); ocrUpdateStats();
       const d = sh.querySelector('.sl[data-li="' + at + '"]'); if(d){ d.focus(); const rg = document.createRange(); rg.selectNodeContents(d); const s = getSelection(); s.removeAllRanges(); s.addRange(rg); }
@@ -19942,6 +19974,15 @@ const CV_TPLS = [
       const pg = ocrPg(); if(ocr.sfocus == null || !pg.lines[ocr.sfocus]){ $('ocr-sstat').textContent = t('ocrxNoSel'); return; }
       pg.lines.splice(ocr.sfocus, 1); ocr.sfocus = null; $('ocr-sstat').textContent = ''; ocrLines(); ocrUpdateStats();
     });
+    const selLine = ()=>{ const pg = ocrPg(), li = ocr.sfocus; if(li == null || !pg.lines[li]){ $('ocr-sstat').textContent = t('ocrxNoSel'); return null; } $('ocr-sstat').textContent = ''; return { l:pg.lines[li], d:sh.querySelector('.sl[data-li="' + li + '"]') }; };
+    const touch = s=>{ s.l.edited = true; if(s.d){ if(!s.d.classList.contains('ed') && s.d._pb) s.d._pb(); s.d.classList.add('ed'); s.d.classList.remove('lw'); } ocrUpdateStats(); };
+    const hex = col=>{ const c = document.createElement('canvas').getContext('2d'); c.fillStyle = '#111111'; c.fillStyle = col || '#111111'; return c.fillStyle; };
+    $('ocr-sfont').addEventListener('change', ()=>{ ocr.font = $('ocr-sfont').value; sh.querySelectorAll('.sl').forEach(d=>{ d.style.fontFamily = ocrFam(); }); });
+    const size = k=>{ const s = selLine(); if(!s) return; s.l.fs = Math.max(5, s.l.fs * k); if(s.d) s.d.style.fontSize = 'calc(var(--ss) * ' + s.l.fs.toFixed(2) + 'px)'; touch(s); };
+    $('ocr-sbig').addEventListener('click', ()=> size(1.05)); $('ocr-ssmall').addEventListener('click', ()=> size(0.95));
+    $('ocr-sbold').addEventListener('click', ()=>{ const s = selLine(); if(!s) return; s.l.fw = s.l.fw === 700 ? 400 : 700; if(s.d) s.d.style.fontWeight = String(s.l.fw); touch(s); });
+    $('ocr-scol').addEventListener('input', ()=>{ const s = selLine(); if(!s) return; s.l.col = $('ocr-scol').value; if(s.d) s.d.style.setProperty('--c', s.l.col); touch(s); });
+    sh.addEventListener('focusin', e=>{ const d = e.target.closest && e.target.closest('.sl'); if(!d) return; const l = ocrPg().lines[+d.dataset.li]; if(l) $('ocr-scol').value = hex(l.col); });
     const zoom = f=>{ ocr.szoom = Math.max(0.5, Math.min(3, f)); sh.style.width = (ocr.szoom * 100) + '%'; ocrSheetFit(); };
     $('ocr-szin').addEventListener('click', ()=> zoom(ocr.szoom * 1.25)); $('ocr-szout').addEventListener('click', ()=> zoom(ocr.szoom / 1.25)); $('ocr-szfit').addEventListener('click', ()=> zoom(1));
     if(window.ResizeObserver) new ResizeObserver(()=> ocrSheetFit()).observe(sh);
