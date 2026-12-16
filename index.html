@@ -837,6 +837,14 @@
   .sp-vr button.on{border-color:#ffd37a;background:rgba(184,134,59,.45);}
   .sp-vr #sp-vrnm{min-width:110px;text-align:center;font-weight:700;text-shadow:0 1px 4px #000;}
   .sp-vrmsg{position:absolute;left:12px;right:12px;top:max(64px,calc(env(safe-area-inset-top) + 58px));text-align:center;font-size:.95rem;background:rgba(0,0,0,.6);padding:8px 12px;border-radius:10px;pointer-events:none;transition:opacity .4s;opacity:0;}
+  .sp-vr #sp-vrgl{position:absolute;left:0;top:0;display:none;}
+  .sp-vr #sp-vrc{position:absolute;left:0;top:0;}
+  .sp-vrb3{top:auto;bottom:max(10px,env(safe-area-inset-bottom));gap:5px;}
+  .sp-vrb3 button{min-height:40px;padding:5px 9px;font-size:.84rem;}
+  .sp-vrb3 input[type=range]{width:min(34vw,170px);accent-color:#ffd37a;}
+  .sp-vrdest{position:absolute;left:0;right:0;bottom:calc(100% + 6px);max-height:44vh;overflow:auto;background:rgba(6,10,24,.92);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:6px;display:flex;flex-wrap:wrap;gap:5px;justify-content:center;}
+  .sp-vrdest[hidden]{display:none;}
+  .sp-vrdest .sp-vrg{width:100%;text-align:center;font-weight:700;color:#ffd37a;font-size:.85rem;margin-top:4px;}
   @media (max-width:640px){.sp-vrmsg{top:max(112px,calc(env(safe-area-inset-top) + 106px));}}
   .sp-pc{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;border:1px solid var(--border);background:var(--bg-elev-2);color:inherit;font:inherit;font-size:.88rem;cursor:pointer;min-height:40px;}
   .sp-pi{display:inline-block;border-radius:50%;flex:none;vertical-align:middle;}
@@ -25655,18 +25663,19 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
   function vrOpen(){
     if(VRX) return; const D = Math.PI / 180, STC = ['#ffffff', '#ffe9c4', '#cfe0ff', '#ffd2a1'], SK = vrStars();
     const ov = document.createElement('div'); ov.id = 'sp-vr'; ov.className = 'sp-vr';
-    ov.innerHTML = `<canvas id="sp-vrc"></canvas><div class="sp-vrui" id="sp-vrui"><div class="sp-vrbar"><button type="button" id="sp-vrx" aria-label="${B('إغلاق', 'Close')}">✕</button><button type="button" data-sc="planet" class="on">🪐 ${B('كوكب', 'Planet')}</button><button type="button" data-sc="sky">✨ ${B('سماء الليل', 'Night sky')}</button><button type="button" id="sp-vrst">🥽 ${B('نظارة (شاشتان)', 'Headset (2 eyes)')}</button><button type="button" id="sp-vrre">⟲ ${B('توسيط', 'Recentre')}</button></div>
-      <div class="sp-vrbar sp-vrb2" id="sp-vrb2"><button type="button" id="sp-vrpv">◀</button><span id="sp-vrnm"></span><button type="button" id="sp-vrnx">▶</button><button type="button" id="sp-vrzm">－</button><button type="button" id="sp-vrzp">＋</button></div></div><div class="sp-vrmsg" id="sp-vrmsg"></div>`;
+    ov.innerHTML = `<canvas id="sp-vrgl"></canvas><canvas id="sp-vrc"></canvas><div class="sp-vrui" id="sp-vrui"><div class="sp-vrbar"><button type="button" id="sp-vrx" aria-label="${B('إغلاق', 'Close')}">✕</button><button type="button" data-sc="planet" class="on">🪐 ${B('كوكب', 'Planet')}</button><button type="button" data-sc="sky">✨ ${B('سماء الليل', 'Night sky')}</button><button type="button" data-sc="fly">🚀 ${B('رحلة', 'Journey')}</button><button type="button" id="sp-vrst">🥽 ${B('نظارة (شاشتان)', 'Headset (2 eyes)')}</button><button type="button" id="sp-vrre">⟲ ${B('توسيط', 'Recentre')}</button></div>
+      <div class="sp-vrbar sp-vrb2" id="sp-vrb2"><button type="button" id="sp-vrpv">◀</button><span id="sp-vrnm"></span><button type="button" id="sp-vrnx">▶</button><button type="button" id="sp-vrzm">－</button><button type="button" id="sp-vrzp">＋</button></div>
+      <div class="sp-vrbar sp-vrb3" id="sp-vrb3"><div class="sp-vrdest" id="sp-vrdest" hidden></div><button type="button" id="sp-vrgo2" class="on">🚀</button><button type="button" id="sp-vrrv">⏪ ${B('عكس', 'Reverse')}</button><button type="button" id="sp-vrbk">🛑 ${B('فرملة', 'Brake')}</button><button type="button" id="sp-vrau" class="on">🤖</button><input type="range" id="sp-vrsp" min="0" max="100" value="50" aria-label="${B('السرعة', 'Speed')}"><button type="button" id="sp-vrdt">📍 ${B('الوجهات', 'Destinations')}</button><button type="button" id="sp-vrgz">🎯 ${B('اذهب إلى ما أنظر إليه', 'Go to what I look at')}</button></div></div><div class="sp-vrmsg" id="sp-vrmsg"></div>`;
     document.body.appendChild(ov); document.documentElement.classList.add('sp-nos');
-    const cv = ov.querySelector('#sp-vrc'), c = cv.getContext('2d'), msg = ov.querySelector('#sp-vrmsg');
+    let FL = null; const cv = ov.querySelector('#sp-vrc'), c = cv.getContext('2d'), msg = ov.querySelector('#sp-vrmsg');
     const S = { scene:'planet', pi:3, zi:1, stereo:false, ui:true, yaw:0, pitch:0.05, psi:0, needC:true, dead:false, spin:0, lastSp:0, gaze:null, t0:performance.now() };
     const ori = { has:false, a:0, b:0, g:0, t:0 };
     let gl = null, pr = null; try{ const g = document.createElement('canvas'); g.width = g.height = 512; pr = makeGL(g, true); if(pr) gl = g; }catch(e){ pr = null; }
     const say = (t, ms)=>{ msg.textContent = t; msg.style.opacity = t ? 1 : 0; clearTimeout(say.h); if(t && ms) say.h = setTimeout(()=>{ msg.style.opacity = 0; }, ms); };
     const planetName = ()=> B(VRP[S.pi][1], VRP[S.pi][2]);
-    const upd = ()=>{ ov.querySelectorAll('[data-sc]').forEach(b=> b.classList.toggle('on', b.dataset.sc === S.scene)); ov.querySelector('#sp-vrb2').style.display = S.scene === 'planet' ? '' : 'none'; ov.querySelector('#sp-vrnm').textContent = planetName(); ov.querySelector('#sp-vrst').classList.toggle('on', S.stereo); ov.querySelector('#sp-vrui').style.display = S.ui ? '' : 'none'; };
+    const upd = ()=>{ ov.querySelectorAll('[data-sc]').forEach(b=> b.classList.toggle('on', b.dataset.sc === S.scene)); ov.querySelector('#sp-vrb2').style.display = S.scene === 'planet' ? '' : 'none'; ov.querySelector('#sp-vrb3').style.display = S.scene === 'fly' ? '' : 'none'; if(FL) FL.syncUI(); ov.querySelector('#sp-vrnm').textContent = planetName(); ov.querySelector('#sp-vrst').classList.toggle('on', S.stereo); ov.querySelector('#sp-vrui').style.display = S.ui ? '' : 'none'; };
     const loadPl = ()=>{ photoLoad(VRP[S.pi][0]); S.lastSp = 0; upd(); };
-    const sizeCv = ()=>{ const dpr = Math.min(window.devicePixelRatio || 1, 2), w = window.innerWidth, h = window.innerHeight; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px'; S.dpr = dpr; };
+    const sizeCv = ()=>{ const dpr = Math.min(window.devicePixelRatio || 1, 2), w = window.innerWidth, h = window.innerHeight; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px'; S.dpr = dpr; const g2 = ov.querySelector('#sp-vrgl'); g2.style.width = w + 'px'; g2.style.height = h + 'px'; if(FL) FL.resize(cv.width, cv.height); };
     sizeCv();
     /* ---- orientation ---- */
     const scrAng = ()=>{ let a = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (typeof window.orientation === 'number' ? window.orientation : 0); return ((a % 360) + 360) % 360; };
@@ -25743,8 +25752,14 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
     let raf = 0, lastT = performance.now();
     function frame(now){
       if(S.dead) return; raf = requestAnimationFrame(frame); const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now; S.spin += dt * 0.12;
-      const W = cv.width, H = cv.height, dpr = S.dpr; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#02030a'; c.fillRect(0, 0, W, H); c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const w = W / dpr, h = H / dpr, bs = basis(); S.gaze = gazeTest(bs);
+      const W = cv.width, H = cv.height, dpr = S.dpr; const w = W / dpr, h = H / dpr;
+      if(S.scene === 'fly'){
+        if(!FL){ try{ FL = vrFlight({ S, ov, cv, c, say, D, ori, upd }); FL.resize(cv.width, cv.height); upd(); say(B('🚀 رحلة: تبدأ من الأرض. اضغط «إقلاع». ثم وجّه الجوال نحو أي كوكب أو نجم، أو اختر «الوجهات».', '🚀 Journey: it starts on Earth. Press “Launch”. Then aim your phone at any planet or star, or pick “Destinations”.'), 9000); }catch(e){ console.error('flight', e); S.scene = 'planet'; upd(); say(B('تعذّر تشغيل الرحلة على هذا الجهاز', 'The journey could not start on this device'), 4000); return; } }
+        S.gaze = null; try{ FL.frame(now, dt, w, h, FL.applyQ(basis()), dpr); }catch(e){ console.error('flight frame', e); }
+        return; }
+      if(FL) FL.hide();
+      c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#02030a'; c.fillRect(0, 0, W, H); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const bs = basis(); S.gaze = gazeTest(bs);
       if(S.stereo){ const f = 0.5 * Math.max(w / 2, h) / Math.tan(47 * D); eye(0, w / 2, h, 1, bs, now, f); eye(w / 2, w / 2, h, -1, bs, now, f); c.fillStyle = '#000'; c.fillRect(w / 2 - 1, 0, 2, h); }
       else { const f = 0.5 * Math.max(w, h) / Math.tan(36 * D); eye(0, w, h, 0, bs, now, f); }
     }
@@ -25759,17 +25774,262 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
     let dr = null, moved = 0, lastTap = 0;
     cv.addEventListener('pointerdown', e=>{ dr = { x:e.clientX, y:e.clientY }; moved = 0; try{ cv.setPointerCapture(e.pointerId); }catch(e2){} });
     cv.addEventListener('pointermove', e=>{ if(!dr) return; const dx = e.clientX - dr.x, dy = e.clientY - dr.y; dr = { x:e.clientX, y:e.clientY }; moved += Math.abs(dx) + Math.abs(dy); if(!(ori.has && performance.now() - ori.t < 2500)){ S.yaw -= dx * 0.005; S.pitch = Math.max(-1.45, Math.min(1.45, S.pitch + dy * 0.005)); } });
-    cv.addEventListener('pointerup', ()=>{ if(dr && moved < 8){ const t = performance.now(); if(t - lastTap < 350){ S.needC = true; S.yaw = 0; S.pitch = 0.05; say(B('تم التوسيط', 'Recentred'), 1200); } else if(S.stereo){ if(S.scene === 'planet') go(1); else { S.stereo = false; S.ui = true; upd(); } } else { S.ui = !S.ui; upd(); } lastTap = t; } dr = null; });
+    cv.addEventListener('pointerup', ()=>{ if(dr && moved < 8){ const t = performance.now(); if(t - lastTap < 350){ S.needC = true; S.yaw = 0; S.pitch = 0.05; say(B('تم التوسيط', 'Recentred'), 1200); } else if(S.stereo){ if(S.scene === 'planet') go(1); else if(S.scene === 'fly' && FL){ FL.F.phase === 'free' ? (FL.F.on = !FL.F.on, FL.F.ap = false) : 0; say(FL.F.on ? B('المحرك يعمل', 'Engine on') : B('المحرك متوقف', 'Engine off'), 1200); } else { S.stereo = false; S.ui = true; upd(); } } else { S.ui = !S.ui; upd(); } lastTap = t; } dr = null; });
     const onRes = ()=> sizeCv(); window.addEventListener('resize', onRes); window.addEventListener('orientationchange', onRes);
-    const onKey = e=>{ if(e.key === 'Escape') vrClose(); else if(e.key === 'ArrowRight') go(1); else if(e.key === 'ArrowLeft') go(-1); };
+    const onKey = e=>{ if(e.key === 'Escape') vrClose(); else if(S.scene === 'fly'){ if(e.key === ' ' && FL && FL.F.phase === 'free'){ FL.F.on = !FL.F.on; FL.F.ap = false; FL.syncUI(); e.preventDefault(); } } else if(e.key === 'ArrowRight') go(1); else if(e.key === 'ArrowLeft') go(-1); };
     document.addEventListener('keydown', onKey);
     function vrClose(){ if(S.dead) return; S.dead = true; cancelAnimationFrame(raf); window.removeEventListener('deviceorientation', onOri, true); window.removeEventListener('resize', onRes); window.removeEventListener('orientationchange', onRes); document.removeEventListener('keydown', onKey);
       try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} try{ if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); }catch(e){} try{ wl && wl.release(); }catch(e){}
       ov.remove(); document.documentElement.classList.remove('sp-nos'); VRX = null; }
-    VRX = { close:vrClose, S, ori, SK, basis };
+    VRX = { close:vrClose, S, ori, SK, basis, get FL(){ return FL; } };
     loadPl(); say(B('نظرة سريعة: حرّك جوالك لتنظر حولك. ✕ للخروج.', 'Quick tip: move your phone to look around. ✕ to leave.'), 5000); raf = requestAnimationFrame(frame);
   }
   window.uddahVR = { open:vrOpen, get state(){ return VRX; } };
+  /* ============ VR FLIGHT: from the launch pad on Earth, out through the Solar System and across the Milky Way ============ */
+  const FL_LY_KM = 9.4607e12, FL_AU = 1 / 63241.0771, FL_EPS = 23.4393 * Math.PI / 180;
+  function vrUniverse(){
+    if(vrUniverse.u) return vrUniverse.u;
+    const D = Math.PI / 180; let sd = 4242; const rnd = ()=> (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296, gau = ()=> Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(6.2832 * rnd());
+    const A = [[-0.0548755604, 0.4941094279, -0.8676661490], [-0.8734370902, -0.4448296300, -0.1980763734], [-0.4838350155, 0.7469822445, 0.4559837762]];
+    const g2e = (x, y, z)=> [A[0][0] * x + A[1][0] * y + A[2][0] * z, A[0][1] * x + A[1][1] * y + A[2][1] * z, A[0][2] * x + A[1][2] * y + A[2][2] * z];
+    const R0 = 26000, TP = 0.2217, BAR = -Math.PI / 2 - 0.471, ARMS = [16300, 21500, 32000, 44000], arr = [];
+    const add = (p, M, tier, t)=>{ arr.push(p[0], p[1], p[2], M, tier, t, rnd()); };
+    const absM = ()=>{ const u = rnd(); return u < 0.72 ? 9 + rnd() * 7 : u < 0.92 ? 5 + rnd() * 4 : u < 0.985 ? 1 + rnd() * 4 : -3 + rnd() * 4; };
+    const tOf = M=> M > 8 ? 0.85 + 0.15 * rnd() : M > 4 ? 0.5 + 0.35 * rnd() : 0.05 + 0.4 * rnd();
+    /* tier 0: the Sun's own neighbourhood (60 light-years) */
+    for(let i = 0; i < 2600; i++){ const r = 60 * Math.cbrt(rnd()), z = 2 * rnd() - 1, ph = 6.2832 * rnd(), q = Math.sqrt(1 - z * z), M = absM(); add([r * q * Math.cos(ph), r * q * Math.sin(ph), r * z], M, 0, tOf(M)); }
+    /* tier 1: the local disc, 2600 light-years, bright stars only */
+    for(let i = 0; i < 36000; i++){ const r = 3500 * Math.sqrt(rnd()), ph = 6.2832 * rnd(), M = -3 + 6.5 * Math.pow(rnd(), 1.4); add(g2e(r * Math.cos(ph), r * Math.sin(ph), gau() * 320), M, 1, tOf(M)); }
+    /* tier 2 (stars of the whole galaxy) and tier 3 (soft glow of arms, bar and bulge) */
+    const armW = (R, t)=>{ let w = 0.07; for(const r0 of ARMS){ const ta = Math.log(R / r0) / TP - Math.PI / 2; let dd = ((t - ta) % 6.2832 + 9.4248) % 6.2832 - 3.1416; w += Math.exp(-0.5 * Math.pow(dd * R / 2600, 2)); } return w; };
+    const gal = (mx, my, z)=> g2e(my + R0, -mx, z);
+    const place = (tier, n)=>{ for(let i = 0; i < n; i++){ const u = rnd(); let mx, my, z, t;
+      if(u < 0.12){ mx = gau() * 2400; my = gau() * 2400; z = gau() * 1800; t = 0.75 + 0.25 * rnd(); }
+      else if(u < 0.19){ const a = gau() * 3800, b = gau() * 900, c = Math.cos(BAR), s = Math.sin(BAR); mx = a * c - b * s; my = a * s + b * c; z = gau() * 500; t = 0.7 + 0.25 * rnd(); }
+      else { let R, ph, ok = false; for(let k = 0; k < 40 && !ok; k++){ R = Math.max(1500, -9000 * Math.log(1 - rnd() * (1 - Math.exp(-52000 / 9000)))); ph = 6.2832 * rnd(); ok = rnd() < armW(R, ph) / 1.25; } mx = R * Math.cos(ph); my = R * Math.sin(ph); z = gau() * (330 + R * 0.01); t = armW(R, ph) > 0.7 ? 0.05 + 0.3 * rnd() : 0.45 + 0.25 * rnd(); }
+      add(gal(mx, my, z), 0, tier, t); } };
+    place(2, 38000); place(3, 5600);
+    /* real named stars, the Sun, and the black hole at the galactic centre */
+    const named = []; const hex = h=>{ const v = parseInt(h.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+    const addNamed = (o)=>{ named.push(o); add([o.x, o.y, o.z], o.M, 0, o.t); };
+    addNamed({ id:'sun', ar:'الشمس', en:'Sun', x:0, y:0, z:0, M:4.83, t:0.55, ly:0, Rk:696340 });
+    ST.forEach(r=>{ const a = r.ra * 15 * D, d = r.dec * D, L = r.ly; const rgb = hex(r.col), M = r.mag - 5 * Math.log10(Math.max(L, 0.01) / 3.2616 / 10); addNamed({ id:r.id, ar:r.ar, en:r.en, car:r.cAr, cen:r.cEn, tar:r.tAr, ten:r.tEn, ly:L, x:L * Math.cos(d) * Math.cos(a), y:L * Math.cos(d) * Math.sin(a), z:L * Math.sin(d), M, t:Math.max(0, Math.min(1, 0.5 + (rgb[0] - rgb[2]) / 255 * 0.5)), Rk:696340 * Math.pow(10, 0.16 * (4.83 - M)) }); });
+    { const g = g2e(R0, 0, 0); addNamed({ id:'sgra', ar:'مركز المجرة (ثقب أسود هائل)', en:'Galactic centre (supermassive black hole)', car:'القوس', cen:'Sagittarius', tar:'الثقب الأسود Sgr A*', ten:'Black hole Sgr A*', ly:R0, x:g[0], y:g[1], z:g[2], M:-9, t:0.9, Rk:1e5 }); }
+    const top = g2e(R0, 0, 95000);
+    return (vrUniverse.u = { data:new Float32Array(arr), n:arr.length / 7, named, top, g2e, R0 });
+  }
+  function vrFlight(ctx){
+    const { S, ov, cv, c, say, D } = ctx, U = vrUniverse(), PL_ = MW.PLN, ARa = (a, b)=> (lang() === 'en' ? b : a);
+    const glc = ov.querySelector('#sp-vrgl'); let G = null;
+    const BD = [['sun', 'الشمس', 'Sun', 696340], ['mercury', 'عطارد', 'Mercury', 2440], ['venus', 'الزهرة', 'Venus', 6052], ['earth', 'الأرض', 'Earth', 6371], ['moon', 'القمر', 'Moon', 1737], ['mars', 'المريخ', 'Mars', 3390], ['jupiter', 'المشتري', 'Jupiter', 69911], ['saturn', 'زحل', 'Saturn', 58232], ['uranus', 'أورانوس', 'Uranus', 25362], ['neptune', 'نبتون', 'Neptune', 24622], ['pluto', 'بلوتو', 'Pluto', 1188]];
+    const add3 = (a, b)=> [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub3 = (a, b)=> [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot3 = (a, b)=> a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len3 = a=> Math.hypot(a[0], a[1], a[2]), nor3 = a=>{ const l = len3(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, mul3 = (a, k)=> [a[0] * k, a[1] * k, a[2] * k], crs3 = (a, b)=> [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const ce = Math.cos(FL_EPS), se = Math.sin(FL_EPS), ecl2eq = (x, y, z)=> [x, y * ce - z * se, y * se + z * ce];
+    const smooth = (a, b, x)=>{ const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    let BP = {};
+    const bodies = ()=>{ const d = (Date.now() - 946728000000) / 86400000; BP = { sun:[0, 0, 0] };
+      PL_.forEach(p=>{ const L = (p.L0 + p.n * d) * D, r = p.a * FL_AU; BP[p.id] = ecl2eq(r * Math.cos(L), r * Math.sin(L), 0); });
+      const th = (218.3 + 13.17639648 * d) * D, rm = 384400 / FL_LY_KM; BP.moon = add3(BP.earth, ecl2eq(rm * Math.cos(th), rm * Math.sin(th), 0)); };
+    bodies();
+    const F = { pos:[0, 0, 0], v:0, on:false, rev:false, auto:true, k:0.5, man:-3.75, tgt:null, phase:'ground', t:0, alt:0.002, Q:{ x:[1, 0, 0], y:[0, 1, 0], z:[0, 0, 1] }, n:[0, 0, 1], rot0:0, tel:null, ready:false, spr:{} };
+    const Rly = id=>{ const b = BD.find(q=> q[0] === id); return b ? b[3] / FL_LY_KM : 0; };
+    /* ---- launch site: over Riyadh, morning sun ---- */
+    function setupPad(){
+      bodies(); const sd = nor3(mul3(BP.earth, -1)), lat = 24.71 * D, A = Math.cos(lat) * Math.hypot(sd[0], sd[1]), ps = Math.atan2(sd[1], sd[0]), val = (Math.sin(38 * D) - Math.sin(lat) * sd[2]) / A;
+      let th = ps + Math.acos(Math.max(-1, Math.min(1, val)));
+      const mk = t=> [Math.cos(lat) * Math.cos(t), Math.cos(lat) * Math.sin(t), Math.sin(lat)];
+      let n = mk(th); const east = [-Math.sin(th), Math.cos(th), 0]; if(dot3(sd, east) < 0){ th = ps - Math.acos(Math.max(-1, Math.min(1, val))); n = mk(th); }
+      F.n = n; F.rot0 = Math.atan2(n[1], n[0]) - 46.7 * D; F.sd = sd;
+      const t = nor3(sub3(sd, mul3(n, dot3(sd, n)))), d = nor3(add3(mul3(t, Math.cos(10 * D)), mul3(n, Math.sin(10 * D))));
+      lookAt(d, n); F.phase = 'ground'; F.t = 0; F.alt = 0.002; F.v = 0; F.on = false; F.tgt = null; F.tel = null; place();
+    }
+    function lookAt(d, upHint){ let uh = upHint; if(Math.abs(dot3(d, uh)) > 0.98) uh = [0, 0, 1]; if(Math.abs(dot3(d, uh)) > 0.98) uh = [1, 0, 0]; const up = nor3(sub3(uh, mul3(d, dot3(d, uh)))), ex = crs3(d, up); F.Q = { x:ex, y:d, z:up }; S.needC = true; S.yaw = 0; S.pitch = 0; }
+    function place(){ if(F.phase === 'ground' || F.phase === 'count' || F.phase === 'ascent') F.pos = add3(BP.earth, mul3(F.n, (6371 + F.alt) / FL_LY_KM)); }
+    function applyQ(bs){ const Q = F.Q, m = v=> [Q.x[0] * v[0] + Q.y[0] * v[1] + Q.z[0] * v[2], Q.x[1] * v[0] + Q.y[1] * v[1] + Q.z[1] * v[2], Q.x[2] * v[0] + Q.y[2] * v[1] + Q.z[2] * v[2]]; return { R:m(bs.R), U:m(bs.U), F:m(bs.F) }; }
+    /* ---- destinations ---- */
+    const DEST = ()=>{ const out = []; BD.forEach(b=> out.push({ k:'body', id:b[0], ar:b[1], en:b[2], grp:0 })); out.push({ k:'launch', ar:'🌍 سطح الأرض (إعادة الإقلاع)', en:'🌍 Earth’s surface (launch again)', grp:0 }); U.named.forEach(n=>{ if(n.id !== 'sun' && n.id !== 'sgra') out.push({ k:'star', id:n.id, ar:n.ar, en:n.en, grp:1 }); }); out.push({ k:'star', id:'sgra', ar:'🕳 مركز المجرة', en:'🕳 Galactic centre', grp:2 }); out.push({ k:'top', ar:'🌌 منظر المجرة من الأعلى', en:'🌌 The galaxy seen from above', grp:2 }); return out; };
+    const posOf = id=> BP[id] || (U.named.find(n=> n.id === id) ? [U.named.find(n=> n.id === id).x, U.named.find(n=> n.id === id).y, U.named.find(n=> n.id === id).z] : null);
+    const standoff = id=>{ const b = BD.find(q=> q[0] === id); if(b) return b[3] / FL_LY_KM * (id === 'sun' ? 6 : id === 'saturn' || id === 'jupiter' ? 4.2 : 3.4); if(id === 'sgra') return 3500; return 1.4e-6; };
+    function go(d){
+      if(d.k === 'launch'){ setupPad(); say(ARa('أنت الآن على منصة الإطلاق فوق الرياض. اضغط «إقلاع».', 'You are on the launch pad above Riyadh. Press “Launch”.'), 5000); syncUI(); return; }
+      if(d.k === 'top'){ F.phase = 'free'; F.pos = U.top.slice(); lookAt(nor3(sub3(U.g2e(U.R0, 0, 0), F.pos)), nor3(U.g2e(0, 0, 1))); F.v = 0; F.on = false; F.tgt = null; say(ARa('تنظر إلى مجرتنا من الأعلى. اختر الشمس أو الأرض لتعود إليها.', 'You are looking down on our galaxy. Pick the Sun or Earth to fly back.'), 6000); syncUI(); return; }
+      if(F.phase !== 'free'){ F.phase = 'free'; }
+      F.tgt = { k:d.k, id:d.id, ar:d.ar, en:d.en, d0:len3(sub3(posOf(d.id), F.pos)) }; F.on = true; F.rev = false; F.ap = true; F.v = Math.max(F.v, 1e-9); S.ui = true; say(ARa('الوجهة: ' + d.ar + '. أنظر نحو علامة الهدف.', 'Destination: ' + d.en + '. Look toward the target marker.'), 4500);
+      const dir = nor3(sub3(posOf(d.id), F.pos)); if(!ori_has()) { lookAt(dir, [0, 0, 1]); } else lookAt(dir, [0, 0, 1]);
+      syncUI();
+    }
+    const ori_has = ()=> ctx.ori.has;
+    /* ---- user interface ---- */
+    const $q = s=> ov.querySelector(s);
+    const kms = v=> v * FL_LY_KM, fmtSpeed = v=>{ const k = kms(v), cc = k / 299792.458; if(cc < 0.5) return nf(k, 0) + ARa(' كم/ث', ' km/s'); if(v < 0.003) return nf(cc, cc < 10 ? 1 : 0) + ARa('× سرعة الضوء', '× light speed'); return nf(v, v < 10 ? 2 : 0) + ARa(' سنة ضوئية/ث', ' ly/s'); };
+    const fmtDist = ly=>{ const k = ly * FL_LY_KM; if(k < 2e6) return nf(k, 0) + ARa(' كم', ' km'); if(ly < 0.03) return nf(ly * 63241.0771, ly * 63241 < 10 ? 2 : 0) + ARa(' وحدة فلكية', ' AU'); return nf(ly, ly < 10 ? 2 : 0) + ARa(' سنة ضوئية', ' ly'); };
+    function syncUI(){ const b3 = $q('#sp-vrb3'); if(!b3) return; const g = $q('#sp-vrgo2'); const ph = F.phase;
+      g.textContent = ph === 'ground' ? ARa('🚀 إقلاع', '🚀 Launch') : ph === 'count' || ph === 'ascent' ? ARa('⏳ جارٍ الإقلاع…', '⏳ Launching…') : (F.on ? ARa('⏸ أوقف المحرك', '⏸ Engine off') : ARa('🚀 شغّل المحرك', '🚀 Engine on'));
+      $q('#sp-vrau').classList.toggle('on', F.auto); $q('#sp-vrau').textContent = F.auto ? ARa('🤖 سرعة تلقائية', '🤖 Auto speed') : ARa('🎚 سرعة يدوية', '🎚 Manual speed'); $q('#sp-vrrv').classList.toggle('on', F.rev); }
+    function sliderToState(){ const v = +$q('#sp-vrsp').value / 100; if(F.auto) F.k = Math.pow(10, -1.3 + 2.6 * v); else F.man = -12 + 16.5 * v; }
+    function bind(){
+      $q('#sp-vrgo2').addEventListener('click', ()=>{ if(F.phase === 'ground'){ F.phase = 'count'; F.t = 0; say('', 0); } else if(F.phase === 'free'){ F.on = !F.on; F.ap = false; F.tgt = F.on ? F.tgt : null; } syncUI(); });
+      $q('#sp-vrrv').addEventListener('click', ()=>{ F.rev = !F.rev; syncUI(); });
+      $q('#sp-vrbk').addEventListener('click', ()=>{ F.on = false; F.ap = false; F.tgt = null; F.v *= 0.2; syncUI(); });
+      $q('#sp-vrau').addEventListener('click', ()=>{ F.auto = !F.auto; $q('#sp-vrsp').value = F.auto ? ((Math.log10(F.k) + 1.3) / 2.6 * 100) : ((F.man + 12) / 16.5 * 100); syncUI(); });
+      $q('#sp-vrsp').addEventListener('input', sliderToState);
+      $q('#sp-vrdt').addEventListener('click', ()=>{ const p = $q('#sp-vrdest'); p.hidden = !p.hidden; if(!p.hidden && !p.dataset.f){ p.dataset.f = 1; const gr = [ARa('الشمس والكواكب', 'Sun and planets'), ARa('النجوم القريبة', 'Nearby stars'), ARa('المجرة', 'The galaxy')]; const ds = DEST(); p.innerHTML = [0, 1, 2].map(g=> '<div class="sp-vrg">' + gr[g] + '</div>' + ds.map((d, i)=> d.grp === g ? '<button type="button" data-i="' + i + '">' + ARa(d.ar, d.en) + '</button>' : '').join('')).join(''); p._ds = ds; } });
+      $q('#sp-vrdest').addEventListener('click', e=>{ const b = e.target.closest('button'); if(!b) return; const d = $q('#sp-vrdest')._ds[+b.dataset.i]; $q('#sp-vrdest').hidden = true; go(d); });
+      $q('#sp-vrgz').addEventListener('click', ()=>{ const g = F.gaze; if(!g) return say(ARa('صوّب مركز الشاشة نحو كوكب أو نجم أولاً', 'Aim the centre of the screen at a planet or star first'), 2500); go(g.d); });
+      $q('#sp-vrsp').value = (Math.log10(F.k) + 1.3) / 2.6 * 100;
+    }
+    bind();
+    /* ---- GL stars ---- */
+    function initGL(){
+      if(G !== null) return G; try{
+        const gl = glc.getContext('webgl', { antialias:false, alpha:false, preserveDrawingBuffer:!!window.__pdb }); if(!gl){ G = false; return G; }
+        const vs = `attribute vec3 aPos; attribute vec4 aD; uniform vec3 uCam,uR,uU,uF; uniform vec2 uVP; uniform float uFoc,uMax,uSc,uSky; varying vec4 vC;
+          void main(){ vec3 d=aPos-uCam; float z=dot(d,uF); if(z<=1e-9){ gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=0.; vC=vec4(0.); return; }
+            float x=dot(d,uR), y=dot(d,uU), dist=length(d); gl_Position=vec4(x/z*uFoc/(uVP.x*.5), y/z*uFoc/(uVP.y*.5), 0., 1.);
+            float tier=aD.y, a, sz;
+            if(tier<1.5){ float m=aD.x+5.*log(max(dist/3.2616,1e-9)/10.)/2.302585; a=pow(clamp((9.4-m)/4.2,0.,1.),.7); sz=(1.7+clamp((6.5-m)*.6,0.,5.))*uSc; float rs=7.36e-8*pow(10.,.16*(4.83-aD.x)); sz=max(sz,2.*uFoc*rs/dist); if(dist<.003) a=0.; }
+            else if(tier<2.5){ a=(.3+.2*aD.w)*smoothstep(150.,1200.,dist); sz=(1.5+aD.w)*uSc; }
+            else { sz=clamp(uFoc*1100./dist,4.,uMax); a=.05*smoothstep(1500.,7000.,dist)*(.6+.8*aD.w); }
+            gl_PointSize=min(sz,uMax); vC=vec4(aD.z,a*uSky,tier,aD.w); }`;
+        const fs = `precision mediump float; varying vec4 vC;
+          vec3 tc(float t){ vec3 b=mix(vec3(.62,.75,1.),vec3(1.),smoothstep(0.,.45,t)); vec3 w=mix(vec3(1.,.9,.68),vec3(1.,.55,.3),smoothstep(.65,1.,t)); return mix(b,w,smoothstep(.4,.75,t)); }
+          void main(){ vec2 p=gl_PointCoord*2.-1.; float r=length(p); if(r>1.) discard; vec3 col=tc(vC.x); float g;
+            if(vC.z>2.5) g=exp(-r*r*3.2)*.9; else g=exp(-r*r*16.)+.3*exp(-r*r*3.5);
+            gl_FragColor=vec4(col*g*vC.y,1.); }`;
+        const mk = (t, s)=>{ const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if(!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
+        const pg = gl.createProgram(); gl.attachShader(pg, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(pg, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pg); if(!gl.getProgramParameter(pg, gl.LINK_STATUS)) throw new Error('link');
+        const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, U.data, gl.STATIC_DRAW);
+        const u = {}; ['uCam', 'uR', 'uU', 'uF', 'uVP', 'uFoc', 'uMax', 'uSc', 'uSky'].forEach(k=>{ u[k] = gl.getUniformLocation(pg, k); });
+        G = { gl, pg, buf, u, aP:gl.getAttribLocation(pg, 'aPos'), aD:gl.getAttribLocation(pg, 'aD'), maxPt:Math.min(96, gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1]) };
+      }catch(e){ console.error('flight gl', e); G = false; }
+      return G;
+    }
+    function drawStars(bs, x0, w, h, f, dpr, sky){
+      const g = initGL(); if(!g) return; const gl = g.gl; gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.round(x0 * dpr), 0, Math.round(w * dpr), Math.round(h * dpr)); gl.viewport(Math.round(x0 * dpr), 0, Math.round(w * dpr), Math.round(h * dpr));
+      gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(g.pg); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+      gl.bindBuffer(gl.ARRAY_BUFFER, g.buf); gl.enableVertexAttribArray(g.aP); gl.vertexAttribPointer(g.aP, 3, gl.FLOAT, false, 28, 0); gl.enableVertexAttribArray(g.aD); gl.vertexAttribPointer(g.aD, 4, gl.FLOAT, false, 28, 12);
+      gl.uniform3f(g.u.uCam, F.pos[0], F.pos[1], F.pos[2]); gl.uniform3fv(g.u.uR, bs.R); gl.uniform3fv(g.u.uU, bs.U); gl.uniform3fv(g.u.uF, bs.F); gl.uniform2f(g.u.uVP, w * dpr, h * dpr); gl.uniform1f(g.u.uFoc, f * dpr); gl.uniform1f(g.u.uMax, g.maxPt); gl.uniform1f(g.u.uSc, dpr * 0.85); gl.uniform1f(g.u.uSky, sky);
+      gl.drawArrays(gl.POINTS, 0, U.n); gl.disable(gl.SCISSOR_TEST);
+    }
+    /* ---- the sky and ground seen from the launch pad (small picture, scaled up) ---- */
+    const SK = document.createElement('canvas'); let skW = 0, skH = 0, skD = null, skC = null;
+    function ground(bs, x0, w, h, f, alt){
+      const tw = 176, th = Math.max(60, Math.round(tw * h / w)); if(skW !== tw || skH !== th){ SK.width = skW = tw; SK.height = skH = th; skC = SK.getContext('2d'); skD = skC.createImageData(tw, th); }
+      const n = F.n, sd = F.sd, R = bs.R, Uu = bs.U, Fw = bs.F, Rk = 6371, dip = Math.acos(Rk / (Rk + alt)), sdip = Math.sin(dip), sunEl = dot3(sd, n), dl = smooth(-0.12, 0.3, sunEl), atm = Math.exp(-alt / 8), gA = 1 - smooth(60, 130, alt), hgt = Math.max(0.0015, alt);
+      const e1 = nor3(crs3(n, [0, 0, 1])), e2 = crs3(n, e1), data = skD.data, sc = Math.max(0.002, alt * 0.22);
+      const noise = (x, y)=>{ const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, hh = (a, b)=>{ const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy); return (hh(xi, yi) * (1 - ux) + hh(xi + 1, yi) * ux) * (1 - uy) + (hh(xi, yi + 1) * (1 - ux) + hh(xi + 1, yi + 1) * ux) * uy; };
+      const sunR = Math.cos(0.016);
+      for(let j = 0; j < th; j++){ const b = (0.5 - (j + 0.5) / th) * h / f;
+        for(let i = 0; i < tw; i++){ const a = ((i + 0.5) / tw - 0.5) * w / f, il = 1 / Math.sqrt(a * a + b * b + 1);
+          const dx = (R[0] * a + Uu[0] * b + Fw[0]) * il, dy = (R[1] * a + Uu[1] * b + Fw[1]) * il, dz = (R[2] * a + Uu[2] * b + Fw[2]) * il, dn = dx * n[0] + dy * n[1] + dn_z(dz, n), o = (j * tw + i) * 4;
+          let r, g, bl, al; const ds = dx * sd[0] + dy * sd[1] + dz * sd[2];
+          if(dn < -sdip && gA > 0.01){
+            const t = hgt / Math.max(0.002, -dn - 0 + 0.0) , px = (dx - dn * n[0]) * t, py = (dy - dn * n[1]) * t, pz = (dz - dn * n[2]) * t, u1 = (px * e1[0] + py * e1[1] + pz * e1[2]) / sc, u2 = (px * e2[0] + py * e2[1] + pz * e2[2]) / sc;
+            const nz = 0.55 * noise(u1, u2) + 0.3 * noise(u1 * 4.3, u2 * 4.3) + 0.15 * noise(u1 * 17, u2 * 17), lit = 0.2 + 0.8 * dl * Math.max(0.25, sunEl + 0.3), fog = Math.min(1, Math.max(0, (t * 0 + (-dn - sdip) * -1 + 0.0)));
+            const hz = 1 - Math.min(1, (-dn - sdip) * 9 + 0.0);
+            r = (0.50 + 0.28 * nz) * lit * 255; g = (0.38 + 0.22 * nz) * lit * 255; bl = (0.24 + 0.14 * nz) * lit * 255;
+            const hf = Math.max(0, hz) * 0.85 * atm; r = r * (1 - hf) + 190 * dl * hf; g = g * (1 - hf) + 205 * dl * hf; bl = bl * (1 - hf) + 225 * dl * hf; al = gA * 255;
+          } else {
+            const el = Math.asin(Math.max(-1, Math.min(1, dn))) , hz = Math.pow(1 - Math.max(0, Math.min(1, (el + dip) / 1.4)), 3), zen = [20 + 40 * atm, 60 + 90 * atm, 130 + 100 * atm], hor = [185 + 20 * (1 - dl), 205 - 40 * (1 - dl), 230 - 90 * (1 - dl)];
+            const sunset = Math.max(0, 1 - Math.abs(sunEl) * 3); r = zen[0] * (1 - hz) + hor[0] * hz + 90 * sunset * hz; g = zen[1] * (1 - hz) + hor[1] * hz; bl = zen[2] * (1 - hz) + hor[2] * hz - 40 * sunset * hz;
+            r *= dl * 0.9 + 0.04; g *= dl * 0.9 + 0.05; bl *= dl * 0.9 + 0.09;
+            const glow = Math.exp(-(1 - ds) * 60) * 0.9 + Math.exp(-(1 - ds) * 900) * 2; r += 255 * glow * atm; g += 240 * glow * atm; bl += 200 * glow * atm;
+            if(ds > sunR){ r = 255; g = 250; bl = 235; al = 255; } else al = Math.min(1, atm * 1.4 * (0.12 + 0.88 * dl) + glow * 0.5) * 255;
+          }
+          data[o] = Math.min(255, r); data[o + 1] = Math.min(255, g); data[o + 2] = Math.min(255, bl); data[o + 3] = Math.max(0, Math.min(255, al)); } }
+      skC.putImageData(skD, 0, 0); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(SK, x0, 0, w, h);
+    }
+    const dn_z = (dz, n)=> dz * n[2];
+    /* ---- planets as sprites (shaded by the real direction of the Sun) ---- */
+    let SHC = null, SHP = null; const SHN = 576, PHL = {};
+    function bodySprite(id, dist, R, bs){
+      const cfg = PCFG[id]; if(!cfg) return null;
+      if(!PHL[id]){ PHL[id] = 1; try{ photoLoad(id); }catch(e){} }
+      const now = performance.now(), cc = F.spr[id] || (F.spr[id] = { cv:document.createElement('canvas'), t:0, ang:0 }); if(cc.cv.width !== SHN){ cc.cv.width = cc.cv.height = SHN; }
+      const ratio = dist / R, ring = !!cfg.ring && ratio > 12, d0 = ratio < 12 ? Math.max(1.012, ratio) : (cfg.d0 || 3), dp = ring ? SHN / 2 / 2.4 : SHN / 2 * 0.9, tn = (1 / Math.sqrt(d0 * d0 - 1)) / (dp / (SHN / 2));
+      const body = BP[id], toCam = nor3(sub3(F.pos, body)), axis = id === 'earth' || id === 'moon' ? [0, 0, 1] : ecl2eq(0, 0, 1);
+      let w = sub3(axis, mul3(toCam, dot3(axis, toCam))); if(len3(w) < 1e-4) w = bs.U; w = nor3(w);
+      const wx = dot3(w, bs.R), wy = dot3(w, bs.U), ang = Math.atan2(wx, wy);
+      if(now - cc.t < 40) return { img:cc.cv, dp, ns:SHN, ang:cc.ang };
+      if(!SHC){ SHC = document.createElement('canvas'); SHC.width = SHC.height = SHN; try{ SHP = makeGL(SHC, true); }catch(e){ SHP = null; } }
+      if(!SHP) return null;
+      const xs = crs3(w, toCam), sunD = nor3(mul3(body, -1)), Ls = [dot3(sunD, xs), dot3(sunD, w), dot3(sunD, toCam)];
+      const lat = Math.asin(Math.max(-1, Math.min(1, dot3(toCam, axis)))), e1 = nor3(sub3([1, 0, 0], mul3(axis, axis[0]))), e2 = crs3(axis, e1);
+      const lon = id === 'earth' ? Math.atan2(toCam[1], toCam[0]) - F.rot0 : Math.atan2(dot3(toCam, e2), dot3(toCam, e1));
+      try{ SHP.draw(id, { dist:d0, tan:tn, lat:lat, lon:lon, L:Ls, oct:7, time:now / 1000, bg:0, ring:ring ? 1 : 0, photo:true }); const g2 = cc.cv.getContext('2d'); g2.clearRect(0, 0, SHN, SHN); g2.drawImage(SHC, 0, 0); }catch(e){ return null; }
+      cc.t = now; cc.ang = ang; return { img:cc.cv, dp, ns:SHN, ang };
+    }
+    function describe(){ /* bodies + named stars with distances from the camera */
+      const list = []; BD.forEach(b=>{ const p = BP[b[0]]; if(!p) return; const v = sub3(p, F.pos), d = len3(v); list.push({ id:b[0], ar:b[1], en:b[2], v, d, R:b[3] / FL_LY_KM, kind:'body' }); });
+      U.named.forEach(n=>{ if(n.id === 'sun') return; const v = sub3([n.x, n.y, n.z], F.pos), d = len3(v); list.push({ id:n.id, ar:n.ar, en:n.en, v, d, R:n.Rk / FL_LY_KM, kind:'star', n }); });
+      return list;
+    }
+    /* ---- one eye ---- */
+    function eye(x0, w, h, bs, f, dpr, objs, now){
+      const cx = x0 + w / 2, cy = h / 2, alt = F.alt, inPad = F.phase === 'ground' || F.phase === 'count' || F.phase === 'ascent';
+      const skyDim = inPad ? 1 - smooth(8, 60, alt) * 0 : 1; drawStars(bs, x0, w, h, f, dpr, inPad ? Math.max(0.0, 1 - Math.exp(-Math.max(0, alt - 18) / 25)) * 0 + smooth(25, 110, alt) : 1);
+      c.save(); c.beginPath(); c.rect(x0, 0, w, h); c.clip();
+      const proj = v=>{ const z = dot3(v, bs.F); if(z < 1e-12) return null; return [cx + f * dot3(v, bs.R) / z, cy - f * dot3(v, bs.U) / z, z]; };
+      const order = objs.filter(o=> o.d > 0).sort((a, b)=> b.d - a.d); const inSolar = len3(F.pos) < 0.02;
+      for(const o of order){ const p = proj(o.v); if(!p) continue; const th = Math.asin(Math.min(0.999, o.R / o.d)), rp = f * Math.tan(th);
+        if(o.id === 'earth' && inPad && alt < 40) continue;
+        if(o.kind === 'star'){ if(o.d > 0.01) continue; const rr = Math.max(rp, 3), g = c.createRadialGradient(p[0], p[1], 0, p[0], p[1], rr * 3.2); const cl = o.n.t > 0.6 ? '255,190,120' : o.n.t < 0.35 ? '170,200,255' : '255,245,225'; g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(Math.min(0.9, 1 / 3.2), 'rgba(' + cl + ',1)'); g.addColorStop(1, 'rgba(' + cl + ',0)'); c.fillStyle = g; c.beginPath(); c.arc(p[0], p[1], rr * 3.2, 0, 6.2832); c.fill(); continue; }
+        if(o.id === 'sun'){ if(o.d > 0.05 && rp < 5) continue; const rr = Math.max(rp, 4), g = c.createRadialGradient(p[0], p[1], 0, p[0], p[1], rr * 3); g.addColorStop(0, 'rgba(255,255,245,1)'); g.addColorStop(1 / 3, 'rgba(255,236,170,1)'); g.addColorStop(0.45, 'rgba(255,190,90,.35)'); g.addColorStop(1, 'rgba(255,170,60,0)'); c.fillStyle = g; c.beginPath(); c.arc(p[0], p[1], rr * 3, 0, 6.2832); c.fill(); if(inSolar){ label(p[0], p[1] - rr * 3 - 6, ARa('الشمس', 'Sun'), '#ffe28a', f); } continue; }
+        if(rp < 2.2){ if(inSolar){ c.strokeStyle = 'rgba(160,200,255,.85)'; c.lineWidth = 1.4; c.beginPath(); c.arc(p[0], p[1], 7, 0, 6.2832); c.stroke(); label(p[0], p[1] - 12, ARa(o.ar, o.en), '#cfe0ff', f); } continue; }
+        let sp = null, size = 0;
+        if(rp > 26 && !(o.id === 'earth' && inPad && alt < 40)){ const s2 = bodySprite(o.id, o.d, o.R, bs); if(s2){ sp = s2; size = s2.ns * rp / s2.dp; } }
+        let al = 1; if(o.id === 'earth' && inPad) al = smooth(80, 200, alt); if(al <= 0.01) continue; c.globalAlpha = al;
+        if(sp){ c.save(); c.translate(p[0], p[1]); c.rotate(sp.ang); try{ c.drawImage(sp.img, -size / 2, -size / 2, size, size); }catch(e){} c.restore(); }
+        else { let st = null; try{ st = sphere(o.id, 96); }catch(e){} const sz = 2 * rp; if(st) c.drawImage(st, p[0] - rp, p[1] - rp, sz, sz); else { c.fillStyle = '#9db8ff'; c.beginPath(); c.arc(p[0], p[1], Math.max(2, rp), 0, 6.2832); c.fill(); } if(inSolar) label(p[0], p[1] - rp - 8, ARa(o.ar, o.en), '#cfe0ff', f); }
+        c.globalAlpha = 1; }
+      if(inPad && alt < 130) ground(bs, x0, w, h, f, alt);
+      /* the target marker */
+      if(F.tgt){ const tp = posOf(F.tgt.id), v = sub3(tp, F.pos), p = proj(v); if(p){ c.strokeStyle = '#ffd37a'; c.lineWidth = 2; const rr = 16; c.beginPath(); c.moveTo(Math.max(x0 + 8, Math.min(x0 + w - 8, p[0])) - rr, Math.max(20, Math.min(h - 20, p[1]))); c.arc(Math.max(x0 + 8, Math.min(x0 + w - 8, p[0])), Math.max(20, Math.min(h - 20, p[1])), rr, Math.PI, Math.PI + 6.2832); c.stroke(); label(Math.max(x0 + 50, Math.min(x0 + w - 50, p[0])), Math.max(20, Math.min(h - 20, p[1])) - rr - 6, ARa(F.tgt.ar, F.tgt.en) + ' · ' + fmtDist(len3(v)), '#ffd37a', f); }
+        else { const rx = dot3(v, bs.R), ux = dot3(v, bs.U), a = Math.atan2(-ux, rx), ex = cx + Math.cos(a) * Math.min(w, h) * 0.38, ey = cy + Math.sin(a) * Math.min(w, h) * 0.38; c.fillStyle = '#ffd37a'; c.beginPath(); c.moveTo(ex + Math.cos(a) * 14, ey + Math.sin(a) * 14); c.lineTo(ex - Math.sin(a) * 9, ey + Math.cos(a) * 9); c.lineTo(ex + Math.sin(a) * 9, ey - Math.cos(a) * 9); c.closePath(); c.fill(); label(ex, ey + 26, ARa(F.tgt.ar, F.tgt.en) + ' ↖', '#ffd37a', f); } }
+      /* reticle */
+      c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1.4; c.beginPath(); c.arc(cx, cy, 7, 0, 6.2832); c.stroke();
+      /* readout */
+      const fs = Math.max(12, Math.min(16, w / 26)); c.textAlign = 'center'; c.direction = lang() === 'en' ? 'ltr' : 'rtl';
+      const b3 = ov.querySelector('#sp-vrb3'), barH = (S.ui && !S.stereo && b3 && b3.offsetHeight) ? b3.offsetHeight + 22 : 16; let yy = h - barH - fs * 0.6; const top = (S.ui && !S.stereo ? 64 : 12) + fs * 2; const lines = [];
+      if(F.phase === 'free' || F.phase === 'ascent'){ lines.push([ARa('السرعة: ', 'Speed: ') + fmtSpeed(F.vShow || 0), '#ffe9a8']);
+        if(F.tgt) lines.push([ARa('الوجهة: ', 'Destination: ') + ARa(F.tgt.ar, F.tgt.en) + ' · ' + fmtDist(F.tgt.rem == null ? F.tgt.d0 : F.tgt.rem), '#ffd37a']);
+        if(F.phase === 'ascent') lines.push([ARa('الارتفاع: ', 'Altitude: ') + nf(F.alt, 0) + ARa(' كم', ' km'), '#cfe0ff']);
+        else if(F.near && !F.tgt) lines.push([ARa('الأقرب: ', 'Nearest: ') + ARa(F.near.ar, F.near.en) + ' · ' + fmtDist(F.near.dd), '#cfe0ff']);
+        if(F.gaze && !(F.tgt && F.tgt.id === F.gaze.d.id)) lines.push([ARa(F.gaze.d.ar, F.gaze.d.en) + ' · ' + fmtDist(F.gaze.dist), '#ffffff']); }
+      else if(F.gaze) lines.push([ARa(F.gaze.d.ar, F.gaze.d.en) + ' · ' + fmtDist(F.gaze.dist), '#ffffff']);
+      let room = Math.max(1, Math.floor((yy - top) / (fs * 1.7))); const shown = lines.slice(0, room);
+      for(const L of shown){ c.font = '700 ' + fs + 'px sans-serif'; const tw = Math.min(w - 16, c.measureText(L[0]).width + 18); c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(cx - tw / 2, yy - fs, tw, fs * 1.55); c.fillStyle = L[1]; c.fillText(L[0], cx, yy + fs * 0.2, w - 20); yy -= fs * 1.7; }
+      if(F.phase === 'count'){ c.font = '700 ' + Math.round(fs * 3.5) + 'px sans-serif'; c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(String(Math.max(1, 5 - Math.floor(F.t))), cx, cy - h * 0.12); }
+      c.restore();
+    }
+    function label(x, y, t, col, f){ const fs = Math.max(11, Math.min(15, f / 28)); c.font = '700 ' + fs + 'px sans-serif'; c.textAlign = 'center'; c.fillStyle = 'rgba(0,0,0,.5)'; const tw = c.measureText(t).width + 10; c.fillRect(x - tw / 2, y - fs, tw, fs * 1.4); c.fillStyle = col; c.fillText(t, x, y); }
+    /* ---- simulation step + frame ---- */
+    function step(dt, bs){
+      bodies(); F.t += dt;
+      if(F.phase === 'count'){ if(F.t >= 5){ F.phase = 'ascent'; F.t = 0; } }
+      else if(F.phase === 'ascent'){ const T = 38, u = Math.min(1, F.t / T); F.alt = 0.002 + 800 * Math.pow(u, 2.8); F.vShow = (800 * 2.8 * Math.pow(u, 1.8) / T) / FL_LY_KM; if(u >= 1){ F.phase = 'free'; F.pos = add3(BP.earth, mul3(F.n, (6371 + F.alt) / FL_LY_KM)); F.v = 0; F.on = false; syncUI(); say(ARa('أنت في مدار الأرض على ارتفاع 800 كم. اختر «الوجهات» أو شغّل المحرك وانظر حيث تريد.', 'You are in Earth orbit at 800 km. Pick “Destinations”, or start the engine and look where you want to go.'), 8000); } place(); }
+      else if(F.phase === 'free'){
+        const objs = describe(); let near = null, dd = Infinity; objs.forEach(o=>{ const d2 = o.d - o.R * 1; if(d2 < dd){ dd = d2; near = o; } }); const gcv = sub3(U.named.find(n=> n.id === 'sgra') ? [U.named.find(n=> n.id === 'sgra').x, U.named.find(n=> n.id === 'sgra').y, U.named.find(n=> n.id === 'sgra').z] : [0, 0, 0], F.pos), gd = len3(gcv) - 30; if(gd < dd){ dd = gd; near = { ar:'مركز المجرة', en:'Galactic centre' }; }
+        dd = Math.max(dd, 1e-11); F.near = near ? { ar:near.ar, en:near.en, dd } : null; let vt = 0, dir = bs.F;
+        if(F.ap && F.tgt){ const tp = posOf(F.tgt.id), v = sub3(tp, F.pos), dist = len3(v), so = standoff(F.tgt.id), rem = dist - so; F.tgt.rem = Math.max(0, dist); if(rem <= Math.max(so * 0.02, 1e-12)){ F.ap = false; F.on = false; F.v = 0; say(ARa('وصلتَ إلى ' + F.tgt.ar, 'You have arrived at ' + F.tgt.en), 4000); F.tgt = null; syncUI(); } else { vt = rem * 0.8 + 1e-12; dir = nor3(v); } }
+        else if(F.on){ vt = F.auto ? Math.max(1e-12, dd * F.k) : Math.pow(10, F.man); if(F.rev) dir = mul3(bs.F, -1); }
+        F.v += (vt - F.v) * Math.min(1, dt * (vt < F.v ? 4 : 2.2)); F.vShow = F.v; if(!F.on && !F.ap && F.v < 1e-13) F.v = 0;
+        if(F.v > 0){ F.pos = add3(F.pos, mul3(dir, F.v * dt)); }
+        /* never fly through a world */
+        objs.forEach(o=>{ const v = sub3(BP[o.id] || [o.n ? o.n.x : 0, o.n ? o.n.y : 0, o.n ? o.n.z : 0], F.pos), d = len3(v); if(o.kind === 'body' && d < o.R * 1.03){ F.pos = sub3(BP[o.id], mul3(nor3(v), o.R * 1.03)); F.v *= 0.2; } });
+      }
+    }
+    function frame(now, dt, w, h, bs0, dpr){
+      if(!F.ready){ F.ready = true; setupPad(); syncUI(); }
+      glc.style.display = 'block'; const bs = bs0; step(dt, bs); const objs = describe();
+      /* what are we looking at? */
+      let best = null, bd = Math.cos(3.2 * D); objs.forEach(o=>{ const dd = dot3(nor3(o.v), bs.F), ang = Math.acos(Math.min(1, dd)), lim = Math.max(3.2 * D, Math.asin(Math.min(0.999, o.R / o.d)) + 1.2 * D); if(o.d > 0 && Math.cos(lim) < dd && (!best || ang < best.ang)) best = { d:{ k:o.kind, id:o.id, ar:o.ar, en:o.en }, dist:o.d, ang }; }); F.gaze = best;
+      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const jx = F.phase === 'count' || (F.phase === 'ascent' && F.t < 8) ? (Math.random() - 0.5) * 3 : 0, jy = jx ? (Math.random() - 0.5) * 3 : 0; c.translate(jx, jy);
+      if(S.stereo){ const f = 0.5 * Math.max(w / 2, h) / Math.tan(47 * D); eye(0, w / 2, h, bs, f, dpr, objs, now); eye(w / 2, w / 2, h, bs, f, dpr, objs, now); c.fillStyle = '#000'; c.fillRect(w / 2 - 1, 0, 2, h); }
+      else { const f = 0.5 * Math.max(w, h) / Math.tan(36 * D); eye(0, w, h, bs, f, dpr, objs, now); }
+    }
+    return { frame, applyQ, F, go, syncUI, hide(){ glc.style.display = 'none'; }, reset(){ setupPad(); syncUI(); }, resize(wpx, hpx){ glc.width = wpx; glc.height = hpx; } };
+  }
 
   /* ============ 1. SOLAR SYSTEM ============ */
   const SPEEDS = [[1, '1'], [10, '10'], [30, '30'], [91, '91'], [365, '365'], [3650, '3650']];
