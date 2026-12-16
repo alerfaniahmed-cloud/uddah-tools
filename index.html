@@ -827,6 +827,17 @@
   .sp-cvwrap canvas{display:block;max-width:100%;touch-action:manipulation;cursor:pointer;}
   .sp-cvdate{position:absolute;top:8px;inset-inline-start:10px;color:#fff;font:600 .85rem var(--font-mono,monospace);background:rgba(0,0,0,.45);padding:2px 8px;border-radius:8px;direction:ltr;}
   .sp-pch{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;}
+  .sp-vrcta{margin:8px 0 4px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;}
+  .sp-vr{position:fixed;inset:0;z-index:100000;background:#02030a;color:#fff;touch-action:none;-webkit-user-select:none;user-select:none;}
+  .sp-vr canvas{display:block;touch-action:none;}
+  .sp-vrui{position:absolute;inset:0;pointer-events:none;}
+  .sp-vrbar{position:absolute;top:max(8px,env(safe-area-inset-top));left:8px;right:8px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;pointer-events:auto;}
+  .sp-vrb2{top:auto;bottom:max(14px,env(safe-area-inset-bottom));}
+  .sp-vr button{min-height:42px;min-width:42px;padding:6px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(10,14,30,.72);color:#fff;font:inherit;font-size:.92rem;cursor:pointer;}
+  .sp-vr button.on{border-color:#ffd37a;background:rgba(184,134,59,.45);}
+  .sp-vr #sp-vrnm{min-width:110px;text-align:center;font-weight:700;text-shadow:0 1px 4px #000;}
+  .sp-vrmsg{position:absolute;left:12px;right:12px;top:max(64px,calc(env(safe-area-inset-top) + 58px));text-align:center;font-size:.95rem;background:rgba(0,0,0,.6);padding:8px 12px;border-radius:10px;pointer-events:none;transition:opacity .4s;opacity:0;}
+  @media (max-width:640px){.sp-vrmsg{top:max(112px,calc(env(safe-area-inset-top) + 106px));}}
   .sp-pc{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;border:1px solid var(--border);background:var(--bg-elev-2);color:inherit;font:inherit;font-size:.88rem;cursor:pointer;min-height:40px;}
   .sp-pi{display:inline-block;border-radius:50%;flex:none;vertical-align:middle;}
   .sp-pv{position:relative;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at 30% 20%,#0f1a36,#02040c 72%);border:1px solid var(--border);margin:6px 0 8px;}
@@ -25622,6 +25633,143 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
     }
     return { create, R0, PLN, plPos, AUL };
   })();
+  /* ============ VIRTUAL REALITY: planets and the night sky around you ============
+     Works on any phone: the gyroscope turns your head movement into the view ("window" mode).
+     For a cheap cardboard headset there is a split-screen mode (one picture per eye). No app needed. */
+  const VRP = [['sun','الشمس','Sun'],['mercury','عطارد','Mercury'],['venus','الزهرة','Venus'],['earth','الأرض','Earth'],['moon','القمر','Moon'],['mars','المريخ','Mars'],['jupiter','المشتري','Jupiter'],['saturn','زحل','Saturn'],['uranus','أورانوس','Uranus'],['neptune','نبتون','Neptune'],['pluto','بلوتو','Pluto'],['proximab','بروكسيما b','Proxima b'],['kepler452b','كبلر-452b','Kepler-452b'],['k218b','K2-18 b','K2-18 b'],['cancrie','55 السرطان e','55 Cancri e'],['pegasib','51 بيجاسي b','51 Pegasi b']];
+  const VRZ = [[6, 8], [13, 4], [28, 2]];   /* [angular radius in degrees, apparent distance in metres] */
+  let VRX = null;
+  function vrStars(){
+    if(vrStars.c) return vrStars.c; let sd = 777; const rnd = ()=> (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296, gau = ()=> Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(6.2832 * rnd());
+    const A = [[-0.0548755604, 0.4941094279, -0.8676661490], [-0.8734370902, -0.4448296300, -0.1980763734], [-0.4838350155, 0.7469822445, 0.4559837762]];
+    const g2e = (l, b)=>{ const gx = Math.cos(b) * Math.cos(l), gy = Math.cos(b) * Math.sin(l), gz = Math.sin(b); return [A[0][0] * gx + A[1][0] * gy + A[2][0] * gz, A[0][1] * gx + A[1][1] * gy + A[2][1] * gz, A[0][2] * gx + A[1][2] * gy + A[2][2] * gz]; };
+    const field = [], band = [], haze = [];
+    for(let i = 0; i < 2300; i++){ const z = 2 * rnd() - 1, ph = 6.2832 * rnd(), r = Math.sqrt(1 - z * z), m = Math.pow(rnd(), 3.4); field.push([r * Math.cos(ph), r * Math.sin(ph), z, 0.7 + 1.9 * m, 0.35 + 0.65 * m, Math.floor(rnd() * 4)]); }
+    for(let i = 0; i < 4600; i++){ const bulge = rnd() < 0.3, l = bulge ? gau() * 0.5 : 6.2832 * rnd(), b = gau() * (bulge ? 0.2 : 0.11), v = g2e(l, b); band.push([v[0], v[1], v[2], 0.6 + 1.1 * rnd(), 0.22 + 0.5 * rnd(), Math.floor(rnd() * 4)]); }
+    for(let i = 0; i < 1500; i++){ const bulge = rnd() < 0.25, l = bulge ? gau() * 0.4 : 6.2832 * rnd(), b = gau() * (bulge ? 0.16 : 0.09), v = g2e(l, b); haze.push([v[0], v[1], v[2], 0.6 + rnd() * 0.8]); }
+    const named = ST.map(r=>{ const a = r.ra * 15 * Math.PI / 180, d = r.dec * Math.PI / 180; return { x:Math.cos(d) * Math.cos(a), y:Math.cos(d) * Math.sin(a), z:Math.sin(d), mag:r.mag, ly:r.ly, col:r.col, ar:r.ar, en:r.en, car:r.cAr, cen:r.cEn, tar:r.tAr, ten:r.tEn }; });
+    const glow = document.createElement('canvas'); glow.width = glow.height = 64; { const g = glow.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.2, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
+    const hz = document.createElement('canvas'); hz.width = hz.height = 64; { const g = hz.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(190,205,255,.6)'); gr.addColorStop(1, 'rgba(190,205,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
+    return (vrStars.c = { field, band, haze, named, glow, hz });
+  }
+  function vrOpen(){
+    if(VRX) return; const D = Math.PI / 180, STC = ['#ffffff', '#ffe9c4', '#cfe0ff', '#ffd2a1'], SK = vrStars();
+    const ov = document.createElement('div'); ov.id = 'sp-vr'; ov.className = 'sp-vr';
+    ov.innerHTML = `<canvas id="sp-vrc"></canvas><div class="sp-vrui" id="sp-vrui"><div class="sp-vrbar"><button type="button" id="sp-vrx" aria-label="${B('إغلاق', 'Close')}">✕</button><button type="button" data-sc="planet" class="on">🪐 ${B('كوكب', 'Planet')}</button><button type="button" data-sc="sky">✨ ${B('سماء الليل', 'Night sky')}</button><button type="button" id="sp-vrst">🥽 ${B('نظارة (شاشتان)', 'Headset (2 eyes)')}</button><button type="button" id="sp-vrre">⟲ ${B('توسيط', 'Recentre')}</button></div>
+      <div class="sp-vrbar sp-vrb2" id="sp-vrb2"><button type="button" id="sp-vrpv">◀</button><span id="sp-vrnm"></span><button type="button" id="sp-vrnx">▶</button><button type="button" id="sp-vrzm">－</button><button type="button" id="sp-vrzp">＋</button></div></div><div class="sp-vrmsg" id="sp-vrmsg"></div>`;
+    document.body.appendChild(ov); document.documentElement.classList.add('sp-nos');
+    const cv = ov.querySelector('#sp-vrc'), c = cv.getContext('2d'), msg = ov.querySelector('#sp-vrmsg');
+    const S = { scene:'planet', pi:3, zi:1, stereo:false, ui:true, yaw:0, pitch:0.05, psi:0, needC:true, dead:false, spin:0, lastSp:0, gaze:null, t0:performance.now() };
+    const ori = { has:false, a:0, b:0, g:0, t:0 };
+    let gl = null, pr = null; try{ const g = document.createElement('canvas'); g.width = g.height = 512; pr = makeGL(g, true); if(pr) gl = g; }catch(e){ pr = null; }
+    const say = (t, ms)=>{ msg.textContent = t; msg.style.opacity = t ? 1 : 0; clearTimeout(say.h); if(t && ms) say.h = setTimeout(()=>{ msg.style.opacity = 0; }, ms); };
+    const planetName = ()=> B(VRP[S.pi][1], VRP[S.pi][2]);
+    const upd = ()=>{ ov.querySelectorAll('[data-sc]').forEach(b=> b.classList.toggle('on', b.dataset.sc === S.scene)); ov.querySelector('#sp-vrb2').style.display = S.scene === 'planet' ? '' : 'none'; ov.querySelector('#sp-vrnm').textContent = planetName(); ov.querySelector('#sp-vrst').classList.toggle('on', S.stereo); ov.querySelector('#sp-vrui').style.display = S.ui ? '' : 'none'; };
+    const loadPl = ()=>{ photoLoad(VRP[S.pi][0]); S.lastSp = 0; upd(); };
+    const sizeCv = ()=>{ const dpr = Math.min(window.devicePixelRatio || 1, 2), w = window.innerWidth, h = window.innerHeight; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px'; S.dpr = dpr; };
+    sizeCv();
+    /* ---- orientation ---- */
+    const scrAng = ()=>{ let a = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (typeof window.orientation === 'number' ? window.orientation : 0); return ((a % 360) + 360) % 360; };
+    const onOri = e=>{ if(e.alpha == null || e.beta == null) return; ori.a = e.alpha * D; ori.b = e.beta * D; ori.g = (e.gamma || 0) * D; ori.t = performance.now(); if(!ori.has){ ori.has = true; S.needC = true; say(B('تمام! حرّك جوالك ببطء لتنظر حولك.', 'Good! Move your phone slowly to look around.'), 4000); } };
+    const listen = ()=>{ window.addEventListener('deviceorientation', onOri, true); };
+    try{
+      if(typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
+        DeviceOrientationEvent.requestPermission().then(r=>{ if(r === 'granted') listen(); else say(B('لم تُمنح صلاحية الحسّاسات. اسحب بإصبعك للنظر حولك.', 'Sensor permission was not given. Drag with your finger to look around.'), 6000); }).catch(()=> say(B('تعذّر تشغيل الحسّاسات. اسحب بإصبعك للنظر حولك.', 'Sensors could not start. Drag with your finger to look around.'), 6000));
+      } else listen();
+    }catch(e){ listen(); }
+    setTimeout(()=>{ if(!ori.has && !S.dead) say(B('لا حسّاسات حركة هنا. اسحب بإصبعك للنظر حولك.', 'No motion sensors here. Drag with your finger to look around.'), 7000); }, 1600);
+    try{ if(ov.requestFullscreen) ov.requestFullscreen().catch(()=>{}); }catch(e){}
+    let wl = null; try{ if(navigator.wakeLock) navigator.wakeLock.request('screen').then(w=>{ wl = w; }).catch(()=>{}); }catch(e){}
+    const rz = (v, a)=>{ const ca = Math.cos(a), sa = Math.sin(a); return [v[0] * ca - v[1] * sa, v[0] * sa + v[1] * ca, v[2]]; };
+    function basis(){
+      let R, U, F;
+      if(ori.has && performance.now() - ori.t < 2500){
+        const cA = Math.cos(ori.a), sA = Math.sin(ori.a), cB = Math.cos(ori.b), sB = Math.sin(ori.b), cG = Math.cos(ori.g), sG = Math.sin(ori.g);
+        const X = [cA * cG - sA * sB * sG, sA * cG + cA * sB * sG, -cB * sG], Y = [-sA * cB, cA * cB, sB], Z = [cA * sG + sA * sB * cG, sA * sG - cA * sB * cG, cB * cG], ng = v=> [-v[0], -v[1], -v[2]], an = scrAng();
+        if(an === 90){ R = ng(Y); U = X; } else if(an === 180){ R = ng(X); U = ng(Y); } else if(an === 270){ R = Y; U = ng(X); } else { R = X; U = Y; }
+        F = ng(Z);
+        if(S.needC){ let h = Math.hypot(F[0], F[1]), hx = F[0], hy = F[1]; if(h < 0.35){ hx = U[0]; hy = U[1]; h = Math.hypot(hx, hy); } if(h > 0.01) S.psi = Math.atan2(hx, hy); S.needC = false; }
+        R = rz(R, S.psi); U = rz(U, S.psi); F = rz(F, S.psi);
+      } else {
+        const sy = Math.sin(S.yaw), cy = Math.cos(S.yaw), sp = Math.sin(S.pitch), cp = Math.cos(S.pitch);
+        F = [sy * cp, cy * cp, sp]; R = [cy, -sy, 0]; U = [-sy * sp, -cy * sp, cp]; S.needC = false;
+      }
+      return { R, U, F };
+    }
+    /* ---- the planet picture (drawn with the same GL shaders as the 3D viewer) ---- */
+    const PDIR = [0, Math.cos(5 * D), Math.sin(5 * D)], SUNV = [-0.62, 0.28, 0.73];
+    let spr = null, sprInfo = { dp:1, ns:512 };
+    function planetSprite(B_, now){
+      const id = VRP[S.pi][0], cfg = PCFG[id]; if(!cfg) return null;
+      if(!pr){ try{ spr = sphere(id, 256); sprInfo = { dp:256 * 0.45, ns:256 }; return spr; }catch(e){ return null; } }
+      if(now - S.lastSp < 55 && spr && spr._id === id) return spr; S.lastSp = now;
+      const ns = 512, ring = !!cfg.ring, dp = ring ? ns / 2 / 2.4 : ns / 2 * 0.88, d0 = cfg.d0 || 3, tn = (1 / Math.sqrt(d0 * d0 - 1)) / (dp / (ns / 2));
+      /* the Sun is fixed in the picture's own frame (behind you, to the left), so the lit side stays put as you look around */
+      const Lc = [SUNV[0], SUNV[1], SUNV[2]];
+      try{ pr.draw(id, { dist:d0, tan:tn, lat:0.28, lon:S.spin, L:Lc, oct:7, time:(now - S.t0) / 1000, bg:0, ring:1, photo:true }); }catch(e){ return spr; }
+      spr = gl; spr._id = id; sprInfo = { dp, ns }; return spr;
+    }
+    /* ---- one eye ---- */
+    function eye(x0, w, h, sgn, bs, now, f){
+      const cx = x0 + w / 2, cy = h / 2, R = bs.R, U = bs.U, F = bs.F;
+      c.save(); c.beginPath(); c.rect(x0, 0, w, h); c.clip(); c.fillStyle = '#02030a'; c.fillRect(x0, 0, w, h);
+      const proj = (x, y, z)=>{ const sz = x * F[0] + y * F[1] + z * F[2]; if(sz < 0.05) return null; return [cx + f * (x * R[0] + y * R[1] + z * R[2]) / sz, cy - f * (x * U[0] + y * U[1] + z * U[2]) / sz, sz]; };
+      /* the Milky Way haze, then its stars, then the other stars */
+      c.globalCompositeOperation = 'lighter';
+      const hs = f * 0.06; for(const q of SK.haze){ const p = proj(q[0], q[1], q[2]); if(!p || p[0] < x0 - hs || p[0] > x0 + w + hs || p[1] < -hs || p[1] > h + hs) continue; c.globalAlpha = 0.05 * q[3]; c.drawImage(SK.hz, p[0] - hs, p[1] - hs, 2 * hs, 2 * hs); }
+      const sk = Math.max(1, f / 420);
+      const dots = arr=>{ for(let k = 0; k < 4; k++){ c.fillStyle = STC[k]; for(const q of arr){ if(q[5] !== k) continue; const p = proj(q[0], q[1], q[2]); if(!p || p[0] < x0 || p[0] > x0 + w || p[1] < 0 || p[1] > h) continue; const sz = q[3] * sk; c.globalAlpha = q[4]; c.fillRect(p[0] - sz / 2, p[1] - sz / 2, sz, sz); } } };
+      dots(SK.band); dots(SK.field);
+      for(const n of SK.named){ const p = proj(n.x, n.y, n.z); if(!p || p[0] < x0 - 30 || p[0] > x0 + w + 30 || p[1] < -30 || p[1] > h + 30) continue; const r = Math.max(2.2, 6 - n.mag * 1.1) * sk, gs = r * 9; c.globalAlpha = 0.85; c.drawImage(SK.glow, p[0] - gs / 2, p[1] - gs / 2, gs, gs); c.globalAlpha = 1; c.fillStyle = n.col; c.beginPath(); c.arc(p[0], p[1], r * 0.55, 0, 6.2832); c.fill(); }
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+      /* the planet */
+      if(S.scene === 'planet'){
+        const p = proj(PDIR[0], PDIR[1], PDIR[2]);
+        if(p){ const img = planetSprite(bs, now); if(img){ const th = VRZ[S.zi][0] * D, rp = f * Math.tan(th), k = rp / sprInfo.dp, sz = sprInfo.ns * k, par = sgn * f * 0.032 / VRZ[S.zi][1];
+            const wv = [-PDIR[0] * PDIR[2], -PDIR[1] * PDIR[2], 1 - PDIR[2] * PDIR[2]], wx = wv[0] * R[0] + wv[1] * R[1] + wv[2] * R[2], wy = wv[0] * U[0] + wv[1] * U[1] + wv[2] * U[2], ang = Math.atan2(wx, wy);
+            c.save(); c.translate(p[0] + par, p[1]); c.rotate(ang); c.imageSmoothingQuality = 'high'; try{ c.drawImage(img, -sz / 2, -sz / 2, sz, sz); }catch(e){} c.restore(); } }
+      }
+      /* gaze point and name */
+      c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 1.5; c.beginPath(); c.arc(cx, cy, 7, 0, 6.2832); c.stroke(); c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(cx - 1, cy - 1, 2, 2);
+      if(S.gaze){ const g = S.gaze, fs = Math.max(13, Math.min(20, w / 22)); c.textAlign = 'center'; c.direction = (typeof lang === 'function' && lang() === 'en') ? 'ltr' : 'rtl'; c.fillStyle = 'rgba(0,0,0,.55)'; const bw = Math.min(w - 16, 300), bx = cx - bw / 2, by = Math.min(h - fs * 4.2, cy + 26); c.fillRect(bx, by, bw, fs * 3.6); c.fillStyle = '#ffe9a8'; c.font = '700 ' + fs + 'px sans-serif'; c.fillText(g.t1, cx, by + fs * 1.4, bw - 12); c.fillStyle = '#e6eeff'; c.font = (fs * 0.82) + 'px sans-serif'; c.fillText(g.t2, cx, by + fs * 2.8, bw - 12); }
+      c.restore();
+    }
+    function gazeTest(bs){
+      const F = bs.F; let best = null, bd = Math.cos(4.5 * D);
+      if(S.scene === 'sky'){ for(const n of SK.named){ const d = n.x * F[0] + n.y * F[1] + n.z * F[2]; if(d > bd){ bd = d; best = n; } } if(best) return { t1:B(best.ar, best.en), t2:B(best.car + ' · ' + nf(best.ly) + ' سنة ضوئية · ' + best.tar, best.cen + ' · ' + nf(best.ly) + ' light-years · ' + best.ten) }; }
+      else { const d = PDIR[0] * F[0] + PDIR[1] * F[1] + PDIR[2] * F[2]; if(d > Math.cos((VRZ[S.zi][0] + 2.5) * D)) return { t1:planetName(), t2:B('اضغط ◀ ▶ لتغيير الكوكب، و＋ － للتقريب', 'Use ◀ ▶ to change planet, ＋ － to zoom') }; }
+      return null;
+    }
+    let raf = 0, lastT = performance.now();
+    function frame(now){
+      if(S.dead) return; raf = requestAnimationFrame(frame); const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now; S.spin += dt * 0.12;
+      const W = cv.width, H = cv.height, dpr = S.dpr; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#02030a'; c.fillRect(0, 0, W, H); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const w = W / dpr, h = H / dpr, bs = basis(); S.gaze = gazeTest(bs);
+      if(S.stereo){ const f = 0.5 * Math.max(w / 2, h) / Math.tan(47 * D); eye(0, w / 2, h, 1, bs, now, f); eye(w / 2, w / 2, h, -1, bs, now, f); c.fillStyle = '#000'; c.fillRect(w / 2 - 1, 0, 2, h); }
+      else { const f = 0.5 * Math.max(w, h) / Math.tan(36 * D); eye(0, w, h, 0, bs, now, f); }
+    }
+    /* ---- controls ---- */
+    const go = d=>{ S.pi = (S.pi + d + VRP.length) % VRP.length; loadPl(); say(planetName(), 1800); };
+    ov.addEventListener('click', e=>{ const b = e.target.closest('button'); if(!b) return;
+      if(b.id === 'sp-vrx') return vrClose(); if(b.dataset.sc){ S.scene = b.dataset.sc; S.needC = true; upd(); return; }
+      if(b.id === 'sp-vrst'){ S.stereo = !S.stereo; S.ui = !S.stereo; if(S.stereo){ say(B('ضع الجوال أفقياً في النظارة. اضغط الشاشة لتغيير الكوكب أو لإظهار القائمة.', 'Put the phone sideways in the headset. Tap the screen to change planet.'), 6000); try{ if(screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(()=>{}); }catch(e2){} } upd(); return; }
+      if(b.id === 'sp-vrre'){ S.needC = true; S.yaw = 0; S.pitch = 0.05; say(B('تم التوسيط', 'Recentred'), 1200); return; }
+      if(b.id === 'sp-vrpv') return go(-1); if(b.id === 'sp-vrnx') return go(1);
+      if(b.id === 'sp-vrzp'){ S.zi = Math.min(2, S.zi + 1); return; } if(b.id === 'sp-vrzm'){ S.zi = Math.max(0, S.zi - 1); return; } });
+    let dr = null, moved = 0, lastTap = 0;
+    cv.addEventListener('pointerdown', e=>{ dr = { x:e.clientX, y:e.clientY }; moved = 0; try{ cv.setPointerCapture(e.pointerId); }catch(e2){} });
+    cv.addEventListener('pointermove', e=>{ if(!dr) return; const dx = e.clientX - dr.x, dy = e.clientY - dr.y; dr = { x:e.clientX, y:e.clientY }; moved += Math.abs(dx) + Math.abs(dy); if(!(ori.has && performance.now() - ori.t < 2500)){ S.yaw -= dx * 0.005; S.pitch = Math.max(-1.45, Math.min(1.45, S.pitch + dy * 0.005)); } });
+    cv.addEventListener('pointerup', ()=>{ if(dr && moved < 8){ const t = performance.now(); if(t - lastTap < 350){ S.needC = true; S.yaw = 0; S.pitch = 0.05; say(B('تم التوسيط', 'Recentred'), 1200); } else if(S.stereo){ if(S.scene === 'planet') go(1); else { S.stereo = false; S.ui = true; upd(); } } else { S.ui = !S.ui; upd(); } lastTap = t; } dr = null; });
+    const onRes = ()=> sizeCv(); window.addEventListener('resize', onRes); window.addEventListener('orientationchange', onRes);
+    const onKey = e=>{ if(e.key === 'Escape') vrClose(); else if(e.key === 'ArrowRight') go(1); else if(e.key === 'ArrowLeft') go(-1); };
+    document.addEventListener('keydown', onKey);
+    function vrClose(){ if(S.dead) return; S.dead = true; cancelAnimationFrame(raf); window.removeEventListener('deviceorientation', onOri, true); window.removeEventListener('resize', onRes); window.removeEventListener('orientationchange', onRes); document.removeEventListener('keydown', onKey);
+      try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} try{ if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); }catch(e){} try{ wl && wl.release(); }catch(e){}
+      ov.remove(); document.documentElement.classList.remove('sp-nos'); VRX = null; }
+    VRX = { close:vrClose, S, ori, SK, basis };
+    loadPl(); say(B('نظرة سريعة: حرّك جوالك لتنظر حولك. ✕ للخروج.', 'Quick tip: move your phone to look around. ✕ to leave.'), 5000); raf = requestAnimationFrame(frame);
+  }
+  window.uddahVR = { open:vrOpen, get state(){ return VRX; } };
 
   /* ============ 1. SOLAR SYSTEM ============ */
   const SPEEDS = [[1, '1'], [10, '10'], [30, '30'], [91, '91'], [365, '365'], [3650, '3650']];
@@ -26033,9 +26181,10 @@ vec3 shade(vec3 q,vec3 nb,vec3 n,vec3 V,out float al){
   }
   function init(){
     const root = $('sp-root'); if(!root || root.dataset.ready) return; root.dataset.ready = '1';
-    root.innerHTML = `<h2>${B('🪐 الفلك والكون', '🪐 Astronomy & the Universe')}</h2><div class="img-chips sp-modes" id="sp-modes">${MODES.map(m=> `<button type="button" class="img-chip" data-m="${m[0]}">${m[1]} <span data-ar="${esc(m[2])}" data-en="${esc(m[3])}">${esc(m[2])}</span></button>`).join('')}</div><div id="sp-body"></div>`;
+    root.innerHTML = `<h2>${B('🪐 الفلك والكون', '🪐 Astronomy & the Universe')}</h2><div class="img-chips sp-modes" id="sp-modes">${MODES.map(m=> `<button type="button" class="img-chip" data-m="${m[0]}">${m[1]} <span data-ar="${esc(m[2])}" data-en="${esc(m[3])}">${esc(m[2])}</span></button>`).join('')}</div><div class="sp-vrcta"><button type="button" class="btn" id="sp-vrgo">🥽 ${B('الواقع الافتراضي (VR): ادخل إلى الفضاء', 'Virtual reality (VR): step into space')}</button><div class="sp-small">${B('يعمل على الآيفون والأندرويد بحسّاس الجوال وبلا نظارة. وإن وُجدت نظارة كرتونية فاختر «نظارة (شاشتان)».', 'Works on iPhone and Android with the phone’s motion sensor, no headset needed. With a cardboard headset choose “Headset (2 eyes)”.')}</div></div><div id="sp-body"></div>`;
     body = $('sp-body'); SS.jd = jdOf(Date.now());
     $('sp-modes').addEventListener('click', e=>{ const c = e.target.closest('.img-chip'); if(c) setMode(c.dataset.m); });
+    $('sp-vrgo').addEventListener('click', vrOpen);
     new MutationObserver(()=> setTimeout(()=>{ root.querySelectorAll('#sp-modes [data-ar]').forEach(e=>{ e.textContent = lang() === 'en' ? e.dataset.en : e.dataset.ar; }); const h = root.querySelector('h2'); if(h) h.textContent = B('🪐 الفلك والكون', '🪐 Astronomy & the Universe'); if(SS.mode && $('sp-body') && $('sp-root').offsetParent) setMode(SS.mode); }, 20)).observe(document.documentElement, { attributes:true, attributeFilter:['lang'] });
     document.addEventListener('stu-open', e=>{ if(e.detail === 'space') setTimeout(()=> setMode(SS.mode || store.get('mode', 'solar')), 30); else stopAnim(); });
     window.addEventListener('resize', ()=>{ if(!$('sp-root') || !$('sp-root').offsetParent) return; if(SS.mode === 'solar') drawSolar(); else if(SS.mode === 'sky') drawSky(); else if(SS.mode === 'galaxy' && MWV) MWV.redraw(); });
