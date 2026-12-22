@@ -20184,13 +20184,95 @@ const CV_TPLS = [
     window.__imgOcr = { ocr, ocrPrepare, ocrParse, ocrVisual, ocrShow, ocrSheetDoc, ocrSheetPng };
   });
 
+  /* ---------- images → one PDF ---------- */
+  (function(){
+    const L = {
+      imgxN_img2pdf:['دمج الصور في PDF', 'Images to PDF'],
+      imgxD_img2pdf:['اجمع عدة صور في ملف PDF واحد: رتّبها بالسحب، واختر حجم الصفحة والهوامش والجودة.', 'Combine several images into one PDF: reorder them, choose page size, margins and quality.'],
+      imgxIpSize:['حجم الصفحة', 'Page size'], imgxIpA4:['A4', 'A4'], imgxIpA5:['A5', 'A5'], imgxIpA3:['A3', 'A3'], imgxIpLetter:['Letter', 'Letter'], imgxIpAuto:['بحجم كل صورة', 'Same as each image'],
+      imgxIpOri:['اتجاه الصفحة', 'Orientation'], imgxIpOriAuto:['تلقائي حسب الصورة', 'Automatic per image'], imgxIpOriP:['عمودي', 'Portrait'], imgxIpOriL:['أفقي', 'Landscape'],
+      imgxIpMar:['الهوامش', 'Margins'], imgxIpM0:['بدون', 'None'], imgxIpM1:['صغيرة (10 مم)', 'Small (10 mm)'], imgxIpM2:['متوسطة (20 مم)', 'Medium (20 mm)'],
+      imgxIpFit:['وضع الصورة في الصفحة', 'Image placement'], imgxIpContain:['كاملة داخل الصفحة', 'Whole image inside the page'], imgxIpCover:['تملأ الصفحة (قد يُقص الأطراف)', 'Fill the page (edges may be cropped)'],
+      imgxIpQ:['الجودة وحجم الملف', 'Quality and file size'], imgxIpQh:['عالية', 'High'], imgxIpQm:['متوسطة (ملف أصغر)', 'Medium (smaller file)'], imgxIpQs:['خفيفة (للإرسال بالواتساب)', 'Light (for messaging apps)'],
+      imgxIpBg:['لون خلفية الصفحة', 'Page background'], imgxIpNum:['ترقيم الصفحات', 'Page numbers'], imgxIpGo:['إنشاء PDF وتنزيله', 'Create PDF and download'],
+      imgxIpNone:['اختر صورة واحدة على الأقل', 'Choose at least one image'], imgxIpBusy:['جارٍ الإنشاء…', 'Creating…'],
+      imgxIpOk:['تم إنشاء الملف', 'PDF created'], imgxIpPages:['صفحة', 'pages'], imgxIpErr:['تعذّر إنشاء الملف. جرّب جودة أقل أو عددًا أقل من الصور.', 'Could not create the PDF. Try lower quality or fewer images.'],
+      imgxIpSkip:['تعذّر قراءة', 'Could not read'], imgxIpPriv:['الدمج يتم داخل جهازك ولا تُرفع صورك لأي سيرفر.', 'Merging happens on your device; your images are not uploaded.']
+    };
+    Object.keys(L).forEach(k=>{ I18N.ar[k] = L[k][0]; I18N.en[k] = L[k][1]; });
+    cardsHtml.push(card('img2pdf', 'imgxN_img2pdf', 'imgxD_img2pdf', `
+      <div class="field"><input type="file" id="ipdf-files" accept="image/*" multiple><div class="file-list" id="ipdf-list"></div></div>
+      ${sel('ipdf-size', 'imgxIpSize', [['a4', 'imgxIpA4'], ['letter', 'imgxIpLetter'], ['a5', 'imgxIpA5'], ['a3', 'imgxIpA3'], ['auto', 'imgxIpAuto']])}
+      ${sel('ipdf-ori', 'imgxIpOri', [['auto', 'imgxIpOriAuto'], ['p', 'imgxIpOriP'], ['l', 'imgxIpOriL']])}
+      ${sel('ipdf-mar', 'imgxIpMar', [['0', 'imgxIpM0'], ['10', 'imgxIpM1'], ['20', 'imgxIpM2']])}
+      ${sel('ipdf-fit', 'imgxIpFit', [['contain', 'imgxIpContain'], ['cover', 'imgxIpCover']])}
+      ${sel('ipdf-q', 'imgxIpQ', [['h', 'imgxIpQh'], ['m', 'imgxIpQm'], ['s', 'imgxIpQs']])}
+      ${clr('ipdf-bg', 'imgxIpBg', '#ffffff')}
+      ${chk('ipdf-num', 'imgxIpNum', false)}
+      <button type="button" class="btn" id="ipdf-go" data-i18n="imgxIpGo"></button>
+      <div id="ipdf-status" style="margin-top:8px"></div>
+      <p class="hint" data-i18n="imgxIpPriv" style="margin-top:10px"></p>`).replace('class="card img-card"', 'class="card img-card wb"'));
+    inits.push(()=>{
+      const input = $('ipdf-files'), go = $('ipdf-go'), SZ = { a4:[595.28, 841.89], a5:[419.53, 595.28], a3:[841.89, 1190.55], letter:[612, 792] }, QQ = { h:[0.92, 3200], m:[0.8, 2200], s:[0.6, 1500] };
+      const tick = ()=> new Promise(r=> setTimeout(r, 0));
+      const hexRgb = h=>{ const v = parseInt(h.slice(1), 16); return [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255]; };
+      async function decode(f){
+        try{ const b = await createImageBitmap(f, { imageOrientation:'from-image' }); return { src:b, w:b.width, h:b.height, close:()=> b.close && b.close() }; }catch(e){}
+        const u = URL.createObjectURL(f);
+        try{ const im = new Image(); im.decoding = 'async'; im.src = u; await im.decode(); const w = im.naturalWidth || 1000, h = im.naturalHeight || 1000; return { src:im, w, h, close:()=> URL.revokeObjectURL(u) }; }catch(e){ URL.revokeObjectURL(u); throw e; }
+      }
+      go.addEventListener('click', async ()=>{
+        const files = Array.from(input.files || []), idle = t('imgxIpGo');
+        if(!files.length){ setStatus('ipdf-status', t('imgxIpNone'), 'err'); return; }
+        const size = $('ipdf-size').value, ori = $('ipdf-ori').value, mar = (+$('ipdf-mar').value) * 2.8346, fit = $('ipdf-fit').value, qc = QQ[$('ipdf-q').value], bg = hexRgb($('ipdf-bg').value), numOn = $('ipdf-num').checked;
+        setBusy(go, true, t('imgxIpBusy'), idle);
+        const skipped = []; let pages = 0;
+        try{
+          const doc = await PDFDocument.create(), font = numOn ? await doc.embedFont(PDFLib.StandardFonts.Helvetica) : null;
+          for(let i = 0; i < files.length; i++){
+            setStatus('ipdf-status', t('imgxIpBusy') + ' ' + (i + 1) + '/' + files.length, 'ok'); await tick();
+            let im = null;
+            try{
+              im = await decode(files[i]);
+              let pw, ph;
+              if(size === 'auto'){ pw = Math.max(72, Math.min(2000, im.w * 0.75)); ph = Math.max(72, Math.min(2000, im.h * 0.75)); }
+              else { const b = SZ[size], lo = Math.min(b[0], b[1]), hi = Math.max(b[0], b[1]), land = ori === 'l' || (ori === 'auto' && im.w > im.h); pw = land ? hi : lo; ph = land ? lo : hi; }
+              const aw = Math.max(10, pw - 2 * mar), ah = Math.max(10, ph - 2 * mar);
+              let sx = 0, sy = 0, sw = im.w, sh = im.h;
+              if(fit === 'cover' && size !== 'auto'){ const ra = aw / ah, ri = im.w / im.h; if(ri > ra){ sw = im.h * ra; sx = (im.w - sw) / 2; } else { sh = im.w / ra; sy = (im.h - sh) / 2; } }
+              const sc = Math.min(1, qc[1] / Math.max(sw, sh)), cw = Math.max(1, Math.round(sw * sc)), ch = Math.max(1, Math.round(sh * sc));
+              const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const x = cv.getContext('2d');
+              x.fillStyle = $('ipdf-bg').value; x.fillRect(0, 0, cw, ch); x.imageSmoothingQuality = 'high'; x.drawImage(im.src, sx, sy, sw, sh, 0, 0, cw, ch);
+              const blob = await new Promise((res, rej)=> cv.toBlob(b=> b ? res(b) : rej(new Error('blob')), 'image/jpeg', qc[0]));
+              cv.width = cv.height = 1;
+              const emb = await doc.embedJpg(await blob.arrayBuffer());
+              const page = doc.addPage([pw, ph]);
+              if(bg[0] + bg[1] + bg[2] < 2.99) page.drawRectangle({ x:0, y:0, width:pw, height:ph, color:PDFLib.rgb(bg[0], bg[1], bg[2]) });
+              const k = Math.min(aw / (sw), ah / (sh)), dw = sw * k, dh = sh * k;
+              page.drawImage(emb, { x:(pw - dw) / 2, y:(ph - dh) / 2, width:dw, height:dh });
+              if(numOn){ const s = String(pages + 1); page.drawText(s, { x:pw / 2 - font.widthOfTextAtSize(s, 9) / 2, y:Math.max(6, mar / 3), size:9, font, color:PDFLib.rgb(0.4, 0.4, 0.4) }); }
+              pages++;
+            }catch(e){ console.error('img2pdf', files[i].name, e); skipped.push(files[i].name); }
+            finally{ if(im) im.close(); }
+          }
+          if(!pages) throw new Error('empty');
+          const bytes = await doc.save(), blob = new Blob([bytes], { type:'application/pdf' });
+          downloadBlob(blob, currentLang === 'en' ? 'images.pdf' : 'صور.pdf');
+          setStatus('ipdf-status', t('imgxIpOk') + ' · ' + pages + ' ' + t('imgxIpPages') + ' · ' + fmtB(blob.size) + (skipped.length ? ' — ' + t('imgxIpSkip') + ': ' + skipped.join('، ') : ''), skipped.length ? 'err' : 'ok');
+        }catch(e){ console.error(e); setStatus('ipdf-status', t('imgxIpErr'), 'err'); }
+        setBusy(go, false, '', idle);
+      });
+      window.__imgIpdf = { decode };
+    });
+  })();
+
   /* ---------- hub, panel and navigation ---------- */
   const INFO = {
-    compress:{ ico:'🗜️' }, ocr:{ ico:'🔤' }, resize:{ ico:'📐' }, upscale:{ ico:'🔎' }, crop:{ ico:'✂️' }, tojpg:{ ico:'🖼️', card:'convert', target:'jpeg' }, fromjpg:{ ico:'🔄', card:'convert', target:'png' }, exif:{ ico:'🔒' },
+    compress:{ ico:'🗜️' }, ocr:{ ico:'🔤' }, resize:{ ico:'📐' }, upscale:{ ico:'🔎' }, crop:{ ico:'✂️' }, img2pdf:{ ico:'📑' }, tojpg:{ ico:'🖼️', card:'convert', target:'jpeg' }, fromjpg:{ ico:'🔄', card:'convert', target:'png' }, exif:{ ico:'🔒' },
     editor:{ ico:'🎛️' }, rotate:{ ico:'🔃' }, watermark:{ ico:'💧' }, meme:{ ico:'😂' }, blur:{ ico:'🙈' }, removebg:{ ico:'✨' }, passport:{ ico:'🆔', card:'crop', preset:'4x6' },
     svgconv:{ link:'svgconv' }, img2stamp:{ link:'img2stamp' }, bulkcrop:{ link:'bulkcrop' }, sheet:{ link:'sheet' }, resizecm:{ ico:'📏', link:'resize' }
   };
-  const CATS = [['imgxCatOpt', ['compress', 'resize', 'upscale', 'crop']], ['imgxCatText', ['ocr']], ['imgxCatConv', ['tojpg', 'fromjpg', 'svgconv', 'exif']], ['imgxCatEdit', ['editor', 'rotate', 'watermark', 'meme', 'blur']], ['imgxCatId', ['removebg', 'passport', 'img2stamp']], ['imgxCatMore', ['bulkcrop', 'sheet', 'resizecm']]];
+  const CATS = [['imgxCatOpt', ['compress', 'resize', 'upscale', 'crop']], ['imgxCatText', ['ocr']], ['imgxCatConv', ['tojpg', 'fromjpg', 'img2pdf', 'svgconv', 'exif']], ['imgxCatEdit', ['editor', 'rotate', 'watermark', 'meme', 'blur']], ['imgxCatId', ['removebg', 'passport', 'img2stamp']], ['imgxCatMore', ['bulkcrop', 'sheet', 'resizecm']]];
   let homeOpen = true;
   function tileInfo(id){
     const d = INFO[id]; let ico = d.ico, name = I18N[currentLang]['imgxN_' + id];
