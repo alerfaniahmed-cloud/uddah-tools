@@ -1223,6 +1223,7 @@
   .mt-qtag{display:inline-block;font-size:.78rem;color:var(--bone-dim);margin-bottom:6px;}
   .mt-qtxt{font-size:1.15rem;line-height:1.9;margin:6px 0 14px;font-weight:600;}
   .mt-ok{margin-top:12px;padding:8px 14px;border-radius:10px;border:1px solid #3c8a5a;background:rgba(60,138,90,.14);font-weight:700;}
+  .mt-key{padding:10px 0;border-bottom:1px dotted var(--border);}.mt-kg{margin:3px 0;line-height:1.7;}.mt-wsnote{margin:10px 0;}
   .mt-rf{border:1px solid var(--border);border-radius:12px;margin-top:12px;overflow:hidden;background:var(--bg-elev-2);}.mt-rf h4{margin:0;padding:9px 14px;background:var(--bg-elev);font-size:.95rem;}.mt-rf .mt-st{border-top:1px solid var(--border);}
   .mt-chips{margin:6px 0 10px;}
   .mt-badges{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px;}.mt-bd{color:#fff;padding:4px 14px;border-radius:999px;font-weight:700;font-size:.88rem;}
@@ -24329,17 +24330,29 @@ if(typeof module !== 'undefined') module.exports = M;
   }
   function twTopics(){ const lvl = val('ws-lv'); const sel2 = $('mt-ws-tp'); const cur = sel2.value; const list = TOPICS.filter(t=> lvl === 'all' || t[1] === lvl); sel2.innerHTML = `<option value="any">${esc(B('كل مواضيع المرحلة (مختلط)', 'All topics of the level (mixed)'))}</option>` + list.map(t=> `<option value="${t[0]}">${esc(B(t[2], t[3]))}</option>`).join(''); sel2.value = list.some(t=> t[0] === cur) ? cur : 'any'; }
   const twLang = ()=> lang() === 'en' ? 'en' : 'ar';
+  const twNote = L=> `<div class="mt-st mt-say mt-wsnote">${L === 'ar' ? '📝 ملاحظة للطالب: يُفضَّل كتابة الإجابة بالخطوات والمعطيات، لا الناتج النهائي فقط.' : '📝 Note for students: it is better to write the answer with the given data and the steps, not only the final result.'}</div>`;
+  function twKeyHtml(k){
+    const L = k === 0 ? 'ar' : 'en';
+    return TW.qs.map((q, i)=>{
+      const st = (q.steps || []).map(x=> `<div class="mt-st"><span>${esc(vx(x[k]))}</span>${x[2] ? `<code dir="ltr">${esc(ltrA(vx(x[2])))}</code>` : ''}</div>`).join('');
+      return `<div class="mt-key" dir="auto"><b>${i + 1}.</b> <div class="mt-kg"><b>${L === 'ar' ? 'المعطيات:' : 'Given:'}</b> ${esc(vx(q.q[k]))}</div>${st ? `<div class="mt-kg"><b>${L === 'ar' ? 'الخطوات:' : 'Steps:'}</b></div>${st}` : ''}<div class="mt-kg"><b>${L === 'ar' ? 'الإجابة النهائية:' : 'Final answer:'}</b> <span dir="ltr">${esc(vx(q.shown))}</span></div></div>`;
+    }).join('');
+  }
   function twShow(){
     TW.qs = twGen(); const L = twLang(); const k = L === 'ar' ? 0 : 1;
-    $('mt-ws-out').innerHTML = !TW.qs.length ? err(B('لا توجد أسئلة.', 'No questions.')) : `<div class="mt-ws">` + TW.qs.map((q, i)=> `<div class="mt-wsq" dir="auto"><b>${i + 1}.</b> ${esc(vx(q.q[k]))}</div>`).join('') + `</div>` + `<details class="mt-st"><summary>${B('مفتاح الإجابات (للمعلم)', 'Answer key (teacher)')}</summary>` + TW.qs.map((q, i)=> `<div dir="auto"><b>${i + 1}.</b> <span dir="ltr">${esc(vx(q.shown))}</span></div>`).join('') + `</details>`;
+    $('mt-ws-out').innerHTML = !TW.qs.length ? err(B('لا توجد أسئلة.', 'No questions.')) : twNote(L) + `<div class="mt-ws">` + TW.qs.map((q, i)=> `<div class="mt-wsq" dir="auto"><b>${i + 1}.</b> ${esc(vx(q.q[k]))}</div>`).join('') + `</div>` + `<details class="mt-st"><summary>${B('مفتاح الإجابات (للمعلم)', 'Answer key (teacher)')}</summary><div id="mt-ws-key">` + twKeyHtml(k) + `</div></details>`;
   }
   function twPrint(withKey){
     if(!TW.qs.length) twShow(); const L = twLang(), k = L === 'ar' ? 0 : 1; const ttl = ($('mt-ws-t').value || '').trim() || (L === 'ar' ? 'ورقة عمل رياضيات' : 'Maths worksheet');
     const e = s=> String(s).replace(/[&<>"]/g, c=> ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
     const head = `<div class="hd"><h1>${e(ttl)}</h1><div class="ln"><span>${L === 'ar' ? 'الاسم:' : 'Name:'} ____________________</span><span>${L === 'ar' ? 'الصف:' : 'Class:'} __________</span><span>${L === 'ar' ? 'التاريخ:' : 'Date:'} __________</span></div></div>`;
     const qs = TW.qs.map((q, i)=> `<div class="q"><b>${i + 1}.</b> ${e(vx(q.q[k]))}<div class="sp"></div></div>`).join('');
-    const key = TW.qs.map((q, i)=> `<div class="a"><b>${i + 1}.</b> <span dir="ltr">${e(vx(q.shown))}</span></div>`).join('');
-    const html = `<!doctype html><html lang="${L}" dir="${L === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>${e(ttl)}</title><style>body{font-family:system-ui,Tahoma,Arial,sans-serif;margin:24px;color:#111}h1{font-size:22px;margin:0 0 8px}.ln{display:flex;gap:24px;flex-wrap:wrap;margin-bottom:14px;font-size:14px}.q{padding:8px 0;font-size:16px;break-inside:avoid}.sp{height:64px;border-bottom:1px dotted #999}.a{padding:4px 0;font-size:15px}.pb{break-before:page}.bar{margin-bottom:12px}@media print{.bar{display:none}}</style></head><body><div class="bar"><button onclick="print()">${L === 'ar' ? 'طباعة' : 'Print'}</button></div>${head}${qs}${withKey ? `<div class="pb"></div><h1>${L === 'ar' ? 'مفتاح الإجابات' : 'Answer key'} — ${e(ttl)}</h1>${key}` : ''}</body></html>`;
+    const key = TW.qs.map((q, i)=>{
+      const st = (q.steps || []).map(x=> `<div class="s">• ${e(vx(x[k]))}${x[2] ? ` <code dir="ltr">${e(ltrA(vx(x[2])))}</code>` : ''}</div>`).join('');
+      return `<div class="a"><b>${i + 1}.</b> <div><b>${L === 'ar' ? 'المعطيات:' : 'Given:'}</b> ${e(vx(q.q[k]))}</div>${st ? `<div><b>${L === 'ar' ? 'الخطوات:' : 'Steps:'}</b></div>${st}` : ''}<div><b>${L === 'ar' ? 'الإجابة النهائية:' : 'Final answer:'}</b> <span dir="ltr">${e(vx(q.shown))}</span></div></div>`;
+    }).join('');
+    const note = `<div class="nt">${L === 'ar' ? 'ملاحظة: يُفضَّل كتابة الإجابة بالخطوات والمعطيات، لا الناتج النهائي فقط.' : 'Note: please write your answer with the given data and the steps, not only the final result.'}</div>`;
+    const html = `<!doctype html><html lang="${L}" dir="${L === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>${e(ttl)}</title><style>body{font-family:system-ui,Tahoma,Arial,sans-serif;margin:24px;color:#111}h1{font-size:22px;margin:0 0 8px}.ln{display:flex;gap:24px;flex-wrap:wrap;margin-bottom:14px;font-size:14px}.q{padding:8px 0;font-size:16px;break-inside:avoid}.sp{height:64px;border-bottom:1px dotted #999}.a{padding:8px 0;font-size:15px;border-bottom:1px solid #ddd;break-inside:avoid}.a .s{padding:1px 14px}.a code{font-family:inherit;unicode-bidi:isolate}.nt{font-size:13px;border:1px solid #999;border-radius:6px;padding:6px 10px;margin-bottom:10px}.pb{break-before:page}.bar{margin-bottom:12px}@media print{.bar{display:none}}</style></head><body><div class="bar"><button onclick="print()">${L === 'ar' ? 'طباعة' : 'Print'}</button></div>${head}${note}${qs}${withKey ? `<div class="pb"></div><h1>${L === 'ar' ? 'مفتاح الإجابات' : 'Answer key'} — ${e(ttl)}</h1>${key}` : ''}</body></html>`;
     const w = window.open('', '_blank'); if(w){ w.document.open(); w.document.write(html); w.document.close(); }
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type:'text/html' })); a.download = 'worksheet.html'; document.body.appendChild(a); a.click(); a.remove(); }
   }
@@ -24351,7 +24364,7 @@ if(typeof module !== 'undefined') module.exports = M;
     init(){ twTopics(); $('mt-ws-lv').addEventListener('change', ()=>{ twTopics(); twShow(); }); $('mt-ws-tp').addEventListener('change', twShow); $('mt-ws-go').addEventListener('click', twShow); $('mt-ws-p1').addEventListener('click', ()=> twPrint(false)); $('mt-ws-p2').addEventListener('click', ()=> twPrint(true)); },
     open(){ if(!TW.qs.length) twShow(); }, relang(){ twTopics(); if(TW.qs.length) twShowKeep(); }, theme(){}
   });
-  function twShowKeep(){ const k = twLang() === 'ar' ? 0 : 1; const w = $('mt-ws-out'); if(!w) return; w.querySelectorAll('.mt-wsq').forEach((d, i)=>{ if(TW.qs[i]) d.innerHTML = `<b>${i + 1}.</b> ${esc(vx(TW.qs[i].q[k]))}`; }); }
+  function twShowKeep(){ const k = twLang() === 'ar' ? 0 : 1; const w = $('mt-ws-out'); if(!w) return; w.querySelectorAll('.mt-wsq').forEach((d, i)=>{ if(TW.qs[i]) d.innerHTML = `<b>${i + 1}.</b> ${esc(vx(TW.qs[i].q[k]))}`; }); const kd = $('mt-ws-key'); if(kd) kd.innerHTML = twKeyHtml(k); const nt = w.querySelector('.mt-wsnote'); if(nt) nt.outerHTML = twNote(twLang()); }
 
   /* ======================= 13) REFERENCE SHEET ======================= */
   const RF = { cat:'alg', q:'' };
